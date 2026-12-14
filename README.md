@@ -11,9 +11,12 @@ good-idea/
 │   └── index.html        # 《兔子陷阱》抽牌器（访问 https://songjiasen.github.io/good-idea/funny-bunny/）
 ├── dice/
 │   └── index.html        # 经典掷骰子（访问 https://songjiasen.github.io/good-idea/dice/）
+├── orbit-sling/
+│   └── index.html        # 《星轨跃迁》引力弹射（访问 https://songjiasen.github.io/good-idea/orbit-sling/）
 └── tests/
     ├── portal.test.mjs   # 导航页与子项目校验测试
-    └── dice.test.mjs     # 掷骰子引擎与页面校验测试
+    ├── dice.test.mjs     # 掷骰子引擎与页面校验测试
+    └── orbit-sling.test.mjs # 星轨跃迁物理引擎、关卡与页面校验测试
 ```
 
 ## 以后如何新增一个新项目

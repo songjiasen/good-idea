@@ -52,3 +52,19 @@ test('test_funny_bunny_subproject_is_standalone_single_file', () => {
   assert.ok(html.includes('FunnyBunnyDeck'), 'funny-bunny/index.html must include deck engine');
   assert.ok(html.includes('data:image/webp;base64,'), 'funny-bunny/index.html must include HD embedded card artwork');
 });
+
+test('test_portal_registers_orbit_sling_with_relative_link_and_zero_external_urls', () => {
+  const ORBIT_INDEX = path.join(ROOT_DIR, 'orbit-sling', 'index.html');
+  assert.ok(fs.existsSync(ORBIT_INDEX), 'good-idea/orbit-sling/index.html must exist');
+  const html = fs.readFileSync(PORTAL_INDEX, 'utf8');
+  assert.ok(
+    /href=["']\.\/orbit-sling\/["']/.test(html),
+    'portal must link to ./orbit-sling/ using a relative path for GitHub Pages subpath compatibility'
+  );
+  assert.equal(
+    /href=["']\/orbit-sling/.test(html),
+    false,
+    'portal must not use root-relative /orbit-sling link'
+  );
+  assert.ok(html.includes('星轨跃迁'), 'portal must display Orbit Sling project title');
+});

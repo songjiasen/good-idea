@@ -433,4 +433,212 @@ test('test_orbit_sling_page_is_standalone_mobile_portrait_single_file', () => {
   for (const id of ['orbit-math', 'orbit-levels', 'orbit-engine', 'orbit-audio', 'orbit-renderer', 'orbit-app']) {
     assert.ok(html.includes(`id="${id}"`), `must contain module script #${id}`);
   }
+
+  // Verify all 6 script modules parse and execute cleanly in Node VM without DOM errors
+  const { runtime } = loadOrbitRuntime(['orbit-math', 'orbit-levels', 'orbit-engine', 'orbit-audio', 'orbit-renderer', 'orbit-app']);
+  assert.equal(typeof runtime.OrbitAudio.createAudioEngine, 'function');
+  assert.equal(typeof runtime.OrbitRenderer.createRenderer, 'function');
+});
+
+test('test_orbit_app_mounts_handles_pointer_drag_and_drives_canvas_and_hud', () => {
+  const html = fs.readFileSync(GAME_INDEX, 'utf8');
+
+  function makeClassList(initialHidden = false) {
+    const set = new Set();
+    return {
+      toggle(name, force) {
+        if (force === undefined) {
+          if (set.has(name)) set.delete(name);
+          else set.add(name);
+        } else if (force) set.add(name);
+        else set.delete(name);
+      },
+      add(name) { set.add(name); },
+      remove(name) { set.delete(name); },
+      contains(name) { return set.has(name); },
+      _hidden: initialHidden,
+    };
+  }
+
+  function makeElement(id, opts = {}) {
+    const listeners = new Map();
+    const el = {
+      id,
+      hidden: Boolean(opts.hidden),
+      textContent: '',
+      value: '',
+      style: {},
+      classList: makeClassList(opts.hidden),
+      children: opts.children || [],
+      addEventListener(type, fn) {
+        if (!listeners.has(type)) listeners.set(type, []);
+        listeners.get(type).push(fn);
+      },
+      dispatch(type, eventObj = {}) {
+        const list = listeners.get(type) || [];
+        for (const fn of list) fn({ preventDefault() {}, ...eventObj });
+      },
+      querySelectorAll(sel) {
+        if (sel === '.charge-pip') return el.children;
+        return [];
+      },
+      getBoundingClientRect() {
+        return { left: 0, top: 0, width: 390, height: 844 };
+      },
+    };
+    return el;
+  }
+
+  let drawCalls = 0;
+  const noopGrad = { addColorStop() {} };
+  const fakeCtx = {
+    save() {},
+    restore() {},
+    setTransform() {},
+    translate() {},
+    rotate() {},
+    scale() {},
+    fillRect() { drawCalls += 1; },
+    beginPath() {},
+    closePath() {},
+    moveTo() {},
+    lineTo() {},
+    arc() { drawCalls += 1; },
+    fill() { drawCalls += 1; },
+    stroke() { drawCalls += 1; },
+    fillText() { drawCalls += 1; },
+    setLineDash() {},
+    createLinearGradient() { return noopGrad; },
+    createRadialGradient() { return noopGrad; },
+  };
+
+  const canvasEl = makeElement('game-canvas');
+  canvasEl.width = 0;
+  canvasEl.height = 0;
+  canvasEl.getContext = () => fakeCtx;
+  canvasEl.setPointerCapture = () => {};
+
+  const pipEls = [makeElement('pip-0'), makeElement('pip-1'), makeElement('pip-2')];
+  const elements = new Map([
+    ['app', makeElement('app')],
+    ['game-canvas', canvasEl],
+    ['hud-sector', makeElement('hud-sector')],
+    ['hud-score', makeElement('hud-score')],
+    ['hud-combo', makeElement('hud-combo', { hidden: true })],
+    ['hud-void', makeElement('hud-void')],
+    ['hud-charges', makeElement('hud-charges', { children: pipEls })],
+    ['hud-shield', makeElement('hud-shield')],
+    ['hud-hint', makeElement('hud-hint')],
+    ['toast', makeElement('toast')],
+    ['btn-sound', makeElement('btn-sound')],
+    ['btn-pause', makeElement('btn-pause')],
+    ['overlay-title', makeElement('overlay-title')],
+    ['mode-endless', makeElement('mode-endless')],
+    ['mode-daily', makeElement('mode-daily')],
+    ['title-best', makeElement('title-best')],
+    ['btn-play', makeElement('btn-play')],
+    ['overlay-pause', makeElement('overlay-pause', { hidden: true })],
+    ['btn-resume', makeElement('btn-resume')],
+    ['btn-restart-pause', makeElement('btn-restart-pause')],
+    ['btn-to-title', makeElement('btn-to-title')],
+    ['overlay-result', makeElement('overlay-result', { hidden: true })],
+    ['res-eyebrow', makeElement('res-eyebrow')],
+    ['res-title', makeElement('res-title')],
+    ['res-sub', makeElement('res-sub')],
+    ['res-score', makeElement('res-score')],
+    ['res-newbest', makeElement('res-newbest', { hidden: true })],
+    ['res-sector', makeElement('res-sector')],
+    ['res-combo', makeElement('res-combo')],
+    ['res-crystals', makeElement('res-crystals')],
+    ['res-graze', makeElement('res-graze')],
+    ['btn-retry', makeElement('btn-retry')],
+    ['btn-share', makeElement('btn-share')],
+    ['btn-result-title', makeElement('btn-result-title')],
+  ]);
+
+  const docListeners = new Map();
+  const rafQueue = [];
+  const store = new Map();
+
+  const context = {
+    globalThis: null,
+    Math,
+    JSON,
+    Number,
+    Array,
+    Object,
+    String,
+    Boolean,
+    Error,
+    Date,
+    setTimeout,
+    clearTimeout,
+    devicePixelRatio: 2,
+    localStorage: {
+      getItem: (k) => (store.has(k) ? store.get(k) : null),
+      setItem: (k, v) => store.set(k, v),
+    },
+    navigator: { vibrate: () => {} },
+    document: {
+      hidden: false,
+      getElementById: (id) => elements.get(id) || null,
+      addEventListener: (t, fn) => {
+        if (!docListeners.has(t)) docListeners.set(t, []);
+        docListeners.get(t).push(fn);
+      },
+      createElement: () => makeElement('temp'),
+      body: { appendChild() {}, removeChild() {} },
+    },
+    addEventListener() {},
+    requestAnimationFrame: (fn) => {
+      rafQueue.push(fn);
+      return rafQueue.length;
+    },
+  };
+  context.globalThis = context;
+  vm.createContext(context);
+
+  for (const id of ['orbit-math', 'orbit-levels', 'orbit-engine', 'orbit-audio', 'orbit-renderer', 'orbit-app']) {
+    vm.runInContext(extractScriptById(html, id), context);
+  }
+
+  // Initial RAF frame renders DPR-scaled 390x844 mobile canvas
+  assert.ok(rafQueue.length >= 1);
+  rafQueue.shift()(16);
+  assert.equal(canvasEl.width, 780);
+  assert.equal(canvasEl.height, 1688);
+  assert.ok(drawCalls > 20);
+
+  // Switch to daily mode then press play
+  elements.get('mode-daily').dispatch('click');
+  assert.ok(elements.get('hud-sector').textContent.includes('每日'));
+  elements.get('btn-play').dispatch('click');
+  assert.equal(elements.get('overlay-title').hidden, true);
+
+  // Simulate thumb slingshot pull-down & release
+  canvasEl.dispatch('pointerdown', { pointerId: 1, clientX: 200, clientY: 500 });
+  canvasEl.dispatch('pointermove', { pointerId: 1, clientX: 200, clientY: 620 });
+  assert.equal(elements.get('hud-hint').textContent, '松手立即发射');
+  canvasEl.dispatch('pointerup', { pointerId: 1, clientX: 200, clientY: 620 });
+  assert.equal(elements.get('hud-hint').textContent, '按住屏幕 · 空中折跃');
+
+  // Step 15 animation frames cleanly without runtime errors
+  let t = 32;
+  for (let i = 0; i < 15; i += 1) {
+    t += 16.7;
+    const cb = rafQueue.shift();
+    assert.ok(cb, 'RAF must continue scheduling frames');
+    cb(t);
+  }
+
+  // Pause & Resume
+  elements.get('btn-pause').dispatch('click');
+  assert.equal(elements.get('overlay-pause').hidden, false);
+  elements.get('btn-resume').dispatch('click');
+  assert.equal(elements.get('overlay-pause').hidden, true);
+
+  // Sound toggle persists to localStorage
+  elements.get('btn-sound').dispatch('click');
+  const saved = JSON.parse(store.get('orbit_sling_state_v1'));
+  assert.equal(saved.soundEnabled, false);
 });
