@@ -1,0 +1,2577 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="format-detection" content="telephone=no">
+  <title>听句答一答 · Good Idea</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    :root {
+      --bg-warm: #fffbf2;
+      --bg-peach: #ffedd5;
+      --text-main: #2d241e;
+      --text-muted: #78665a;
+      --pill-bg: rgba(255, 255, 255, 0.92);
+      --pill-border: rgba(217, 119, 6, 0.18);
+      --pill-shadow: 0 4px 12px rgba(146, 64, 14, 0.1);
+      --accent-orange: #f97316;
+      --accent-orange-dark: #c2410c;
+      --accent-teal: #0d9488;
+      --accent-green: #16a34a;
+      --card-shadow: 0 18px 36px rgba(120, 53, 15, 0.14), 0 4px 10px rgba(120, 53, 15, 0.06);
+    }
+
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      color: var(--text-main);
+      background:
+        radial-gradient(90% 45% at 15% 0%, rgba(253, 186, 116, 0.36) 0%, rgba(253, 186, 116, 0) 68%),
+        radial-gradient(85% 45% at 90% 10%, rgba(153, 246, 228, 0.34) 0%, rgba(153, 246, 228, 0) 68%),
+        linear-gradient(180deg, #fffcf5 0%, #fef3c7 55%, #ffedd5 100%);
+    }
+
+    .app-shell {
+      position: relative;
+      width: 100%;
+      max-width: 480px;
+      height: 100dvh;
+      margin: 0 auto;
+      padding: max(10px, env(safe-area-inset-top)) 14px max(12px, env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: stretch;
+      gap: 10px;
+    }
+
+    /* Top bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .top-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .home-link,
+    .icon-btn {
+      width: 42px;
+      height: 42px;
+      border: 1.5px solid var(--pill-border);
+      border-radius: 50%;
+      background: var(--pill-bg);
+      box-shadow: var(--pill-shadow);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: var(--text-main);
+      text-decoration: none;
+      font-size: 18px;
+      font-weight: 800;
+      flex-shrink: 0;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+
+    .home-link:active,
+    .icon-btn:active {
+      transform: scale(0.92);
+    }
+
+    .icon-btn.is-muted {
+      opacity: 0.56;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 999px;
+      background: var(--pill-bg);
+      border: 1.5px solid var(--pill-border);
+      box-shadow: var(--pill-shadow);
+      font-size: 13.5px;
+      font-weight: 800;
+      color: #b45309;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    /* Difficulty Tier Selector */
+    .tier-bar {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      padding: 5px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.88);
+      border: 1.5px solid var(--pill-border);
+      box-shadow: var(--pill-shadow);
+      flex-shrink: 0;
+    }
+
+    .tier-btn {
+      height: 36px;
+      border: none;
+      border-radius: 13px;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: background 0.16s ease, color 0.16s ease, transform 0.1s ease;
+    }
+
+    .tier-btn:active {
+      transform: scale(0.95);
+    }
+
+    .tier-btn.is-active {
+      background: linear-gradient(135deg, #fb923c 0%, #f97316 100%);
+      color: #ffffff;
+      box-shadow: 0 3px 8px rgba(249, 115, 22, 0.3);
+    }
+
+    /* Storybook Flipper Stage */
+    .stage {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+    }
+
+    .story-book {
+      position: absolute;
+      inset: 0;
+      perspective: 1200px;
+      -webkit-perspective: 1200px;
+    }
+
+    .book-inner {
+      position: relative;
+      display: block;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      -webkit-transform-style: preserve-3d;
+      transition: transform 0.54s cubic-bezier(0.32, 1.18, 0.52, 1);
+    }
+
+    .story-book.is-flipped .book-inner {
+      transform: rotateY(180deg);
+    }
+
+    .book-page {
+      position: absolute;
+      inset: 0;
+      border-radius: 28px;
+      background: #fffdf9;
+      border: 3px solid #ffffff;
+      box-shadow: var(--card-shadow);
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 16px 16px 18px;
+    }
+
+    .page-front {
+      transform: rotateY(0deg) translateZ(2px);
+      z-index: 2;
+      pointer-events: auto;
+      background:
+        radial-gradient(85% 40% at 50% 0%, rgba(254, 240, 138, 0.48) 0%, rgba(254, 240, 138, 0) 70%),
+        linear-gradient(180deg, #fffdf9 0%, #fffbeb 100%);
+    }
+
+    .page-back {
+      transform: rotateY(180deg) translateZ(2px);
+      z-index: 1;
+      pointer-events: none;
+      background:
+        radial-gradient(85% 40% at 50% 0%, rgba(204, 251, 241, 0.5) 0%, rgba(204, 251, 241, 0) 70%),
+        linear-gradient(180deg, #fffdf9 0%, #f0fdfa 100%);
+    }
+
+    .story-book.is-flipped .page-front {
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .story-book.is-flipped .page-back {
+      z-index: 2;
+      pointer-events: auto;
+    }
+
+    /* Spine decoration on left edge of storybook */
+    .book-page::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 10px;
+      background: linear-gradient(90deg, rgba(245, 158, 11, 0.18), rgba(245, 158, 11, 0));
+      pointer-events: none;
+    }
+
+    .page-back::before {
+      background: linear-gradient(90deg, rgba(13, 148, 136, 0.16), rgba(13, 148, 136, 0));
+    }
+
+    /* Front Page (Story Sentence) */
+    .page-tag-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .page-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: #fef3c7;
+      color: #b45309;
+      font-size: 12.5px;
+      font-weight: 900;
+    }
+
+    .page-badge.is-quiz {
+      background: #ccfbf1;
+      color: #0f766e;
+    }
+
+    .mini-action-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(180, 83, 9, 0.2);
+      background: rgba(255, 255, 255, 0.92);
+      color: #9a3412;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .mini-action-btn:active {
+      transform: scale(0.94);
+    }
+
+    .mini-action-btn.is-teal {
+      border-color: rgba(13, 148, 136, 0.24);
+      color: #0f766e;
+    }
+
+    .listen-center {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 8px 4px;
+    }
+
+    .ear-hero {
+      width: min(124px, 28vw);
+      height: min(124px, 28vw);
+      border-radius: 30px;
+      background: #fff7ed;
+      border: 2.5px solid #fed7aa;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      box-shadow: 0 8px 20px rgba(249, 115, 22, 0.12);
+      flex-shrink: 0;
+    }
+
+    .ear-hero svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .sentence-bubble {
+      width: 100%;
+      padding: 18px 16px;
+      border-radius: 22px;
+      background: #ffffff;
+      border: 2.5px solid #fde68a;
+      box-shadow: 0 6px 18px rgba(217, 119, 6, 0.1);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sentence-text {
+      font-size: clamp(21px, 5.6vw, 27px);
+      font-weight: 900;
+      line-height: 1.48;
+      color: #2d241e;
+      letter-spacing: 0.4px;
+    }
+
+    .sentence-tip {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .primary-cta {
+      width: 100%;
+      min-height: 58px;
+      border: none;
+      border-radius: 20px;
+      background: linear-gradient(135deg, #fb923c 0%, #f97316 100%);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 18.5px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 6px 0 #c2410c, 0 12px 22px rgba(249, 115, 22, 0.28);
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+      flex-shrink: 0;
+    }
+
+    .primary-cta:active {
+      transform: translateY(3px);
+      box-shadow: 0 3px 0 #c2410c, 0 6px 12px rgba(249, 115, 22, 0.22);
+    }
+
+    .primary-cta.is-green {
+      background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+      box-shadow: 0 6px 0 #15803d, 0 12px 22px rgba(22, 163, 74, 0.28);
+    }
+
+    .primary-cta.is-green:active {
+      box-shadow: 0 3px 0 #15803d, 0 6px 12px rgba(22, 163, 74, 0.22);
+    }
+
+    /* Back Page (Quiz & Summary) */
+    .quiz-view,
+    .summary-view {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 100%;
+      gap: 10px;
+    }
+
+    .progress-dots {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .q-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #cbd5e1;
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    .q-dot.is-done {
+      background: #16a34a;
+    }
+
+    .q-dot.is-current {
+      background: #0d9488;
+      transform: scale(1.28);
+      box-shadow: 0 0 0 4px rgba(13, 148, 136, 0.2);
+    }
+
+    .question-box {
+      padding: 14px 14px;
+      border-radius: 20px;
+      background: #ffffff;
+      border: 2.5px solid #99f6e4;
+      box-shadow: 0 6px 16px rgba(13, 148, 136, 0.08);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .question-text {
+      font-size: clamp(19px, 5vw, 24px);
+      font-weight: 900;
+      line-height: 1.38;
+      color: #134e4a;
+    }
+
+    .feedback-hint {
+      min-height: 20px;
+      font-size: 13px;
+      font-weight: 800;
+      color: #0f766e;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .feedback-hint.is-try {
+      color: #d97706;
+    }
+
+    .feedback-hint.is-good {
+      color: #15803d;
+    }
+
+    .options-grid {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 9px;
+      align-items: stretch;
+      padding: 2px 0;
+    }
+
+    .option-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 6px;
+      border-radius: 20px;
+      border: 2.5px solid #e2e8f0;
+      background: #ffffff;
+      box-shadow: 0 6px 0 #e2e8f0, 0 10px 18px rgba(15, 23, 42, 0.07);
+      cursor: pointer;
+      font-family: inherit;
+      transition: transform 0.12s ease, border-color 0.18s ease, background 0.18s ease, opacity 0.18s ease;
+    }
+
+    .option-card:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 3px 0 #e2e8f0;
+    }
+
+    .option-icon-wrap {
+      width: min(72px, 18vw);
+      height: min(72px, 18vw);
+      border-radius: 18px;
+      background: #fffbeb;
+      border: 1.5px solid #fde68a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px;
+      pointer-events: none;
+    }
+
+    .option-icon-wrap svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .option-label {
+      font-size: clamp(14px, 3.8vw, 17px);
+      font-weight: 900;
+      color: var(--text-main);
+      line-height: 1.2;
+      pointer-events: none;
+    }
+
+    .option-card.is-wrong {
+      opacity: 0.42;
+      filter: grayscale(0.45);
+      border-color: #fda4af;
+      background: #fff1f2;
+      box-shadow: none;
+      transform: translateY(3px);
+      cursor: default;
+    }
+
+    .option-card.is-wobble {
+      animation: optionWobble 0.42s ease;
+    }
+
+    .option-card.is-correct {
+      border-color: #22c55e;
+      background: linear-gradient(180deg, #f0fdf4 0%, #dcfce7 100%);
+      box-shadow: 0 5px 0 #16a34a, 0 0 0 4px rgba(34, 197, 94, 0.2);
+      animation: optionCelebrate 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .option-card.is-correct .option-icon-wrap {
+      background: #ffffff;
+      border-color: #86efac;
+    }
+
+    /* Summary View */
+    .summary-center {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      text-align: center;
+      padding: 8px;
+    }
+
+    .summary-stars {
+      font-size: 42px;
+      line-height: 1;
+      letter-spacing: 6px;
+      animation: starBounce 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .summary-title {
+      font-size: 24px;
+      font-weight: 900;
+      color: #14532d;
+    }
+
+    .summary-recap {
+      width: 100%;
+      padding: 14px;
+      border-radius: 18px;
+      background: #ffffff;
+      border: 2px solid #bbf7d0;
+      font-size: 15.5px;
+      font-weight: 800;
+      line-height: 1.5;
+      color: var(--text-main);
+    }
+
+    .summary-stat {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: #0f766e;
+    }
+
+    .is-hidden {
+      display: none !important;
+    }
+
+    @keyframes optionWobble {
+      0%, 100% { transform: translateX(0) translateY(3px); }
+      20% { transform: translateX(-6px) rotate(-3deg) translateY(3px); }
+      48% { transform: translateX(6px) rotate(3deg) translateY(3px); }
+      74% { transform: translateX(-4px) rotate(-1.5deg) translateY(3px); }
+    }
+
+    @keyframes optionCelebrate {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+      100% { transform: scale(1); }
+    }
+
+    @keyframes starBounce {
+      0% { transform: scale(0.5); opacity: 0; }
+      70% { transform: scale(1.12); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    @media (max-height: 670px) {
+      .ear-hero {
+        width: 90px;
+        height: 90px;
+      }
+      .sentence-bubble {
+        padding: 14px 12px;
+      }
+      .option-icon-wrap {
+        width: 58px;
+        height: 58px;
+      }
+      .primary-cta {
+        min-height: 50px;
+        font-size: 17px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .book-inner {
+        transition-duration: 0.12s;
+      }
+      .option-card.is-wobble,
+      .option-card.is-correct,
+      .summary-stars {
+        animation: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main id="app" class="app-shell">
+    <header class="topbar">
+      <div class="top-left">
+        <a class="home-link" href="../" aria-label="返回合集首页" title="返回合集首页">←</a>
+        <div id="status-pill" class="status-pill">第 1 句 · ⭐ 0</div>
+      </div>
+      <div class="top-actions">
+        <button id="btn-sound" class="icon-btn" type="button" aria-label="音效开关" title="音效开关">🔊</button>
+        <button id="btn-next" class="icon-btn" type="button" aria-label="换一句" title="换一句">🔄</button>
+      </div>
+    </header>
+
+    <nav id="tier-bar" class="tier-bar" aria-label="难度选择">
+      <button type="button" class="tier-btn is-active" data-tier="easy">3要素 · 简单</button>
+      <button type="button" class="tier-btn" data-tier="medium">4要素 · 进阶</button>
+      <button type="button" class="tier-btn" data-tier="hard">5要素 · 挑战</button>
+    </nav>
+
+    <section class="stage" aria-label="故事翻页舞台">
+      <div id="story-book" class="story-book">
+        <div class="book-inner">
+          <!-- Page 1: Listen Sentence -->
+          <article class="book-page page-front" aria-label="听句子页">
+            <div class="page-tag-row">
+              <span class="page-badge">第 1 页 · 小耳朵听仔细</span>
+              <button id="btn-speak-front" type="button" class="mini-action-btn" aria-label="朗读句子">🗣️ 读一遍</button>
+            </div>
+
+            <div class="listen-center">
+              <div id="ear-hero" class="ear-hero" aria-hidden="true"></div>
+              <div class="sentence-bubble">
+                <p id="sentence-text" class="sentence-text">小明的妈妈带着小明出去玩了。</p>
+                <span class="sentence-tip">大人念给宝宝听，记住后翻下一页答问题～</span>
+              </div>
+            </div>
+
+            <button id="btn-flip-quiz" type="button" class="primary-cta">我听完啦 · 翻页答题 →</button>
+          </article>
+
+          <!-- Page 2: Questions & Summary -->
+          <article class="book-page page-back" aria-label="翻页问答页">
+            <div id="quiz-view" class="quiz-view">
+              <div class="page-tag-row">
+                <span id="quiz-progress-badge" class="page-badge is-quiz">第 1 / 3 题</span>
+                <div style="display:flex;gap:6px;align-items:center;">
+                  <button id="btn-speak-quiz" type="button" class="mini-action-btn is-teal" aria-label="朗读问题">🗣️ 读问题</button>
+                  <button id="btn-peek" type="button" class="mini-action-btn" aria-label="再听一遍">👂 再听一遍</button>
+                </div>
+              </div>
+
+              <div id="progress-dots" class="progress-dots" aria-hidden="true"></div>
+
+              <div class="question-box">
+                <h1 id="question-text" class="question-text">谁带着小明出去玩了？</h1>
+              </div>
+
+              <div id="feedback-hint" class="feedback-hint" aria-live="polite">口头回答后，点一点下面的卡片核对答案</div>
+
+              <div id="options-grid" class="options-grid" role="group" aria-label="答案选项">
+                <noscript>
+                  <div style="grid-column:1 / -1;padding:16px;text-align:center;color:#78665a;font-size:14px;">
+                    请启用脚本后开始听句答一答
+                  </div>
+                </noscript>
+              </div>
+            </div>
+
+            <div id="summary-view" class="summary-view is-hidden">
+              <div class="page-tag-row">
+                <span class="page-badge is-quiz">🎉 本句挑战成功</span>
+              </div>
+
+              <div class="summary-center">
+                <div id="summary-stars" class="summary-stars" aria-hidden="true">⭐⭐⭐</div>
+                <h2 id="summary-title" class="summary-title">记性真棒！全答对啦！</h2>
+                <p id="summary-recap" class="summary-recap"></p>
+                <span id="summary-stat" class="summary-stat">获得 +1 颗星星</span>
+              </div>
+
+              <button id="btn-next-story" type="button" class="primary-cta is-green">下一句故事 →</button>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script id="listen-engine">
+    (function (root) {
+      'use strict';
+
+      const STORAGE_KEY = 'listen_qa_config_v1';
+      const TIERS = Object.freeze(['easy', 'medium', 'hard']);
+      const DEFAULT_TIER = 'easy';
+
+      const STORY_BANK = Object.freeze([
+        // EASY: 3 elements, 3 questions
+        Object.freeze({
+          id: 'easy_mom_play',
+          tier: 'easy',
+          sentence: '小明的妈妈带着小明出去玩了。',
+          questions: Object.freeze([
+            Object.freeze({
+              prompt: '谁带着小明出去玩了？',
+              answerId: 'mom',
+              options: Object.freeze([
+                Object.freeze({ id: 'mom', label: '妈妈', icon: 'mom' }),
+                Object.freeze({ id: 'dad', label: '爸爸', icon: 'dad' }),
+                Object.freeze({ id: 'grandma', label: '奶奶', icon: 'grandma' }),
+              ]),
+            }),
+            Object.freeze({
+              prompt: '小明的妈妈带着谁出去玩了？',
+              answerId: 'xiaoming',
+              options: Object.freeze([
+                Object.freeze({ id: 'xiaoming', label: '小明', icon: 'xiaoming' }),
+                Object.freeze({ id: 'xiaohong', label: '小红', icon: 'xiaohong' }),
+                Object.freeze({ id: 'lele', label: '乐乐', icon: 'lele' }),
+              ]),
+            }),
+            Object.freeze({
+              prompt: '小明的妈妈带着小明干什么去了？',
+              answerId: 'play',
+              options: Object.freeze([
+                Object.freeze({ id: 'play', label: '出去玩', icon: 'play' }),
+                Object.freeze({ id: 'sleep', label: '睡觉', icon: 'sleep' }),
+                Object.freeze({ id: 'eat', label: '吃饭', icon: 'eat' }),
+              ]),
+            }),
+          ]),
+        }),
+        Object.freeze({
+          id: 'easy_dad_kite',
+          tier: 'easy',
+          sentence: '周末爸爸陪着乐乐去公园放风筝。',
+          questions: Object.freeze([
+            Object.freeze({
+              prompt: '谁陪着乐乐去放风筝？',
+              answerId: 'dad',
+              options: Object.freeze([
+                Object.freeze({ id: 'dad', label: '爸爸', icon: 'dad' }),
+                Object.freeze({ id: 'mom', label: '妈妈', icon: 'mom' }),
+                Object.freeze({ id: 'grandpa', label: '爷爷', icon: 'grandpa' }),
+              ]),
+            }),
+            Object.freeze({
+              prompt: '爸爸和乐乐去了哪里？',
+              answerId: 'park',
+              options: Object.freeze([
+                Object.freeze({ id: 'park', label: '公园', icon: 'park' }),
+                Object.freeze({ id: 'supermarket', label: '超市', icon: 'supermarket' }),
+                Object.freeze({ id: 'zoo', label: '动物园', icon: 'zoo' }),
+              ]),
+            }),
+            Object.freeze({
+              prompt: '他们在公园里干什么？',
+              answerId: 'fly_kite',
+              options: Object.freeze([
+                Object.freeze({ id: 'fly_kite', label: '放风筝', icon: 'fly_kite' }),
+                Object.freeze({ id: 'swim', label: '游泳', icon: 'swim' }),
+                Object.freeze({ id: 'paint', label: '画画', icon: 'paint' }),
+              ]),
+            }),
+          ]),
+        }),
+        Object.freeze({
+          id: 'easy_bunny_apple',
+          tier: 'easy',
+          sentence: '小白兔捧着红苹果去送给小熊。',
+          questions: Object.freeze([
+            Object.freeze({
+              prompt: '谁去送红苹果了？',
+              answerId: 'bunny',
+              options: Object.freeze([
+                Object.freeze({ id: 'bunny', label: '小白兔', icon: 'bunny' }),
+                Object.freeze({ id: 'cat', label: '小花猫', icon: 'cat' }),
+                Object.freeze({ id: 'duck', label: '小黄鸭', icon: 'duck' }),
+              ]),
+            }),
+            Object.freeze({
+              prompt: '小白兔捧着什么水果？',
+              answerId: 'apple',
+              options: Object.freeze([
+                Object.freeze({ id: 'apple', label: '红苹果', icon: 'apple' }),
+                Object.freeze({ id: 'banana', label: '黄香蕉', icon: 'banana' }),
+                Object.freeze({ id: 'watermelon', label: '大西瓜', icon: 'watermelon' }),
+              ]),
+            }),
+            Object.freeze({
+              prompt: '小白兔把水果送给了谁？',
+              answerId: 'bear',
+              options: Object.freeze([
+                Object.freeze({ id: 'bear', label: '小熊', icon: 'bear' }),
+                Object.freeze({ id: 'frog', label: '小青蛙', icon: 'frog' }),
+                Object.freeze({ id: 'puppy', label: '小狗', icon: 'puppy' }),
+              ]),
+            }),
+          ]),
+        }),
+        Object.freeze({
+          id: 'easy_grandma_melon',
+          tier: 'easy',
+          sentence: '奶奶牵着小红的手去超市买西瓜。',
+          questions: Object.freeze([
+            Object.freeze({
+              prompt: '谁牵着小红的手去超市？',
+              answerId: 'grandma',
+              options: Object.freeze([
+                Object.freeze({ id: 'grandma', label: '奶奶', icon: 'grandma' }),
+                Object.freeze({ id: 'grandpa', label: '爷爷', icon: 'grandpa' }),
+                Object.freeze({ id: 'mom', label: '妈妈', icon: 'mom' }),
+              ]),
+            }),
+            Object.freeze({
+              prompt: '奶奶牵着谁的手？',
+              answerId: 'xiaohong',
+              options: Object.freeze([
+                Object.freeze({ id: 'xiaohong', label: '小红', icon: 'xiaohong' }),
+                Object.freeze({ id: 'xiaoming', label: '小明', icon: 'xiaoming' }),
+                Object.freeze({ id: 'lele', label: '乐乐', icon: 'lele' }),
+              ]),
+            }),
+            Object.freeze({
+              prompt: '她们去超市买了什么？',
+              answerId: 'watermelon',
+              options: Object.freeze([
+                Object.freeze({ id: 'watermelon', label: '大西瓜', icon: 'watermelon' }),
+                Object.freeze({ id: 'apple', label: '红苹果', icon: 'apple' }),
+                Object.freeze({ id: 'strawberry', label: '红草莓', icon: 'strawberry' }),
+              ]),
+            }),
+          ]),
+        }),
+        Object.freeze({
+          id: 'easy_cat_paint',
+          tier: 'easy',
+          sentence: '小猫坐在草地上开心地画画。',
+          questions: Object.freeze([
+            Object.freeze({
+              prompt: '是谁坐在草地上？',
+              answerId: 'cat',
+              options: Object.freeze([
+                Object.freeze({ id: 'cat', label: '小猫', icon: 'cat' }),
+                Object.freeze({ id: 'puppy', label: '小狗', icon: 'puppy' }),
+                Object.freeze({ id: 'bunny', label: '小兔', icon: 'bunny' }),
+              ]),
+            }),
+            Object.freeze({
+              prompt: '小猫坐在哪里？',
+              answerId: 'meadow',
+              options: Object.freeze([
+                Object.freeze({ id: 'meadow', label: '草地上', icon: 'meadow' }),
+                Object.freeze({ id: 'park', label: '公园', icon: 'park' }),
+                Object.freeze({ id: 'library', label: '图书馆', icon: 'library' }),
+              ]),
+            }),
+            Object.freeze({
+              prompt: '小猫在草地上干什么？',
+              answerId: 'paint',
+              options: Object.freeze([
+                Object.freeze({ id: 'paint', label: '画画', icon: 'paint' }),
+                Object.freeze({ id: 'read_book', label: '看绘本', icon: 'read_book' }),
+                Object.freeze({ id: 'play', label: '踢球玩', icon: 'play' }),
+              ]),
+            }),
+          ]),
+        }),
+        Object.freeze({
+          id: 'easy_duck_swim',
+          tier: 'easy',
+          sentence: '小黄鸭在池塘里和青蛙一起游泳。',
+          questions: Object.freeze([
+            Object.freeze({
+              prompt: '谁在池塘里游泳？',
+              answerId: 'duck',
+              options: Object.freeze([
+                Object.freeze({ id: 'duck', label: '小黄鸭', icon: 'duck' }),
+                Object.freeze({ id: 'bunny', label: '小白兔', icon: 'bunny' }),
+                Object.freeze({ id: 'cat', label: '小花猫', icon: 'cat' }),
+              ]),
+            }),
+            Object.freeze({
+              prompt: '小黄鸭和谁一起游泳？',
+              answerId: 'frog',
+              options: Object.freeze([
+                Object.freeze({ id: 'frog', label: '青蛙', icon: 'frog' }),
+                Object.freeze({ id: 'bear', label: '小熊', icon: 'bear' }),
+                Object.freeze({ id: 'puppy', label: '小狗', icon: 'puppy' }),
+              ]),
+            }),
+            Object.freeze({
+              prompt: '它们在一起干什么？',
+              answerId: 'swim',
+              options: Object.freeze([
+                Object.freeze({ id: 'swim', label: '游泳', icon: 'swim' }),
+                Object.freeze({ id: 'fly_kite', label: '放风筝', icon: 'fly_kite' }),
+                Object.freeze({ id: 'sleep', label: '睡觉', icon: 'sleep' }),
+              ]),
+            }),
+          ]),
+        }),
+
+        // MEDIUM: 4 elements, 3 questions
+        Object.freeze({
+          id: 'med_dad_car',
+          tier: 'medium',
+          sentence: '早上爸爸开着红色小汽车送乐乐去幼儿园。',
+          questions: Object.freeze([
+            Object.freeze({
+              prompt: '早上谁送乐乐出门的？',
+              answerId: 'dad',
+              options: Object.freeze([
+                Object.freeze({ id: 'dad', label: '爸爸', icon: 'dad' }),
+                Object.freeze({ id: 'mom', label: '妈妈', icon: 'mom' }),
+                Object.freeze({ id: 'grandpa', label: '爷爷', icon: 'grandpa' }),
+              ]),
+            }),
+            Object.freeze({
+              prompt: '爸爸开着什么车送乐乐？',
+              answerId: 'red_car',
+              options: Object.freeze([
+                Object.freeze({ id: 'red_car', label: '红汽车', icon: 'red_car' }),
+                Object.freeze({ id: 'blue_bus', label: '蓝巴士', icon: 'blue_bus' }),
+                Object.freeze({ id: 'yellow_bike', label: '黄单车', icon: 'yellow_bike' }),
+              ]),
+            }),
+            Object.freeze({
+              prompt: '爸爸送乐乐去哪里了？',
+              answerId: 'kindergarten',
+              options: Object.freeze([
+                Object.freeze({ id: 'kindergarten', label: '幼儿园', icon: 'kindergarten' }),
+                Object.freeze({ id: 'zoo', label: '动物园', icon: 'zoo' }),
+                Object.freeze({ id: 'supermarket', label: '超市', icon: 'supermarket' }),
+              ]),
+            }),
+          ]),
+        }),
+        Object.freeze({
+          id: 'med_mom_zoo',
+          tier: 'medium',
+          sentence: '星期天妈妈和小明坐着蓝色大巴士去动物园。',
+          questions: Object.freeze([
+            Object.freeze({
+              prompt: '谁陪着小明一起去的？',
+              answerId: 'mom',
+              options: Object.freeze([
+                Object.freeze({ id: 'mom', label: '妈妈', icon: 'mom' }),
+                Object.freeze({ id: 'dad', label: '爸爸', icon: 'dad' }),
+                Object.freeze({ id: 'grandma', label: '奶奶', icon: 'grandma' }),
+              ]),
+            }),
+            Object.freeze({
+              prompt: '他们坐什么车出门的？',
+              answerId: 'blue_bus',
+              options: Object.freeze([
+                Object.freeze({ id: 'blue_bus', label: '蓝巴士', icon: 'blue_bus' }),
+                Object.freeze({ id: 'red_car', label: '红汽车', icon: 'red_car' }),
+                Object.freeze({ id: 'yellow_bike', label: '黄单车', icon: 'yellow_bike' }),
+              ]),
+            }),
+            Object.freeze({
+              prompt: '蓝色大巴士开去哪里了？',
+              answerId: 'zoo',
+              options: Object.freeze([
+                Object.freeze({ id: 'zoo', label: '动物园', icon: 'zoo' }),
+                Object.freeze({ id: 'park', label: '公园', icon: 'park' }),
+                Object.freeze({ id: 'library', label: '图书馆', icon: 'library' }),
+              ]),
+            }),
+          ]),
+        }),
+        Object.freeze({
+          id: 'med_bear_hat',
+          tier: 'medium',
+          sentence: '小熊戴上黄帽子，拿着彩虹球去公园玩。',
+          questions: Object.freeze([
+            Object.freeze({
+              prompt: '小熊头上戴了什么？',
+              answerId: 'yellow_hat',
+              options: Object.freeze([
+                Object.freeze({ id: 'yellow_hat', label: '黄帽子', icon: 'yellow_hat' }),
+                Object.freeze({ id: 'blue_coat', label: '蓝外套', icon: 'blue_coat' }),
+                Object.freeze({ id: 'red_boots', label: '红雨靴', icon: 'red_boots' }),
+              ]),
+            }),
+            Object.freeze({
+              prompt: '小熊手里拿着什么玩具？',
+              answerId: 'ball',
+              options: Object.freeze([
+                Object.freeze({ id: 'ball', label: '彩虹球', icon: 'ball' }),
+                Object.freeze({ id: 'kite', label: '蝴蝶风筝', icon: 'kite' }),
+                Object.freeze({ id: 'umbrella', label: '小雨伞', icon: 'umbrella' }),
+              ]),
+            }),
+            Object.freeze({
+              prompt: '小熊带着球去哪里玩？',
+              answerId: 'park',
+              options: Object.freeze([
+                Object.freeze({ id: 'park', label: '公园', icon: 'park' }),
+                Object.freeze({ id: 'meadow', label: '草地上', icon: 'meadow' }),
+                Object.freeze({ id: 'kindergarten', label: '幼儿园', icon: 'kindergarten' }),
+              ]),
+            }),
+          ]),
+        }),
+        Object.freeze({
+          id: 'med_grandpa_book',
+          tier: 'medium',
+          sentence: '午饭后爷爷带着小狗去图书馆看绘本。',
+          questions: Object.freeze([
+            Object.freeze({
+              prompt: '午饭后是谁带小狗出门的？',
+              answerId: 'grandpa',
+              options: Object.freeze([
+                Object.freeze({ id: 'grandpa', label: '爷爷', icon: 'grandpa' }),
+                Object.freeze({ id: 'grandma', label: '奶奶', icon: 'grandma' }),
+                Object.freeze({ id: 'dad', label: '爸爸', icon: 'dad' }),
+              ]),
+            }),
+            Object.freeze({
+              prompt: '爷爷带着哪只小动物？',
+              answerId: 'puppy',
+              options: Object.freeze([
+                Object.freeze({ id: 'puppy', label: '小狗', icon: 'puppy' }),
+                Object.freeze({ id: 'cat', label: '小猫', icon: 'cat' }),
+                Object.freeze({ id: 'bunny', label: '小兔', icon: 'bunny' }),
+              ]),
+            }),
+            Object.freeze({
+              prompt: '他们在图书馆里干什么？',
+              answerId: 'read_book',
+              options: Object.freeze([
+                Object.freeze({ id: 'read_book', label: '看绘本', icon: 'read_book' }),
+                Object.freeze({ id: 'paint', label: '画画', icon: 'paint' }),
+                Object.freeze({ id: 'swim', label: '游泳', icon: 'swim' }),
+              ]),
+            }),
+          ]),
+        }),
+        Object.freeze({
+          id: 'med_rain_umbrella',
+          tier: 'medium',
+          sentence: '下雨啦，小红撑着小雨伞穿着红雨靴出门。',
+          questions: Object.freeze([
+            Object.freeze({
+              prompt: '下雨天是谁出门了？',
+              answerId: 'xiaohong',
+              options: Object.freeze([
+                Object.freeze({ id: 'xiaohong', label: '小红', icon: 'xiaohong' }),
+                Object.freeze({ id: 'xiaoming', label: '小明', icon: 'xiaoming' }),
+                Object.freeze({ id: 'lele', label: '乐乐', icon: 'lele' }),
+              ]),
+            }),
+            Object.freeze({
+              prompt: '小红手里撑着什么？',
+              answerId: 'umbrella',
+              options: Object.freeze([
+                Object.freeze({ id: 'umbrella', label: '小雨伞', icon: 'umbrella' }),
+                Object.freeze({ id: 'kite', label: '风筝', icon: 'kite' }),
+                Object.freeze({ id: 'ball', label: '彩虹球', icon: 'ball' }),
+              ]),
+            }),
+            Object.freeze({
+              prompt: '小红脚上穿着什么？',
+              answerId: 'red_boots',
+              options: Object.freeze([
+                Object.freeze({ id: 'red_boots', label: '红雨靴', icon: 'red_boots' }),
+                Object.freeze({ id: 'yellow_hat', label: '黄帽子', icon: 'yellow_hat' }),
+                Object.freeze({ id: 'blue_coat', label: '蓝外套', icon: 'blue_coat' }),
+              ]),
+            }),
+          ]),
+        }),
+        Object.freeze({
+          id: 'med_bike_banana',
+          tier: 'medium',
+          sentence: '小明骑着黄单车去超市买了黄香蕉喂小兔。',
+          questions: Object.freeze([
+            Object.freeze({
+              prompt: '小明是骑什么去超市的？',
+              answerId: 'yellow_bike',
+              options: Object.freeze([
+                Object.freeze({ id: 'yellow_bike', label: '黄单车', icon: 'yellow_bike' }),
+                Object.freeze({ id: 'red_car', label: '红汽车', icon: 'red_car' }),
+                Object.freeze({ id: 'blue_bus', label: '蓝巴士', icon: 'blue_bus' }),
+              ]),
+            }),
+            Object.freeze({
+              prompt: '小明去超市买了什么水果？',
+              answerId: 'banana',
+              options: Object.freeze([
+                Object.freeze({ id: 'banana', label: '黄香蕉', icon: 'banana' }),
+                Object.freeze({ id: 'apple', label: '红苹果', icon: 'apple' }),
+                Object.freeze({ id: 'strawberry', label: '红草莓', icon: 'strawberry' }),
+              ]),
+            }),
+            Object.freeze({
+              prompt: '小明把香蕉喂给谁吃？',
+              answerId: 'bunny',
+              options: Object.freeze([
+                Object.freeze({ id: 'bunny', label: '小兔', icon: 'bunny' }),
+                Object.freeze({ id: 'bear', label: '小熊', icon: 'bear' }),
+                Object.freeze({ id: 'duck', label: '小鸭', icon: 'duck' }),
+              ]),
+            }),
+          ]),
+        }),
+
+        // HARD: 5 elements / counting detail, 4 questions
+        Object.freeze({
+          id: 'hard_bear_strawberry',
+          tier: 'hard',
+          sentence: '小熊穿了蓝外套，在草地上捡到了三颗红草莓。',
+          questions: Object.freeze([
+            Object.freeze({
+              prompt: '小熊穿了什么衣服？',
+              answerId: 'blue_coat',
+              options: Object.freeze([
+                Object.freeze({ id: 'blue_coat', label: '蓝外套', icon: 'blue_coat' }),
+                Object.freeze({ id: 'yellow_hat', label: '黄帽子', icon: 'yellow_hat' }),
+                Object.freeze({ id: 'red_boots', label: '红雨靴', icon: 'red_boots' }),
+              ]),
+            }),
+            Object.freeze({
+              prompt: '小熊是在哪里捡到的？',
+              answerId: 'meadow',
+              options: Object.freeze([
+                Object.freeze({ id: 'meadow', label: '草地上', icon: 'meadow' }),
+                Object.freeze({ id: 'park', label: '公园', icon: 'park' }),
+                Object.freeze({ id: 'zoo', label: '动物园', icon: 'zoo' }),
+              ]),
+            }),
+            Object.freeze({
+              prompt: '小熊捡到了什么水果？',
+              answerId: 'strawberry',
+              options: Object.freeze([
+                Object.freeze({ id: 'strawberry', label: '红草莓', icon: 'strawberry' }),
+                Object.freeze({ id: 'apple', label: '红苹果', icon: 'apple' }),
+                Object.freeze({ id: 'watermelon', label: '大西瓜', icon: 'watermelon' }),
+              ]),
+            }),
+            Object.freeze({
+              prompt: '小熊一共捡到了几颗草莓？',
+              answerId: 'num_3',
+              options: Object.freeze([
+                Object.freeze({ id: 'num_3', label: '3 颗', icon: 'num_3' }),
+                Object.freeze({ id: 'num_2', label: '2 颗', icon: 'num_2' }),
+                Object.freeze({ id: 'num_5', label: '5 颗', icon: 'num_5' }),
+              ]),
+            }),
+          ]),
+        }),
+        Object.freeze({
+          id: 'hard_mom_market',
+          tier: 'hard',
+          sentence: '下午妈妈带着小明去超市，买了两个红苹果和一把小雨伞。',
+          questions: Object.freeze([
+            Object.freeze({
+              prompt: '妈妈带着谁去超市？',
+              answerId: 'xiaoming',
+              options: Object.freeze([
+                Object.freeze({ id: 'xiaoming', label: '小明', icon: 'xiaoming' }),
+                Object.freeze({ id: 'xiaohong', label: '小红', icon: 'xiaohong' }),
+                Object.freeze({ id: 'lele', label: '乐乐', icon: 'lele' }),
+              ]),
+            }),
+            Object.freeze({
+              prompt: '他们一共买了几颗红苹果？',
+              answerId: 'num_2',
+              options: Object.freeze([
+                Object.freeze({ id: 'num_2', label: '2 个', icon: 'num_2' }),
+                Object.freeze({ id: 'num_3', label: '3 个', icon: 'num_3' }),
+                Object.freeze({ id: 'num_4', label: '4 个', icon: 'num_4' }),
+              ]),
+            }),
+            Object.freeze({
+              prompt: '除了红苹果，他们还买了什么？',
+              answerId: 'umbrella',
+              options: Object.freeze([
+                Object.freeze({ id: 'umbrella', label: '小雨伞', icon: 'umbrella' }),
+                Object.freeze({ id: 'ball', label: '彩虹球', icon: 'ball' }),
+                Object.freeze({ id: 'kite', label: '风筝', icon: 'kite' }),
+              ]),
+            }),
+            Object.freeze({
+              prompt: '他们是在哪里买的东西？',
+              answerId: 'supermarket',
+              options: Object.freeze([
+                Object.freeze({ id: 'supermarket', label: '超市', icon: 'supermarket' }),
+                Object.freeze({ id: 'park', label: '公园', icon: 'park' }),
+                Object.freeze({ id: 'kindergarten', label: '幼儿园', icon: 'kindergarten' }),
+              ]),
+            }),
+          ]),
+        }),
+        Object.freeze({
+          id: 'hard_park_kites',
+          tier: 'hard',
+          sentence: '爸爸和乐乐骑着黄单车去公园，看到天上飞着四只风筝。',
+          questions: Object.freeze([
+            Object.freeze({
+              prompt: '是谁陪着乐乐去公园？',
+              answerId: 'dad',
+              options: Object.freeze([
+                Object.freeze({ id: 'dad', label: '爸爸', icon: 'dad' }),
+                Object.freeze({ id: 'grandpa', label: '爷爷', icon: 'grandpa' }),
+                Object.freeze({ id: 'mom', label: '妈妈', icon: 'mom' }),
+              ]),
+            }),
+            Object.freeze({
+              prompt: '他们是怎么去公园的？',
+              answerId: 'yellow_bike',
+              options: Object.freeze([
+                Object.freeze({ id: 'yellow_bike', label: '骑黄单车', icon: 'yellow_bike' }),
+                Object.freeze({ id: 'red_car', label: '开红汽车', icon: 'red_car' }),
+                Object.freeze({ id: 'blue_bus', label: '坐蓝巴士', icon: 'blue_bus' }),
+              ]),
+            }),
+            Object.freeze({
+              prompt: '他们抬头看到天上飞着什么？',
+              answerId: 'kite',
+              options: Object.freeze([
+                Object.freeze({ id: 'kite', label: '风筝', icon: 'kite' }),
+                Object.freeze({ id: 'ball', label: '彩虹球', icon: 'ball' }),
+                Object.freeze({ id: 'umbrella', label: '小雨伞', icon: 'umbrella' }),
+              ]),
+            }),
+            Object.freeze({
+              prompt: '天上一共飞着几只风筝？',
+              answerId: 'num_4',
+              options: Object.freeze([
+                Object.freeze({ id: 'num_4', label: '4 只', icon: 'num_4' }),
+                Object.freeze({ id: 'num_2', label: '2 只', icon: 'num_2' }),
+                Object.freeze({ id: 'num_5', label: '5 只', icon: 'num_5' }),
+              ]),
+            }),
+          ]),
+        }),
+        Object.freeze({
+          id: 'hard_zoo_banana',
+          tier: 'hard',
+          sentence: '小兔戴着黄帽子去动物园，还带了五根黄香蕉喂小熊。',
+          questions: Object.freeze([
+            Object.freeze({
+              prompt: '小兔头上戴着什么？',
+              answerId: 'yellow_hat',
+              options: Object.freeze([
+                Object.freeze({ id: 'yellow_hat', label: '黄帽子', icon: 'yellow_hat' }),
+                Object.freeze({ id: 'blue_coat', label: '蓝外套', icon: 'blue_coat' }),
+                Object.freeze({ id: 'red_boots', label: '红雨靴', icon: 'red_boots' }),
+              ]),
+            }),
+            Object.freeze({
+              prompt: '小兔去了哪里玩？',
+              answerId: 'zoo',
+              options: Object.freeze([
+                Object.freeze({ id: 'zoo', label: '动物园', icon: 'zoo' }),
+                Object.freeze({ id: 'meadow', label: '草地上', icon: 'meadow' }),
+                Object.freeze({ id: 'library', label: '图书馆', icon: 'library' }),
+              ]),
+            }),
+            Object.freeze({
+              prompt: '小兔带了几根黄香蕉？',
+              answerId: 'num_5',
+              options: Object.freeze([
+                Object.freeze({ id: 'num_5', label: '5 根', icon: 'num_5' }),
+                Object.freeze({ id: 'num_3', label: '3 根', icon: 'num_3' }),
+                Object.freeze({ id: 'num_2', label: '2 根', icon: 'num_2' }),
+              ]),
+            }),
+            Object.freeze({
+              prompt: '小兔把香蕉喂给了谁？',
+              answerId: 'bear',
+              options: Object.freeze([
+                Object.freeze({ id: 'bear', label: '小熊', icon: 'bear' }),
+                Object.freeze({ id: 'frog', label: '青蛙', icon: 'frog' }),
+                Object.freeze({ id: 'duck', label: '小鸭', icon: 'duck' }),
+              ]),
+            }),
+          ]),
+        }),
+        Object.freeze({
+          id: 'hard_kindergarten_melon',
+          tier: 'hard',
+          sentence: '今天乐乐在幼儿园和青蛙一起画了三个圆圆的大西瓜。',
+          questions: Object.freeze([
+            Object.freeze({
+              prompt: '今天乐乐在哪里？',
+              answerId: 'kindergarten',
+              options: Object.freeze([
+                Object.freeze({ id: 'kindergarten', label: '幼儿园', icon: 'kindergarten' }),
+                Object.freeze({ id: 'library', label: '图书馆', icon: 'library' }),
+                Object.freeze({ id: 'park', label: '公园', icon: 'park' }),
+              ]),
+            }),
+            Object.freeze({
+              prompt: '谁和乐乐一起画的？',
+              answerId: 'frog',
+              options: Object.freeze([
+                Object.freeze({ id: 'frog', label: '青蛙', icon: 'frog' }),
+                Object.freeze({ id: 'duck', label: '小鸭', icon: 'duck' }),
+                Object.freeze({ id: 'cat', label: '小猫', icon: 'cat' }),
+              ]),
+            }),
+            Object.freeze({
+              prompt: '他们画了什么水果？',
+              answerId: 'watermelon',
+              options: Object.freeze([
+                Object.freeze({ id: 'watermelon', label: '大西瓜', icon: 'watermelon' }),
+                Object.freeze({ id: 'apple', label: '红苹果', icon: 'apple' }),
+                Object.freeze({ id: 'strawberry', label: '红草莓', icon: 'strawberry' }),
+              ]),
+            }),
+            Object.freeze({
+              prompt: '他们一共画了几个大西瓜？',
+              answerId: 'num_3',
+              options: Object.freeze([
+                Object.freeze({ id: 'num_3', label: '3 个', icon: 'num_3' }),
+                Object.freeze({ id: 'num_4', label: '4 个', icon: 'num_4' }),
+                Object.freeze({ id: 'num_5', label: '5 个', icon: 'num_5' }),
+              ]),
+            }),
+          ]),
+        }),
+        Object.freeze({
+          id: 'hard_puppy_wash',
+          tier: 'hard',
+          sentence: '小狗踢完彩虹球回来，先认真洗手，再吃了两块大西瓜。',
+          questions: Object.freeze([
+            Object.freeze({
+              prompt: '是谁踢完球回来了？',
+              answerId: 'puppy',
+              options: Object.freeze([
+                Object.freeze({ id: 'puppy', label: '小狗', icon: 'puppy' }),
+                Object.freeze({ id: 'cat', label: '小猫', icon: 'cat' }),
+                Object.freeze({ id: 'bunny', label: '小兔', icon: 'bunny' }),
+              ]),
+            }),
+            Object.freeze({
+              prompt: '小狗刚才踢的是什么？',
+              answerId: 'ball',
+              options: Object.freeze([
+                Object.freeze({ id: 'ball', label: '彩虹球', icon: 'ball' }),
+                Object.freeze({ id: 'kite', label: '风筝', icon: 'kite' }),
+                Object.freeze({ id: 'apple', label: '红苹果', icon: 'apple' }),
+              ]),
+            }),
+            Object.freeze({
+              prompt: '小狗回来后先做了什么？',
+              answerId: 'wash_hands',
+              options: Object.freeze([
+                Object.freeze({ id: 'wash_hands', label: '洗手', icon: 'wash_hands' }),
+                Object.freeze({ id: 'sleep', label: '睡觉', icon: 'sleep' }),
+                Object.freeze({ id: 'paint', label: '画画', icon: 'paint' }),
+              ]),
+            }),
+            Object.freeze({
+              prompt: '小狗最后吃了几块大西瓜？',
+              answerId: 'num_2',
+              options: Object.freeze([
+                Object.freeze({ id: 'num_2', label: '2 块', icon: 'num_2' }),
+                Object.freeze({ id: 'num_4', label: '4 块', icon: 'num_4' }),
+                Object.freeze({ id: 'num_5', label: '5 块', icon: 'num_5' }),
+              ]),
+            }),
+          ]),
+        }),
+      ]);
+
+      function defaultRng() {
+        if (root.crypto && typeof root.crypto.getRandomValues === 'function') {
+          const buf = new Uint32Array(1);
+          root.crypto.getRandomValues(buf);
+          return buf[0] / 4294967296;
+        }
+        return Math.random();
+      }
+
+      function safeSample(rng) {
+        const raw = typeof rng === 'function' ? rng() : defaultRng();
+        const safe = typeof raw === 'number' && Number.isFinite(raw) ? raw : 0;
+        return Math.min(Math.max(safe, 0), 0.999999999999);
+      }
+
+      function shuffleArray(list, rng = defaultRng) {
+        const copy = list.slice();
+        for (let i = copy.length - 1; i > 0; i -= 1) {
+          const j = Math.floor(safeSample(rng) * (i + 1));
+          const tmp = copy[i];
+          copy[i] = copy[j];
+          copy[j] = tmp;
+        }
+        return copy;
+      }
+
+      function validateTier(tier) {
+        if (typeof tier !== 'string' || !TIERS.includes(tier)) {
+          return { valid: false, reason: '难度必须为 easy、medium 或 hard' };
+        }
+        return { valid: true, tier };
+      }
+
+      function getStoriesByTier(tier) {
+        const check = validateTier(tier);
+        const safeTier = check.valid ? check.tier : DEFAULT_TIER;
+        return STORY_BANK.filter((item) => item.tier === safeTier);
+      }
+
+      function pickStory(tier, excludeId, rng = defaultRng) {
+        const pool = getStoriesByTier(tier);
+        const candidates =
+          excludeId && pool.length > 1 ? pool.filter((s) => s.id !== excludeId) : pool;
+        const idx = Math.floor(safeSample(rng) * candidates.length);
+        return candidates[idx];
+      }
+
+      function buildQuestionOptions(story, questionIndex, rng = defaultRng) {
+        const question = story.questions[questionIndex];
+        return shuffleArray(question.options, rng);
+      }
+
+      function createGameState(options = {}, rng = defaultRng) {
+        const tierCheck = validateTier(options.tier ?? DEFAULT_TIER);
+        const tier = tierCheck.valid ? tierCheck.tier : DEFAULT_TIER;
+        const stars =
+          typeof options.stars === 'number' && Number.isInteger(options.stars) && options.stars >= 0
+            ? options.stars
+            : 0;
+        const completedCount =
+          typeof options.completedCount === 'number' &&
+          Number.isInteger(options.completedCount) &&
+          options.completedCount >= 0
+            ? options.completedCount
+            : 0;
+        const story = pickStory(tier, options.excludeStoryId || null, rng);
+
+        return {
+          tier,
+          story,
+          phase: 'listen',
+          questionIndex: 0,
+          currentOptions: buildQuestionOptions(story, 0, rng),
+          wrongOptionIds: [],
+          hadMistakeThisStory: false,
+          stars,
+          completedCount,
+          roundNumber: (options.roundNumber || 0) + 1,
+        };
+      }
+
+      function flipToQuestions(state) {
+        if (!state || state.phase === 'summary') return state;
+        return {
+          ...state,
+          phase: 'quiz',
+        };
+      }
+
+      function peekSentence(state) {
+        if (!state || state.phase !== 'quiz') return state;
+        return {
+          ...state,
+          phase: 'listen',
+        };
+      }
+
+      function answerQuestion(state, optionId, rng = defaultRng) {
+        if (!state || state.phase !== 'quiz') {
+          return { accepted: false, isCorrect: false, state };
+        }
+        const activeQ = state.story.questions[state.questionIndex];
+        if (!activeQ) {
+          return { accepted: false, isCorrect: false, state };
+        }
+        const optionExists = state.currentOptions.some((o) => o.id === optionId);
+        if (!optionExists) {
+          return { accepted: false, isCorrect: false, state };
+        }
+        if (state.wrongOptionIds.includes(optionId)) {
+          return { accepted: false, isCorrect: false, state };
+        }
+
+        if (optionId !== activeQ.answerId) {
+          return {
+            accepted: true,
+            isCorrect: false,
+            state: {
+              ...state,
+              wrongOptionIds: state.wrongOptionIds.concat(optionId),
+              hadMistakeThisStory: true,
+            },
+          };
+        }
+
+        const nextIdx = state.questionIndex + 1;
+        if (nextIdx >= state.story.questions.length) {
+          return {
+            accepted: true,
+            isCorrect: true,
+            completedStory: true,
+            state: {
+              ...state,
+              phase: 'summary',
+              wrongOptionIds: [],
+              stars: state.stars + 1,
+              completedCount: state.completedCount + 1,
+            },
+          };
+        }
+
+        return {
+          accepted: true,
+          isCorrect: true,
+          completedStory: false,
+          state: {
+            ...state,
+            questionIndex: nextIdx,
+            currentOptions: buildQuestionOptions(state.story, nextIdx, rng),
+            wrongOptionIds: [],
+          },
+        };
+      }
+
+      function nextStory(state, rng = defaultRng) {
+        return createGameState(
+          {
+            tier: state ? state.tier : DEFAULT_TIER,
+            stars: state ? state.stars : 0,
+            completedCount: state ? state.completedCount : 0,
+            excludeStoryId: state && state.story ? state.story.id : null,
+            roundNumber: state ? state.roundNumber : 0,
+          },
+          rng
+        );
+      }
+
+      function changeTier(state, nextTier, rng = defaultRng) {
+        const check = validateTier(nextTier);
+        if (!check.valid) {
+          throw new Error(check.reason);
+        }
+        return createGameState(
+          {
+            tier: check.tier,
+            stars: state ? state.stars : 0,
+            completedCount: state ? state.completedCount : 0,
+            excludeStoryId: state && state.story ? state.story.id : null,
+            roundNumber: state ? state.roundNumber : 0,
+          },
+          rng
+        );
+      }
+
+      function safeLoadConfig(storage, key) {
+        const fallback = {
+          tier: DEFAULT_TIER,
+          soundEnabled: true,
+          stars: 0,
+        };
+        if (!storage || typeof storage.getItem !== 'function') {
+          return fallback;
+        }
+        try {
+          const raw = storage.getItem(key);
+          if (!raw) return fallback;
+          const parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== 'object') return fallback;
+          const tierCheck = validateTier(parsed.tier);
+          const stars =
+            typeof parsed.stars === 'number' && Number.isInteger(parsed.stars) && parsed.stars >= 0
+              ? parsed.stars
+              : 0;
+          return {
+            tier: tierCheck.valid ? tierCheck.tier : fallback.tier,
+            soundEnabled:
+              typeof parsed.soundEnabled === 'boolean' ? parsed.soundEnabled : fallback.soundEnabled,
+            stars,
+          };
+        } catch (_err) {
+          return fallback;
+        }
+      }
+
+      function safeSaveConfig(storage, key, payload) {
+        if (!storage || typeof storage.setItem !== 'function') {
+          return false;
+        }
+        try {
+          const tierCheck = validateTier(payload && payload.tier);
+          const stars =
+            payload && typeof payload.stars === 'number' && Number.isInteger(payload.stars) && payload.stars >= 0
+              ? payload.stars
+              : 0;
+          const safePayload = {
+            tier: tierCheck.valid ? tierCheck.tier : DEFAULT_TIER,
+            soundEnabled:
+              payload && typeof payload.soundEnabled === 'boolean' ? payload.soundEnabled : true,
+            stars,
+          };
+          storage.setItem(key, JSON.stringify(safePayload));
+          return true;
+        } catch (_err) {
+          return false;
+        }
+      }
+
+      root.ListenEngine = Object.freeze({
+        STORAGE_KEY,
+        TIERS,
+        DEFAULT_TIER,
+        STORY_BANK,
+        defaultRng,
+        validateTier,
+        getStoriesByTier,
+        createGameState,
+        flipToQuestions,
+        peekSentence,
+        answerQuestion,
+        nextStory,
+        changeTier,
+        safeLoadConfig,
+        safeSaveConfig,
+      });
+    })(globalThis);
+  </script>
+
+  <script id="listen-art">
+    (function (root) {
+      'use strict';
+
+      function makeNumSvg(n, bg, stroke) {
+        const pipsMap = {
+          2: [[36, 40], [64, 62]],
+          3: [[32, 34], [50, 50], [68, 66]],
+          4: [[34, 34], [66, 34], [34, 66], [66, 66]],
+          5: [[32, 32], [68, 32], [50, 50], [32, 68], [68, 68]],
+        };
+        const dots = (pipsMap[n] || [])
+          .map(([cx, cy]) => `<circle cx="${cx}" cy="${cy}" r="7.5" fill="${stroke}"/>`)
+          .join('');
+        return `
+          <rect x="14" y="14" width="72" height="72" rx="18" fill="${bg}" stroke="${stroke}" stroke-width="4"/>
+          ${dots}
+        `;
+      }
+
+      const ICON_PATHS = Object.freeze({
+        mom: `
+          <circle cx="50" cy="54" r="32" fill="#fce7f3"/>
+          <path d="M24 52 Q24 22 50 22 Q76 22 76 52 L78 72 L22 72 Z" fill="#7c2d12"/>
+          <circle cx="50" cy="50" r="20" fill="#fed7aa" stroke="#4a3728" stroke-width="2.6"/>
+          <path d="M30 45 Q50 32 70 45" fill="#7c2d12"/>
+          <circle cx="43" cy="50" r="3" fill="#3b2f2f"/>
+          <circle cx="57" cy="50" r="3" fill="#3b2f2f"/>
+          <ellipse cx="38" cy="57" rx="4" ry="2.4" fill="#fb7185" opacity="0.7"/>
+          <ellipse cx="62" cy="57" rx="4" ry="2.4" fill="#fb7185" opacity="0.7"/>
+          <path d="M44 60 Q50 65 56 60" fill="none" stroke="#9a3412" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M30 84 Q50 72 70 84 L74 92 L26 92 Z" fill="#f472b6" stroke="#be185d" stroke-width="2.4"/>
+        `,
+        dad: `
+          <circle cx="50" cy="54" r="32" fill="#dbeafe"/>
+          <path d="M30 42 Q32 22 50 22 Q68 22 70 42 Z" fill="#334155"/>
+          <circle cx="50" cy="50" r="20" fill="#fed7aa" stroke="#4a3728" stroke-width="2.6"/>
+          <rect x="36" y="45" width="11" height="8" rx="3" fill="none" stroke="#1e293b" stroke-width="2.2"/>
+          <rect x="53" y="45" width="11" height="8" rx="3" fill="none" stroke="#1e293b" stroke-width="2.2"/>
+          <line x1="47" y1="49" x2="53" y2="49" stroke="#1e293b" stroke-width="2.2"/>
+          <circle cx="41.5" cy="49" r="2.2" fill="#1e293b"/>
+          <circle cx="58.5" cy="49" r="2.2" fill="#1e293b"/>
+          <path d="M44 61 Q50 66 56 61" fill="none" stroke="#9a3412" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M28 84 Q50 72 72 84 L76 92 L24 92 Z" fill="#3b82f6" stroke="#1d4ed8" stroke-width="2.4"/>
+        `,
+        grandma: `
+          <circle cx="50" cy="54" r="32" fill="#f3e8ff"/>
+          <circle cx="50" cy="22" r="10" fill="#e2e8f0" stroke="#64748b" stroke-width="2.4"/>
+          <circle cx="50" cy="50" r="21" fill="#fed7aa" stroke="#4a3728" stroke-width="2.6"/>
+          <path d="M29 47 Q35 28 50 28 Q65 28 71 47 Q60 39 50 40 Q40 39 29 47 Z" fill="#e2e8f0" stroke="#64748b" stroke-width="2"/>
+          <circle cx="42" cy="51" r="2.8" fill="#3b2f2f"/>
+          <circle cx="58" cy="51" r="2.8" fill="#3b2f2f"/>
+          <path d="M44 61 Q50 66 56 61" fill="none" stroke="#9a3412" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M28 85 Q50 73 72 85 L75 92 L25 92 Z" fill="#a855f7" stroke="#7e22ce" stroke-width="2.4"/>
+        `,
+        grandpa: `
+          <circle cx="50" cy="54" r="32" fill="#fef3c7"/>
+          <circle cx="50" cy="49" r="20" fill="#fed7aa" stroke="#4a3728" stroke-width="2.6"/>
+          <path d="M29 42 Q32 27 50 27 Q68 27 71 42" fill="none" stroke="#cbd5e1" stroke-width="6" stroke-linecap="round"/>
+          <circle cx="42" cy="48" r="2.8" fill="#3b2f2f"/>
+          <circle cx="58" cy="48" r="2.8" fill="#3b2f2f"/>
+          <path d="M39 58 Q50 54 61 58 Q56 68 50 68 Q44 68 39 58 Z" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2"/>
+          <path d="M28 85 Q50 74 72 85 L75 92 L25 92 Z" fill="#d97706" stroke="#92400e" stroke-width="2.4"/>
+        `,
+        xiaoming: `
+          <circle cx="50" cy="54" r="32" fill="#e0f2fe"/>
+          <path d="M30 42 Q36 22 54 24 Q68 25 70 42 Z" fill="#1e293b"/>
+          <circle cx="50" cy="51" r="19" fill="#fde68a" stroke="#4a3728" stroke-width="2.6"/>
+          <circle cx="43" cy="51" r="3" fill="#1e293b"/>
+          <circle cx="57" cy="51" r="3" fill="#1e293b"/>
+          <ellipse cx="37" cy="57" rx="3.8" ry="2.4" fill="#fb7185" opacity="0.8"/>
+          <ellipse cx="63" cy="57" rx="3.8" ry="2.4" fill="#fb7185" opacity="0.8"/>
+          <path d="M44 60 Q50 66 56 60" fill="none" stroke="#9a3412" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M31 84 Q50 74 69 84 L73 92 L27 92 Z" fill="#0ea5e9" stroke="#0369a1" stroke-width="2.4"/>
+        `,
+        xiaohong: `
+          <circle cx="50" cy="54" r="32" fill="#ffe4e6"/>
+          <circle cx="28" cy="40" r="8" fill="#451a03"/>
+          <circle cx="72" cy="40" r="8" fill="#451a03"/>
+          <circle cx="50" cy="52" r="19" fill="#fed7aa" stroke="#4a3728" stroke-width="2.6"/>
+          <path d="M31 46 Q50 32 69 46" fill="#451a03"/>
+          <circle cx="43" cy="52" r="3" fill="#1e293b"/>
+          <circle cx="57" cy="52" r="3" fill="#1e293b"/>
+          <ellipse cx="37" cy="58" rx="4" ry="2.5" fill="#fb7185" opacity="0.85"/>
+          <ellipse cx="63" cy="58" rx="4" ry="2.5" fill="#fb7185" opacity="0.85"/>
+          <path d="M45 61 Q50 66 55 61" fill="none" stroke="#be123c" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M32 84 Q50 74 68 84 L72 92 L28 92 Z" fill="#fb7185" stroke="#be123c" stroke-width="2.4"/>
+        `,
+        lele: `
+          <circle cx="50" cy="54" r="32" fill="#dcfce7"/>
+          <path d="M29 44 Q50 20 71 44 Z" fill="#facc15" stroke="#ca8a04" stroke-width="2.4"/>
+          <rect x="30" y="39" width="42" height="7" rx="3.5" fill="#22c55e" stroke="#15803d" stroke-width="2"/>
+          <circle cx="50" cy="55" r="18" fill="#fed7aa" stroke="#4a3728" stroke-width="2.6"/>
+          <circle cx="43" cy="55" r="3" fill="#1e293b"/>
+          <circle cx="57" cy="55" r="3" fill="#1e293b"/>
+          <path d="M44 63 Q50 68 56 63" fill="none" stroke="#9a3412" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M32 85 Q50 76 68 85 L72 92 L28 92 Z" fill="#4ade80" stroke="#15803d" stroke-width="2.4"/>
+        `,
+        bear: `
+          <circle cx="28" cy="32" r="10" fill="#a16207" stroke="#4a3728" stroke-width="2.8"/>
+          <circle cx="72" cy="32" r="10" fill="#a16207" stroke="#4a3728" stroke-width="2.8"/>
+          <ellipse cx="50" cy="56" rx="29" ry="26" fill="#a16207" stroke="#4a3728" stroke-width="2.8"/>
+          <ellipse cx="50" cy="64" rx="14" ry="11" fill="#fef3c7"/>
+          <circle cx="38" cy="50" r="4" fill="#1e293b"/>
+          <circle cx="62" cy="50" r="4" fill="#1e293b"/>
+          <ellipse cx="50" cy="59" rx="5" ry="3.8" fill="#1e293b"/>
+          <path d="M44 67 Q50 72 56 67" fill="none" stroke="#4a3728" stroke-width="2.4" stroke-linecap="round"/>
+        `,
+        bunny: `
+          <ellipse cx="37" cy="28" rx="8.5" ry="19" transform="rotate(-7 37 28)" fill="#ffffff" stroke="#4a3728" stroke-width="2.8"/>
+          <ellipse cx="63" cy="28" rx="8.5" ry="19" transform="rotate(7 63 28)" fill="#ffffff" stroke="#4a3728" stroke-width="2.8"/>
+          <ellipse cx="37" cy="29" rx="4" ry="12" transform="rotate(-7 37 29)" fill="#f9a8d4"/>
+          <ellipse cx="63" cy="29" rx="4" ry="12" transform="rotate(7 63 29)" fill="#f9a8d4"/>
+          <ellipse cx="50" cy="60" rx="28" ry="24" fill="#ffffff" stroke="#4a3728" stroke-width="2.8"/>
+          <circle cx="39" cy="56" r="4" fill="#1e293b"/>
+          <circle cx="61" cy="56" r="4" fill="#1e293b"/>
+          <ellipse cx="50" cy="63" rx="4" ry="2.6" fill="#f472b6"/>
+          <path d="M44 69 Q50 74 56 69" fill="none" stroke="#4a3728" stroke-width="2.4" stroke-linecap="round"/>
+        `,
+        cat: `
+          <polygon points="24,42 26,16 44,29" fill="#fb923c" stroke="#4a3728" stroke-width="2.8" stroke-linejoin="round"/>
+          <polygon points="76,42 74,16 56,29" fill="#fb923c" stroke="#4a3728" stroke-width="2.8" stroke-linejoin="round"/>
+          <ellipse cx="50" cy="57" rx="29" ry="25" fill="#fb923c" stroke="#4a3728" stroke-width="2.8"/>
+          <circle cx="39" cy="53" r="4" fill="#1e293b"/>
+          <circle cx="61" cy="53" r="4" fill="#1e293b"/>
+          <polygon points="46,60 54,60 50,65" fill="#f43f5e"/>
+          <path d="M18 57 L30 59 M18 64 L30 63 M82 57 L70 59 M82 64 L70 63" stroke="#4a3728" stroke-width="2.2" stroke-linecap="round"/>
+        `,
+        duck: `
+          <path d="M46 25 Q43 13 51 19 Q56 11 58 24" fill="#fde047" stroke="#4a3728" stroke-width="2.5"/>
+          <circle cx="50" cy="55" r="28" fill="#fde047" stroke="#4a3728" stroke-width="2.8"/>
+          <circle cx="38" cy="49" r="4" fill="#1e293b"/>
+          <circle cx="62" cy="49" r="4" fill="#1e293b"/>
+          <ellipse cx="50" cy="62" rx="13" ry="8" fill="#f97316" stroke="#4a3728" stroke-width="2.5"/>
+        `,
+        frog: `
+          <circle cx="32" cy="34" r="12" fill="#4ade80" stroke="#166534" stroke-width="2.8"/>
+          <circle cx="68" cy="34" r="12" fill="#4ade80" stroke="#166534" stroke-width="2.8"/>
+          <ellipse cx="50" cy="58" rx="32" ry="24" fill="#4ade80" stroke="#166534" stroke-width="2.8"/>
+          <circle cx="32" cy="34" r="6.5" fill="#ffffff"/>
+          <circle cx="68" cy="34" r="6.5" fill="#ffffff"/>
+          <circle cx="32" cy="34" r="3.6" fill="#1e293b"/>
+          <circle cx="68" cy="34" r="3.6" fill="#1e293b"/>
+          <path d="M35 61 Q50 74 65 61" fill="none" stroke="#166534" stroke-width="3" stroke-linecap="round"/>
+        `,
+        puppy: `
+          <ellipse cx="22" cy="52" rx="10" ry="19" transform="rotate(14 22 52)" fill="#92400e" stroke="#4a3728" stroke-width="2.8"/>
+          <ellipse cx="78" cy="52" rx="10" ry="19" transform="rotate(-14 78 52)" fill="#92400e" stroke="#4a3728" stroke-width="2.8"/>
+          <ellipse cx="50" cy="52" rx="28" ry="26" fill="#f59e0b" stroke="#4a3728" stroke-width="2.8"/>
+          <ellipse cx="50" cy="64" rx="15" ry="11" fill="#fef3c7"/>
+          <circle cx="39" cy="48" r="4" fill="#1e293b"/>
+          <circle cx="61" cy="48" r="4" fill="#1e293b"/>
+          <ellipse cx="50" cy="58" rx="5.5" ry="4" fill="#1e293b"/>
+          <path d="M46 67 Q50 77 54 67 Z" fill="#fb7185" stroke="#4a3728" stroke-width="2"/>
+        `,
+        play: `
+          <circle cx="50" cy="50" r="34" fill="#fef3c7"/>
+          <circle cx="36" cy="56" r="14" fill="#fb923c" stroke="#c2410c" stroke-width="2.6"/>
+          <path d="M24 52 Q36 46 48 52 M24 60 Q36 66 48 60" fill="none" stroke="#ffffff" stroke-width="2.2"/>
+          <polygon points="68,20 71,29 80,29 73,35 76,44 68,38 60,44 63,35 56,29 65,29" fill="#facc15" stroke="#ca8a04" stroke-width="2"/>
+          <path d="M56 76 Q68 58 80 76" fill="#38bdf8" stroke="#0284c7" stroke-width="2.6"/>
+        `,
+        sleep: `
+          <circle cx="50" cy="50" r="34" fill="#e0e7ff"/>
+          <path d="M56 26 A22 22 0 1 0 74 62 A18 18 0 1 1 56 26 Z" fill="#facc15" stroke="#ca8a04" stroke-width="2.6"/>
+          <rect x="20" y="60" width="60" height="20" rx="8" fill="#818cf8" stroke="#4338ca" stroke-width="2.6"/>
+          <rect x="24" y="54" width="18" height="10" rx="4" fill="#ffffff" stroke="#4338ca" stroke-width="2"/>
+        `,
+        eat: `
+          <circle cx="50" cy="54" r="28" fill="#ffffff" stroke="#f59e0b" stroke-width="3.5"/>
+          <circle cx="50" cy="54" r="19" fill="#fef3c7"/>
+          <ellipse cx="44" cy="54" rx="7" ry="5" fill="#fb923c"/>
+          <circle cx="58" cy="50" r="5" fill="#22c55e"/>
+          <line x1="20" y1="26" x2="20" y2="76" stroke="#64748b" stroke-width="3.5" stroke-linecap="round"/>
+          <line x1="80" y1="26" x2="80" y2="76" stroke="#64748b" stroke-width="3.5" stroke-linecap="round"/>
+        `,
+        paint: `
+          <ellipse cx="46" cy="56" rx="28" ry="22" fill="#fef3c7" stroke="#d97706" stroke-width="3"/>
+          <circle cx="34" cy="48" r="5" fill="#ef4444"/>
+          <circle cx="48" cy="44" r="5" fill="#3b82f6"/>
+          <circle cx="60" cy="52" r="5" fill="#22c55e"/>
+          <circle cx="40" cy="64" r="5" fill="#facc15"/>
+          <line x1="56" y1="68" x2="82" y2="24" stroke="#92400e" stroke-width="5" stroke-linecap="round"/>
+          <polygon points="80,26 88,16 86,30" fill="#ec4899"/>
+        `,
+        swim: `
+          <circle cx="50" cy="46" r="14" fill="#fed7aa" stroke="#4a3728" stroke-width="2.6"/>
+          <circle cx="45" cy="45" r="2.2" fill="#1e293b"/>
+          <circle cx="55" cy="45" r="2.2" fill="#1e293b"/>
+          <ellipse cx="50" cy="60" rx="22" ry="9" fill="#fb7185" stroke="#be123c" stroke-width="2.4"/>
+          <path d="M12 68 Q26 60 40 68 T68 68 T88 68 L88 86 L12 86 Z" fill="#38bdf8" stroke="#0284c7" stroke-width="2.4"/>
+        `,
+        fly_kite: `
+          <polygon points="54,14 78,36 54,60 30,36" fill="#f43f5e" stroke="#be123c" stroke-width="2.8"/>
+          <polygon points="54,14 78,36 54,36" fill="#facc15"/>
+          <polygon points="54,36 54,60 30,36" fill="#38bdf8"/>
+          <path d="M54 60 Q42 74 34 88" fill="none" stroke="#64748b" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M54 60 Q64 70 60 80 Q68 85 64 90" fill="none" stroke="#f59e0b" stroke-width="2.6" stroke-linecap="round"/>
+        `,
+        read_book: `
+          <path d="M16 32 Q34 24 50 34 Q66 24 84 32 L84 76 Q66 68 50 78 Q34 68 16 76 Z" fill="#ffffff" stroke="#0284c7" stroke-width="3" stroke-linejoin="round"/>
+          <line x1="50" y1="34" x2="50" y2="78" stroke="#0284c7" stroke-width="2.6"/>
+          <line x1="25" y1="45" x2="42" y2="45" stroke="#fb923c" stroke-width="3" stroke-linecap="round"/>
+          <line x1="25" y1="55" x2="42" y2="55" stroke="#94a3b8" stroke-width="2.6" stroke-linecap="round"/>
+          <circle cx="67" cy="52" r="8" fill="#fde047" stroke="#ca8a04" stroke-width="2"/>
+        `,
+        wash_hands: `
+          <path d="M22 24 H42 V36 H34" fill="none" stroke="#64748b" stroke-width="5" stroke-linecap="round"/>
+          <path d="M34 40 Q30 50 34 56 Q38 50 34 40 Z" fill="#38bdf8"/>
+          <circle cx="52" cy="56" r="10" fill="#e0f2fe" stroke="#38bdf8" stroke-width="2.2"/>
+          <circle cx="68" cy="48" r="7" fill="#e0f2fe" stroke="#38bdf8" stroke-width="2.2"/>
+          <circle cx="62" cy="68" r="8" fill="#e0f2fe" stroke="#38bdf8" stroke-width="2.2"/>
+          <ellipse cx="44" cy="72" rx="18" ry="9" fill="#fed7aa" stroke="#4a3728" stroke-width="2.4"/>
+        `,
+        park: `
+          <rect x="14" y="64" width="72" height="22" rx="8" fill="#4ade80"/>
+          <rect x="28" y="48" width="8" height="24" rx="3" fill="#92400e"/>
+          <circle cx="32" cy="38" r="16" fill="#22c55e" stroke="#15803d" stroke-width="2.6"/>
+          <line x1="56" y1="32" x2="56" y2="70" stroke="#b45309" stroke-width="3.5"/>
+          <line x1="78" y1="32" x2="78" y2="70" stroke="#b45309" stroke-width="3.5"/>
+          <line x1="52" y1="32" x2="82" y2="32" stroke="#b45309" stroke-width="4" stroke-linecap="round"/>
+          <rect x="60" y="54" width="14" height="5" rx="2" fill="#f97316"/>
+          <line x1="63" y1="32" x2="63" y2="54" stroke="#64748b" stroke-width="1.8"/>
+          <line x1="71" y1="32" x2="71" y2="54" stroke="#64748b" stroke-width="1.8"/>
+        `,
+        kindergarten: `
+          <polygon points="16,46 50,20 84,46" fill="#fb7185" stroke="#be123c" stroke-width="2.8" stroke-linejoin="round"/>
+          <rect x="22" y="46" width="56" height="38" rx="4" fill="#fef3c7" stroke="#d97706" stroke-width="2.6"/>
+          <rect x="42" y="58" width="16" height="26" rx="4" fill="#38bdf8" stroke="#0369a1" stroke-width="2.4"/>
+          <polygon points="50,24 52,30 58,30 53,34 55,40 50,36 45,40 47,34 42,30 48,30" fill="#facc15"/>
+        `,
+        supermarket: `
+          <rect x="18" y="34" width="64" height="48" rx="6" fill="#fff7ed" stroke="#ea580c" stroke-width="2.6"/>
+          <path d="M14 34 L20 20 H80 L86 34 Z" fill="#f97316" stroke="#9a3412" stroke-width="2.6"/>
+          <circle cx="38" cy="74" r="5" fill="#334155"/>
+          <circle cx="62" cy="74" r="5" fill="#334155"/>
+          <path d="M28 46 H70 L64 64 H34 Z" fill="#fde047" stroke="#ca8a04" stroke-width="2.4"/>
+        `,
+        zoo: `
+          <path d="M20 82 V40 Q50 18 80 40 V82" fill="none" stroke="#16a34a" stroke-width="5" stroke-linecap="round"/>
+          <circle cx="38" cy="62" r="11" fill="#fb923c" stroke="#4a3728" stroke-width="2.4"/>
+          <circle cx="62" cy="60" r="12" fill="#94a3b8" stroke="#334155" stroke-width="2.4"/>
+          <circle cx="50" cy="30" r="7" fill="#facc15"/>
+        `,
+        meadow: `
+          <circle cx="76" cy="24" r="10" fill="#fde047"/>
+          <path d="M12 66 Q36 48 60 62 T88 58 L88 86 L12 86 Z" fill="#4ade80" stroke="#16a34a" stroke-width="2.4"/>
+          <circle cx="30" cy="70" r="4.5" fill="#f472b6"/>
+          <circle cx="52" cy="74" r="4.5" fill="#facc15"/>
+          <circle cx="72" cy="68" r="4.5" fill="#ffffff"/>
+        `,
+        library: `
+          <rect x="18" y="20" width="64" height="64" rx="8" fill="#fef3c7" stroke="#b45309" stroke-width="2.8"/>
+          <line x1="20" y1="52" x2="80" y2="52" stroke="#b45309" stroke-width="3"/>
+          <rect x="26" y="26" width="11" height="24" rx="2" fill="#ef4444"/>
+          <rect x="40" y="29" width="11" height="21" rx="2" fill="#3b82f6"/>
+          <rect x="54" y="25" width="12" height="25" rx="2" fill="#22c55e"/>
+          <rect x="28" y="56" width="12" height="24" rx="2" fill="#a855f7"/>
+          <rect x="44" y="58" width="12" height="22" rx="2" fill="#f59e0b"/>
+          <rect x="60" y="56" width="11" height="24" rx="2" fill="#06b6d4"/>
+        `,
+        red_car: `
+          <path d="M22 54 L30 34 H66 L76 54 Z" fill="#ef4444" stroke="#991b1b" stroke-width="2.8" stroke-linejoin="round"/>
+          <rect x="14" y="52" width="72" height="20" rx="8" fill="#ef4444" stroke="#991b1b" stroke-width="2.8"/>
+          <rect x="33" y="38" width="14" height="12" rx="3" fill="#e0f2fe"/>
+          <rect x="51" y="38" width="14" height="12" rx="3" fill="#e0f2fe"/>
+          <circle cx="30" cy="74" r="9" fill="#1e293b" stroke="#cbd5e1" stroke-width="2.5"/>
+          <circle cx="70" cy="74" r="9" fill="#1e293b" stroke="#cbd5e1" stroke-width="2.5"/>
+        `,
+        blue_bus: `
+          <rect x="14" y="28" width="72" height="44" rx="10" fill="#3b82f6" stroke="#1d4ed8" stroke-width="2.8"/>
+          <rect x="22" y="36" width="15" height="15" rx="3" fill="#e0f2fe"/>
+          <rect x="42" y="36" width="15" height="15" rx="3" fill="#e0f2fe"/>
+          <rect x="62" y="36" width="16" height="15" rx="3" fill="#e0f2fe"/>
+          <circle cx="30" cy="74" r="8.5" fill="#1e293b" stroke="#e2e8f0" stroke-width="2.5"/>
+          <circle cx="70" cy="74" r="8.5" fill="#1e293b" stroke="#e2e8f0" stroke-width="2.5"/>
+        `,
+        yellow_bike: `
+          <circle cx="28" cy="66" r="14" fill="none" stroke="#1e293b" stroke-width="4"/>
+          <circle cx="72" cy="66" r="14" fill="none" stroke="#1e293b" stroke-width="4"/>
+          <path d="M28 66 L46 42 H64 L72 66 M46 42 L52 66 H28" fill="none" stroke="#f59e0b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+          <line x1="60" y1="36" x2="70" y2="36" stroke="#1e293b" stroke-width="4" stroke-linecap="round"/>
+        `,
+        strawberry: `
+          <path d="M34 32 Q50 20 66 32 L54 24 L50 18 L46 24 Z" fill="#22c55e" stroke="#15803d" stroke-width="2.2"/>
+          <path d="M26 42 C24 28 76 28 74 42 C72 68 58 84 50 86 C42 84 28 68 26 42 Z" fill="#f43f5e" stroke="#be123c" stroke-width="2.8"/>
+          <circle cx="40" cy="46" r="2.2" fill="#fef08a"/>
+          <circle cx="58" cy="46" r="2.2" fill="#fef08a"/>
+          <circle cx="49" cy="58" r="2.2" fill="#fef08a"/>
+          <circle cx="42" cy="68" r="2.2" fill="#fef08a"/>
+          <circle cx="58" cy="68" r="2.2" fill="#fef08a"/>
+        `,
+        apple: `
+          <path d="M50 28 Q54 16 64 18" fill="none" stroke="#78350f" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M51 24 Q65 14 70 26 Q58 30 51 24 Z" fill="#22c55e" stroke="#15803d" stroke-width="2"/>
+          <path d="M50 32 C34 25 20 38 22 57 C24 76 38 86 48 82 C50 81 52 81 54 82 C64 86 78 76 78 57 C80 38 66 25 50 32 Z" fill="#ef4444" stroke="#b91c1c" stroke-width="2.8"/>
+          <ellipse cx="35" cy="46" rx="4" ry="7" transform="rotate(-18 35 46)" fill="#fca5a5" opacity="0.65"/>
+        `,
+        banana: `
+          <path d="M24 68 C32 76 62 72 76 38 C80 28 78 18 72 16 C68 38 48 58 24 58 C20 58 20 64 24 68 Z" fill="#fde047" stroke="#ca8a04" stroke-width="2.8" stroke-linejoin="round"/>
+        `,
+        watermelon: `
+          <path d="M16 44 A34 34 0 0 0 84 44 Z" fill="#22c55e" stroke="#15803d" stroke-width="3"/>
+          <path d="M22 44 A28 28 0 0 0 78 44 Z" fill="#f43f5e"/>
+          <circle cx="38" cy="54" r="2.4" fill="#1e293b"/>
+          <circle cx="50" cy="59" r="2.4" fill="#1e293b"/>
+          <circle cx="62" cy="54" r="2.4" fill="#1e293b"/>
+        `,
+        blue_coat: `
+          <path d="M34 22 L16 38 L24 50 L32 42 V82 H68 V42 L76 50 L84 38 L66 22 Q50 30 34 22 Z" fill="#3b82f6" stroke="#1d4ed8" stroke-width="2.8" stroke-linejoin="round"/>
+          <line x1="50" y1="28" x2="50" y2="82" stroke="#93c5fd" stroke-width="2.6"/>
+          <circle cx="55" cy="44" r="2.5" fill="#fde047"/>
+          <circle cx="55" cy="58" r="2.5" fill="#fde047"/>
+        `,
+        yellow_hat: `
+          <path d="M26 58 Q26 24 50 24 Q74 24 74 58 Z" fill="#facc15" stroke="#ca8a04" stroke-width="2.8"/>
+          <ellipse cx="50" cy="60" rx="36" ry="9" fill="#fde047" stroke="#ca8a04" stroke-width="2.8"/>
+          <rect x="27" y="49" width="46" height="6" rx="2" fill="#f97316"/>
+        `,
+        red_boots: `
+          <path d="M24 26 H44 V60 L54 64 Q58 66 56 76 H22 V26 Z" fill="#ef4444" stroke="#991b1b" stroke-width="2.6" stroke-linejoin="round"/>
+          <path d="M56 32 H74 V64 L82 68 Q86 70 84 80 H54 V32 Z" fill="#dc2626" stroke="#991b1b" stroke-width="2.6" stroke-linejoin="round"/>
+        `,
+        umbrella: `
+          <path d="M18 52 Q50 12 82 52 Z" fill="#f43f5e" stroke="#be123c" stroke-width="2.8"/>
+          <path d="M34 52 Q50 20 66 52 Z" fill="#facc15"/>
+          <path d="M50 52 V76 Q50 84 58 84 Q64 84 64 78" fill="none" stroke="#78350f" stroke-width="3.4" stroke-linecap="round"/>
+        `,
+        ball: `
+          <circle cx="50" cy="50" r="30" fill="#ffffff" stroke="#334155" stroke-width="2.8"/>
+          <path d="M50 20 Q65 50 50 80 Q35 50 50 20 Z" fill="#facc15"/>
+          <path d="M22 40 Q50 50 78 40" fill="none" stroke="#ef4444" stroke-width="5"/>
+          <path d="M24 62 Q50 52 76 62" fill="none" stroke="#3b82f6" stroke-width="5"/>
+        `,
+        kite: `
+          <polygon points="50,14 78,40 50,66 22,40" fill="#38bdf8" stroke="#0284c7" stroke-width="2.8"/>
+          <polygon points="50,14 78,40 50,40" fill="#fb923c"/>
+          <path d="M50 66 Q44 76 54 84 Q48 90 56 94" fill="none" stroke="#f59e0b" stroke-width="2.8" stroke-linecap="round"/>
+        `,
+        num_2: makeNumSvg(2, '#fef3c7', '#d97706'),
+        num_3: makeNumSvg(3, '#dcfce7', '#16a34a'),
+        num_4: makeNumSvg(4, '#dbeafe', '#2563eb'),
+        num_5: makeNumSvg(5, '#fce7f3', '#db2777'),
+      });
+
+      const ICON_IDS = Object.freeze(Object.keys(ICON_PATHS));
+
+      function renderIconSvg(iconId) {
+        if (!Object.prototype.hasOwnProperty.call(ICON_PATHS, iconId)) {
+          throw new Error(`Unknown iconId: ${String(iconId)}`);
+        }
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-hidden="true">${ICON_PATHS[iconId]}</svg>`;
+      }
+
+      function renderEarHeroSvg() {
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-hidden="true">
+          <circle cx="50" cy="52" r="38" fill="#fed7aa" opacity="0.45"/>
+          <path d="M32 68 C22 58 24 30 44 24 C60 20 70 30 68 42 C66 52 54 54 52 64 C51 72 41 76 32 68 Z" fill="#fb923c" stroke="#9a3412" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M38 60 C34 52 36 38 48 34 C55 32 58 38 56 44" fill="none" stroke="#ffedd5" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M74 36 Q82 46 74 58" fill="none" stroke="#f59e0b" stroke-width="3.4" stroke-linecap="round"/>
+          <path d="M82 28 Q94 46 82 66" fill="none" stroke="#f97316" stroke-width="3.4" stroke-linecap="round"/>
+          <polygon points="22,26 25,32 31,32 26,36 28,42 22,38 16,42 18,36 13,32 19,32" fill="#facc15"/>
+        </svg>`;
+      }
+
+      function renderOptionButtonHtml(option, state = {}) {
+        const classes = ['option-card'];
+        if (state.isWrong) classes.push('is-wrong');
+        if (state.isWobble) classes.push('is-wobble');
+        if (state.isCorrect) classes.push('is-correct');
+        const disabledAttr = state.disabled ? ' disabled' : '';
+
+        return `
+          <button
+            type="button"
+            class="${classes.join(' ')}"
+            data-option-id="${option.id}"
+            aria-label="${option.label}"${disabledAttr}
+          >
+            <span class="option-icon-wrap">${renderIconSvg(option.icon)}</span>
+            <span class="option-label">${option.label}</span>
+          </button>
+        `;
+      }
+
+      root.ListenArt = Object.freeze({
+        ICON_IDS,
+        renderIconSvg,
+        renderEarHeroSvg,
+        renderOptionButtonHtml,
+      });
+    })(globalThis);
+  </script>
+
+  <script id="app-ui">
+    (function (root) {
+      'use strict';
+
+      const STORAGE_KEY = 'listen_qa_config_v1';
+      const WOBBLE_DURATION_MS = 430;
+      const STEP_ADVANCE_MS = 680;
+
+      function createAudioCue(createCtx) {
+        let ctx = null;
+        const factory =
+          typeof createCtx === 'function'
+            ? createCtx
+            : () => {
+                const Ctor = root.AudioContext || root.webkitAudioContext;
+                return Ctor ? new Ctor() : null;
+              };
+
+        function ensureContext() {
+          if (!ctx) {
+            ctx = factory();
+          }
+          if (!ctx) return null;
+          if (ctx.state !== 'running' && typeof ctx.resume === 'function') {
+            ctx.resume().catch(() => {});
+          }
+          return ctx;
+        }
+
+        function tone(audioCtx, offset, startFreq, endFreq, dur, gainPeak, type) {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          const t = audioCtx.currentTime + offset;
+          osc.type = type || 'triangle';
+          osc.frequency.setValueAtTime(startFreq, t);
+          osc.frequency.exponentialRampToValueAtTime(Math.max(80, endFreq), t + dur);
+
+          gain.gain.setValueAtTime(0.001, t);
+          gain.gain.exponentialRampToValueAtTime(gainPeak, t + 0.01);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(t);
+          osc.stop(t + dur + 0.02);
+        }
+
+        function playFlip(enabled) {
+          if (!enabled) return;
+          try {
+            const audioCtx = ensureContext();
+            if (!audioCtx) return;
+            tone(audioCtx, 0, 320, 560, 0.09, 0.1, 'sine');
+          } catch (_err) {
+            // Ignore non-critical audio errors
+          }
+        }
+
+        function playCorrect(enabled) {
+          if (!enabled) return;
+          try {
+            const audioCtx = ensureContext();
+            if (!audioCtx) return;
+            tone(audioCtx, 0.0, 523.25, 523.25, 0.11, 0.13, 'triangle');
+            tone(audioCtx, 0.09, 659.25, 659.25, 0.14, 0.14, 'triangle');
+          } catch (_err) {
+            // Ignore non-critical audio errors
+          }
+        }
+
+        function playWrong(enabled) {
+          if (!enabled) return;
+          try {
+            const audioCtx = ensureContext();
+            if (!audioCtx) return;
+            tone(audioCtx, 0.0, 290, 220, 0.13, 0.09, 'sine');
+          } catch (_err) {
+            // Ignore non-critical audio errors
+          }
+        }
+
+        function playWin(enabled) {
+          if (!enabled) return;
+          try {
+            const audioCtx = ensureContext();
+            if (!audioCtx) return;
+            const notes = [
+              [0.0, 523.25, 0.13, 0.14],
+              [0.1, 659.25, 0.13, 0.14],
+              [0.2, 783.99, 0.13, 0.14],
+              [0.31, 1046.5, 0.3, 0.16],
+            ];
+            for (const [off, freq, dur, gain] of notes) {
+              tone(audioCtx, off, freq, freq, dur, gain, 'triangle');
+            }
+          } catch (_err) {
+            // Ignore non-critical audio errors
+          }
+        }
+
+        return { playFlip, playCorrect, playWrong, playWin };
+      }
+
+      function createSpeechSpeaker() {
+        function isSupported() {
+          return Boolean(
+            root.speechSynthesis &&
+              typeof root.speechSynthesis.speak === 'function' &&
+              typeof root.SpeechSynthesisUtterance === 'function'
+          );
+        }
+
+        function stop() {
+          try {
+            if (root.speechSynthesis && typeof root.speechSynthesis.cancel === 'function') {
+              root.speechSynthesis.cancel();
+            }
+          } catch (_err) {
+            // Ignore speech cancellation errors
+          }
+        }
+
+        function speak(text, enabled) {
+          if (!enabled || !isSupported() || !text) return false;
+          try {
+            stop();
+            const utter = new root.SpeechSynthesisUtterance(text);
+            utter.lang = 'zh-CN';
+            utter.rate = 0.88;
+            utter.pitch = 1.05;
+            root.speechSynthesis.speak(utter);
+            return true;
+          } catch (_err) {
+            return false;
+          }
+        }
+
+        return { isSupported, speak, stop };
+      }
+
+      function createAppController(deps) {
+        const {
+          engineApi,
+          artApi,
+          storage = null,
+          storageKey = STORAGE_KEY,
+          audioCue = createAudioCue(),
+          speechSpeaker = createSpeechSpeaker(),
+          vibrate = () => {},
+          scheduleTimer = setTimeout,
+          cancelTimer = clearTimeout,
+          rng = engineApi.defaultRng,
+          onRender = () => {},
+        } = deps;
+
+        let soundEnabled = true;
+        let game = null;
+        let isAdvancing = false;
+        let lastWrongOptionId = null;
+        let lastCorrectOptionId = null;
+        let wobbleTimerId = null;
+        let advanceTimerId = null;
+
+        function clearTimers() {
+          if (wobbleTimerId !== null) {
+            cancelTimer(wobbleTimerId);
+            wobbleTimerId = null;
+          }
+          if (advanceTimerId !== null) {
+            cancelTimer(advanceTimerId);
+            advanceTimerId = null;
+          }
+        }
+
+        function persistConfig() {
+          if (!game) return;
+          engineApi.safeSaveConfig(storage, storageKey, {
+            tier: game.tier,
+            soundEnabled,
+            stars: game.stars,
+          });
+        }
+
+        function buildViewModel() {
+          return {
+            game,
+            soundEnabled,
+            isAdvancing,
+            lastWrongOptionId,
+            lastCorrectOptionId,
+            speechSupported: speechSpeaker.isSupported(),
+          };
+        }
+
+        function render() {
+          onRender(buildViewModel());
+        }
+
+        function init() {
+          const loaded = engineApi.safeLoadConfig(storage, storageKey);
+          soundEnabled = loaded.soundEnabled;
+          game = engineApi.createGameState(
+            {
+              tier: loaded.tier,
+              stars: loaded.stars,
+            },
+            rng
+          );
+          render();
+        }
+
+        function flipToQuestions() {
+          if (!game || game.phase !== 'listen' || isAdvancing) return false;
+          speechSpeaker.stop();
+          game = engineApi.flipToQuestions(game);
+          audioCue.playFlip(soundEnabled);
+          render();
+          return true;
+        }
+
+        function peekSentence() {
+          if (!game || game.phase !== 'quiz' || isAdvancing) return false;
+          speechSpeaker.stop();
+          clearTimers();
+          lastWrongOptionId = null;
+          game = engineApi.peekSentence(game);
+          audioCue.playFlip(soundEnabled);
+          render();
+          return true;
+        }
+
+        function selectOption(optionId) {
+          if (!game || game.phase !== 'quiz' || isAdvancing) return false;
+          const res = engineApi.answerQuestion(game, optionId, rng);
+          if (!res.accepted) return false;
+
+          if (!res.isCorrect) {
+            game = res.state;
+            lastWrongOptionId = optionId;
+            audioCue.playWrong(soundEnabled);
+            vibrate([12]);
+            render();
+
+            if (wobbleTimerId !== null) cancelTimer(wobbleTimerId);
+            wobbleTimerId = scheduleTimer(() => {
+              wobbleTimerId = null;
+              lastWrongOptionId = null;
+              render();
+            }, WOBBLE_DURATION_MS);
+            return true;
+          }
+
+          clearTimers();
+          isAdvancing = true;
+          lastWrongOptionId = null;
+          lastCorrectOptionId = optionId;
+
+          if (res.completedStory) {
+            audioCue.playWin(soundEnabled);
+            vibrate([18, 30, 22]);
+          } else {
+            audioCue.playCorrect(soundEnabled);
+            vibrate([14]);
+          }
+          render();
+
+          const nextState = res.state;
+          advanceTimerId = scheduleTimer(() => {
+            advanceTimerId = null;
+            isAdvancing = false;
+            lastCorrectOptionId = null;
+            game = nextState;
+            if (game.phase === 'summary') {
+              persistConfig();
+            }
+            render();
+          }, STEP_ADVANCE_MS);
+
+          return true;
+        }
+
+        function nextStory() {
+          if (!game) return false;
+          speechSpeaker.stop();
+          clearTimers();
+          isAdvancing = false;
+          lastWrongOptionId = null;
+          lastCorrectOptionId = null;
+          game = engineApi.nextStory(game, rng);
+          render();
+          return true;
+        }
+
+        function changeTier(nextTier) {
+          const check = engineApi.validateTier(nextTier);
+          if (!check.valid || (game && game.tier === check.tier)) return false;
+          speechSpeaker.stop();
+          clearTimers();
+          isAdvancing = false;
+          lastWrongOptionId = null;
+          lastCorrectOptionId = null;
+          game = engineApi.changeTier(game, check.tier, rng);
+          persistConfig();
+          render();
+          return true;
+        }
+
+        function toggleSound() {
+          soundEnabled = !soundEnabled;
+          if (!soundEnabled) {
+            speechSpeaker.stop();
+          }
+          persistConfig();
+          render();
+          return soundEnabled;
+        }
+
+        function speakCurrent() {
+          if (!game) return false;
+          if (game.phase === 'listen') {
+            return speechSpeaker.speak(game.story.sentence, soundEnabled);
+          }
+          if (game.phase === 'quiz') {
+            const q = game.story.questions[game.questionIndex];
+            return q ? speechSpeaker.speak(q.prompt, soundEnabled) : false;
+          }
+          return false;
+        }
+
+        return {
+          init,
+          flipToQuestions,
+          peekSentence,
+          selectOption,
+          nextStory,
+          changeTier,
+          toggleSound,
+          speakCurrent,
+          destroy: clearTimers,
+        };
+      }
+
+      function mountBrowserApp() {
+        if (typeof document === 'undefined' || !document.getElementById('app')) {
+          return;
+        }
+        const engineApi = root.ListenEngine;
+        const artApi = root.ListenArt;
+
+        const elStatusPill = document.getElementById('status-pill');
+        const elBtnSound = document.getElementById('btn-sound');
+        const elBtnNext = document.getElementById('btn-next');
+        const elTierBar = document.getElementById('tier-bar');
+        const elStoryBook = document.getElementById('story-book');
+        const elEarHero = document.getElementById('ear-hero');
+        const elSentenceText = document.getElementById('sentence-text');
+        const elBtnSpeakFront = document.getElementById('btn-speak-front');
+        const elBtnFlipQuiz = document.getElementById('btn-flip-quiz');
+        const elQuizView = document.getElementById('quiz-view');
+        const elSummaryView = document.getElementById('summary-view');
+        const elQuizProgressBadge = document.getElementById('quiz-progress-badge');
+        const elBtnSpeakQuiz = document.getElementById('btn-speak-quiz');
+        const elBtnPeek = document.getElementById('btn-peek');
+        const elProgressDots = document.getElementById('progress-dots');
+        const elQuestionText = document.getElementById('question-text');
+        const elFeedbackHint = document.getElementById('feedback-hint');
+        const elOptionsGrid = document.getElementById('options-grid');
+        const elSummaryStars = document.getElementById('summary-stars');
+        const elSummaryTitle = document.getElementById('summary-title');
+        const elSummaryRecap = document.getElementById('summary-recap');
+        const elSummaryStat = document.getElementById('summary-stat');
+        const elBtnNextStory = document.getElementById('btn-next-story');
+
+        elEarHero.innerHTML = artApi.renderEarHeroSvg();
+
+        function renderDom(vm) {
+          const { game } = vm;
+          elStatusPill.textContent = `第 ${game.roundNumber} 句 · ⭐ ${game.stars}`;
+          elBtnSound.textContent = vm.soundEnabled ? '🔊' : '🔇';
+          elBtnSound.classList.toggle('is-muted', !vm.soundEnabled);
+
+          elTierBar.querySelectorAll('.tier-btn').forEach((btn) => {
+            btn.classList.toggle('is-active', btn.getAttribute('data-tier') === game.tier);
+          });
+
+          const showSpeechBtns = vm.speechSupported && vm.soundEnabled;
+          elBtnSpeakFront.classList.toggle('is-hidden', !showSpeechBtns);
+          elBtnSpeakQuiz.classList.toggle('is-hidden', !showSpeechBtns);
+
+          elSentenceText.textContent = game.story.sentence;
+          elStoryBook.classList.toggle('is-flipped', game.phase !== 'listen');
+
+          const isSummary = game.phase === 'summary';
+          elQuizView.classList.toggle('is-hidden', isSummary);
+          elSummaryView.classList.toggle('is-hidden', !isSummary);
+
+          if (!isSummary) {
+            const totalQ = game.story.questions.length;
+            const q = game.story.questions[game.questionIndex];
+            elQuizProgressBadge.textContent = `第 ${game.questionIndex + 1} / ${totalQ} 题`;
+            elQuestionText.textContent = q.prompt;
+
+            elProgressDots.innerHTML = game.story.questions
+              .map((_, i) => {
+                const cls = i < game.questionIndex ? 'is-done' : i === game.questionIndex ? 'is-current' : '';
+                return `<span class="q-dot ${cls}"></span>`;
+              })
+              .join('');
+
+            if (vm.lastCorrectOptionId) {
+              elFeedbackHint.textContent = '🎉 答对啦！真棒！';
+              elFeedbackHint.className = 'feedback-hint is-good';
+            } else if (game.wrongOptionIds.length > 0) {
+              elFeedbackHint.textContent = '再回忆一下刚才听到的句子哦～';
+              elFeedbackHint.className = 'feedback-hint is-try';
+            } else {
+              elFeedbackHint.textContent = '口头回答后，点一点下面的卡片核对答案';
+              elFeedbackHint.className = 'feedback-hint';
+            }
+
+            elOptionsGrid.innerHTML = game.currentOptions
+              .map((opt) => {
+                const isWrong = game.wrongOptionIds.includes(opt.id);
+                const isWobble = vm.lastWrongOptionId === opt.id;
+                const isCorrect = vm.lastCorrectOptionId === opt.id;
+                return artApi.renderOptionButtonHtml(opt, {
+                  isWrong,
+                  isWobble,
+                  isCorrect,
+                  disabled: isWrong || vm.isAdvancing,
+                });
+              })
+              .join('');
+          } else {
+            elSummaryStars.textContent = game.hadMistakeThisStory ? '⭐⭐' : '⭐⭐⭐';
+            elSummaryTitle.textContent = game.hadMistakeThisStory
+              ? '完成挑战！越听越棒！'
+              : '记性真棒！一次全答对！';
+            elSummaryRecap.textContent = game.story.sentence;
+            elSummaryStat.textContent = `全部 ${game.story.questions.length} 题完成 · 累计 ⭐ ${game.stars}`;
+          }
+        }
+
+        let safeStorage = null;
+        try {
+          safeStorage = root.localStorage;
+        } catch (_err) {
+          safeStorage = null;
+        }
+
+        const controller = createAppController({
+          engineApi,
+          artApi,
+          storage: safeStorage,
+          storageKey: STORAGE_KEY,
+          audioCue: createAudioCue(),
+          speechSpeaker: createSpeechSpeaker(),
+          vibrate: (pattern) => {
+            try {
+              if (root.navigator && typeof root.navigator.vibrate === 'function') {
+                root.navigator.vibrate(pattern);
+              }
+            } catch (_err) {
+              // Ignore unsupported vibration APIs
+            }
+          },
+          onRender: renderDom,
+        });
+
+        elBtnSound.addEventListener('click', () => controller.toggleSound());
+        elBtnNext.addEventListener('click', () => controller.nextStory());
+        elBtnFlipQuiz.addEventListener('click', () => controller.flipToQuestions());
+        elBtnPeek.addEventListener('click', () => controller.peekSentence());
+        elBtnSpeakFront.addEventListener('click', () => controller.speakCurrent());
+        elBtnSpeakQuiz.addEventListener('click', () => controller.speakCurrent());
+        elBtnNextStory.addEventListener('click', () => controller.nextStory());
+
+        elTierBar.addEventListener('click', (e) => {
+          const btn = e.target.closest('button[data-tier]');
+          if (!btn) return;
+          controller.changeTier(btn.getAttribute('data-tier'));
+        });
+
+        elOptionsGrid.addEventListener('click', (e) => {
+          const btn = e.target.closest('button[data-option-id]');
+          if (!btn || btn.disabled) return;
+          controller.selectOption(btn.getAttribute('data-option-id'));
+        });
+
+        controller.init();
+      }
+
+      root.ListenApp = Object.freeze({
+        STORAGE_KEY,
+        WOBBLE_DURATION_MS,
+        STEP_ADVANCE_MS,
+        createAudioCue,
+        createSpeechSpeaker,
+        createAppController,
+      });
+
+      mountBrowserApp();
+    })(globalThis);
+  </script>
+</body>
+</html>
