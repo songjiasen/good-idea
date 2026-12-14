@@ -107,6 +107,19 @@ test('test_memory_match_page_is_standalone_single_file_with_relative_home_link',
   assert.ok(html.includes('2×3') && html.includes('3×4') && html.includes('4×4'), 'must render grid pills');
   assert.ok(html.includes('单人闯关') && html.includes('亲子 PK'), 'must render player mode toggles');
   assert.ok(html.includes('memory_match_config_v1'), 'must use independent storage key');
+
+  // Regression guard: .card-inner must be block-level (never display:inline on <span>, which ignores width/height and rotateY)
+  const cardInnerCss = html.match(/\.card-inner\s*\{([^}]*)\}/);
+  assert.ok(cardInnerCss, 'must define .card-inner CSS rule');
+  assert.match(cardInnerCss[1], /display\s*:\s*block\s*;/, '.card-inner must declare display: block so rotateY(180deg) works');
+
+  // .card-scene must host 3D perspective outside <button> and separate front/back in Z space for Safari/WKWebView
+  const cardSceneCss = html.match(/\.card-scene\s*\{([^}]*)\}/);
+  assert.ok(cardSceneCss, 'must define .card-scene wrapper CSS rule for 3D perspective');
+  assert.match(cardSceneCss[1], /display\s*:\s*block\s*;/);
+  assert.match(cardSceneCss[1], /perspective\s*:/);
+  assert.match(html, /\.card-cover[\s\S]*?translateZ\(/, '.card-cover must use translateZ separation');
+  assert.match(html, /\.card-reveal[\s\S]*?translateZ\(/, '.card-reveal must use translateZ separation');
 });
 
 test('test_memory_engine_validates_grids_and_player_modes', () => {
@@ -687,4 +700,174 @@ test('test_memory_audio_cue_handles_muted_and_missing_or_throwing_audiocontext',
     brokenCue.playMismatch(true);
     brokenCue.playWin(true);
   });
+});
+
+test('test_memory_browser_mount_toggles_is_flipped_and_is_matched_on_card_clicks', () => {
+  const html = fs.readFileSync(MEMORY_INDEX, 'utf8');
+
+  function makeNode(id = '', attrsObj = {}) {
+    const classes = new Set();
+    const attrs = new Map(Object.entries(attrsObj));
+    const listeners = new Map();
+    const styles = new Map();
+    const node = {
+      id,
+      textContent: '',
+      _innerHTML: '',
+      children: [],
+      disabled: false,
+      classList: {
+        add: (...cs) => cs.forEach((c) => classes.add(c)),
+        remove: (...cs) => cs.forEach((c) => classes.delete(c)),
+        toggle: (c, force) => {
+          if (force === undefined) {
+            if (classes.has(c)) classes.delete(c);
+            else classes.add(c);
+            return classes.has(c);
+          }
+          if (force) classes.add(c);
+          else classes.delete(c);
+          return force;
+        },
+        contains: (c) => classes.has(c),
+      },
+      style: {
+        setProperty: (k, v) => styles.set(k, String(v)),
+        getPropertyValue: (k) => styles.get(k) || '',
+      },
+      setAttribute: (k, v) => attrs.set(k, String(v)),
+      getAttribute: (k) => (attrs.has(k) ? attrs.get(k) : null),
+      addEventListener: (ev, fn) => {
+        if (!listeners.has(ev)) listeners.set(ev, []);
+        listeners.get(ev).push(fn);
+      },
+      closest: (selector) => {
+        if (selector.includes('.memory-card') && classes.has('memory-card')) return node;
+        if (selector.includes('[data-grid]') && attrs.has('data-grid')) return node;
+        if (selector.includes('[data-mode]') && attrs.has('data-mode')) return node;
+        return null;
+      },
+      querySelectorAll: () => [],
+      dispatchClick: (targetNode) => {
+        for (const fn of listeners.get('click') || []) {
+          fn({ target: targetNode || node });
+        }
+      },
+    };
+    return node;
+  }
+
+  const cardNodes = [];
+  const cardBoardNode = makeNode('card-board');
+  Object.defineProperty(cardBoardNode, 'innerHTML', {
+    get: () => cardBoardNode._innerHTML,
+    set: (val) => {
+      cardBoardNode._innerHTML = val;
+      cardNodes.length = 0;
+      const matches = [...val.matchAll(/<button[^>]*class="memory-card"[^>]*data-index="(\d+)"[^>]*data-animal="([^"]+)"/g)];
+      for (const m of matches) {
+        const cardNode = makeNode('', { 'data-index': m[1], 'data-animal': m[2] });
+        cardNode.classList.add('memory-card');
+        cardNodes.push(cardNode);
+      }
+      cardBoardNode.children = cardNodes;
+    },
+  });
+  cardBoardNode.querySelectorAll = (sel) => (sel === '.memory-card' ? cardNodes : []);
+
+  const gridBtns = ['2x3', '3x4', '4x4'].map((g) => makeNode('', { 'data-grid': g }));
+  const modeBtns = ['solo', 'pk'].map((m) => makeNode('', { 'data-mode': m }));
+  const gridPills = makeNode('grid-pills');
+  gridPills.querySelectorAll = () => gridBtns;
+  const modePills = makeNode('mode-pills');
+  modePills.querySelectorAll = () => modeBtns;
+
+  const domMap = new Map([
+    ['app', makeNode('app')],
+    ['status-dot', makeNode('status-dot')],
+    ['status-text', makeNode('status-text')],
+    ['btn-sound', makeNode('btn-sound')],
+    ['btn-restart', makeNode('btn-restart')],
+    ['grid-pills', gridPills],
+    ['mode-pills', modePills],
+    ['solo-banner', makeNode('solo-banner')],
+    ['hud-message', makeNode('hud-message')],
+    ['solo-pairs-chip', makeNode('solo-pairs-chip')],
+    ['pk-scoreboard', makeNode('pk-scoreboard')],
+    ['team-red', makeNode('team-red')],
+    ['team-blue', makeNode('team-blue')],
+    ['score-red', makeNode('score-red')],
+    ['score-blue', makeNode('score-blue')],
+    ['card-board', cardBoardNode],
+    ['win-overlay', makeNode('win-overlay')],
+    ['win-stars', makeNode('win-stars')],
+    ['win-title', makeNode('win-title')],
+    ['win-subtitle', makeNode('win-subtitle')],
+    ['btn-play-again', makeNode('btn-play-again')],
+  ]);
+
+  const timers = [];
+  const store = new Map();
+  const context = {
+    globalThis: null,
+    Math,
+    JSON,
+    Number,
+    Array,
+    Object,
+    String,
+    Boolean,
+    Error,
+    RangeError,
+    Set,
+    Map,
+    localStorage: {
+      getItem: (k) => (store.has(k) ? store.get(k) : null),
+      setItem: (k, v) => store.set(k, v),
+    },
+    navigator: { vibrate: () => {} },
+    document: {
+      getElementById: (id) => domMap.get(id) || null,
+    },
+    setTimeout: (fn, ms) => {
+      const id = timers.length + 1;
+      timers.push({ id, fn, ms, cancelled: false });
+      return id;
+    },
+    clearTimeout: (id) => {
+      const t = timers.find((item) => item.id === id);
+      if (t) t.cancelled = true;
+    },
+  };
+  context.globalThis = context;
+  vm.createContext(context);
+  vm.runInContext(extractScriptById(html, 'memory-engine'), context);
+  vm.runInContext(extractScriptById(html, 'memory-art'), context);
+  vm.runInContext(extractScriptById(html, 'app-ui'), context);
+
+  assert.equal(cardNodes.length, 12);
+  // Check rendered markup includes .card-scene wrapper
+  assert.ok(cardBoardNode.innerHTML.includes('class="card-scene"'), 'rendered card must include .card-scene wrapper');
+
+  // Tap first card (simulate tap bubbling from inner SVG/span child!)
+  const firstAnimal = cardNodes[0].getAttribute('data-animal');
+  const innerChildTarget = { closest: (sel) => cardNodes[0].closest(sel) };
+  cardBoardNode.dispatchClick(innerChildTarget);
+
+  assert.equal(cardNodes[0].classList.contains('is-flipped'), true, 'tapped card must gain .is-flipped');
+  assert.equal(cardNodes[0].getAttribute('aria-pressed'), 'true');
+
+  // Tap a matching card
+  const matchIdx = cardNodes.findIndex((n, i) => i > 0 && n.getAttribute('data-animal') === firstAnimal);
+  assert.ok(matchIdx > 0);
+  cardBoardNode.dispatchClick(cardNodes[matchIdx]);
+  assert.equal(cardNodes[matchIdx].classList.contains('is-flipped'), true, 'second tapped card must gain .is-flipped');
+
+  // Resolve match timer -> both stay revealed via .is-matched
+  const activeTimer = timers.find((t) => !t.cancelled);
+  assert.ok(activeTimer);
+  activeTimer.fn();
+  assert.equal(cardNodes[0].classList.contains('is-matched'), true);
+  assert.equal(cardNodes[matchIdx].classList.contains('is-matched'), true);
+  assert.equal(cardNodes[0].disabled, true);
 });

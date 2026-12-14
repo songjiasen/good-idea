@@ -351,31 +351,45 @@
 
     .memory-card {
       position: relative;
+      display: block;
       width: 100%;
       height: 100%;
       border: none;
       background: transparent;
       padding: 0;
       cursor: pointer;
-      perspective: 900px;
       outline: none;
+      transition: transform 0.12s ease;
+    }
+
+    .card-scene {
+      position: absolute;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+      perspective: 900px;
+      -webkit-perspective: 900px;
+      pointer-events: none;
     }
 
     .card-inner {
       position: relative;
+      display: block;
       width: 100%;
       height: 100%;
       border-radius: 18px;
       -webkit-transform-style: preserve-3d;
       transform-style: preserve-3d;
       transition: transform 0.42s cubic-bezier(0.34, 1.45, 0.64, 1);
+      pointer-events: none;
     }
 
     .board-grid[data-grid="4x4"] .card-inner {
       border-radius: 14px;
     }
 
-    .memory-card:not(.is-flipped):not(.is-matched):active .card-inner {
+    .memory-card:not(.is-flipped):not(.is-matched):active {
       transform: scale(0.94);
     }
 
@@ -395,10 +409,12 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
+      pointer-events: none;
     }
 
     .card-cover {
-      transform: rotateY(0deg);
+      transform: rotateY(0deg) translateZ(1px);
+      z-index: 2;
       background: linear-gradient(155deg, #fde68a 0%, #fcd34d 48%, #f59e0b 100%);
       border: 3px solid #ffffff;
       box-shadow:
@@ -414,12 +430,23 @@
     }
 
     .card-reveal {
-      transform: rotateY(180deg);
+      transform: rotateY(180deg) translateZ(1px);
+      z-index: 1;
       background: var(--card-bg, #ffffff);
       border: 3px solid var(--card-border, #e5e7eb);
       box-shadow: 0 6px 14px rgba(59, 47, 47, 0.11);
       padding: 6px 4px;
       gap: 2px;
+    }
+
+    .memory-card.is-flipped .card-cover,
+    .memory-card.is-matched .card-cover {
+      z-index: 1;
+    }
+
+    .memory-card.is-flipped .card-reveal,
+    .memory-card.is-matched .card-reveal {
+      z-index: 2;
     }
 
     .memory-card.is-matched .card-reveal {
@@ -1219,14 +1246,16 @@
             aria-pressed="false"
             style="--card-bg:${meta.bgColor};--card-border:${meta.borderColor};"
           >
-            <span class="card-inner">
-              <span class="card-face card-cover">
-                ${renderCardBackSvg()}
-              </span>
-              <span class="card-face card-reveal">
-                <span class="match-badge" aria-hidden="true">★</span>
-                <span class="animal-art">${renderAnimalSvg(meta.id)}</span>
-                <span class="card-label">${meta.name}</span>
+            <span class="card-scene">
+              <span class="card-inner">
+                <span class="card-face card-cover">
+                  ${renderCardBackSvg()}
+                </span>
+                <span class="card-face card-reveal">
+                  <span class="match-badge" aria-hidden="true">★</span>
+                  <span class="animal-art">${renderAnimalSvg(meta.id)}</span>
+                  <span class="card-label">${meta.name}</span>
+                </span>
               </span>
             </span>
           </button>
