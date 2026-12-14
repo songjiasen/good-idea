@@ -1,0 +1,42 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT_DIR = path.resolve(__dirname, '..');
+const PORTAL_INDEX = path.join(ROOT_DIR, 'index.html');
+const BUNNY_INDEX = path.join(ROOT_DIR, 'funny-bunny', 'index.html');
+
+test('test_portal_and_funny_bunny_entry_files_exist', () => {
+  assert.ok(fs.existsSync(PORTAL_INDEX), 'good-idea/index.html must exist');
+  assert.ok(fs.existsSync(BUNNY_INDEX), 'good-idea/funny-bunny/index.html must exist');
+});
+
+test('test_portal_uses_relative_subproject_links_and_zero_external_urls', () => {
+  const html = fs.readFileSync(PORTAL_INDEX, 'utf8');
+  const withoutXmlns = html.replace(/xmlns="http:\/\/www\.w3\.org\/2000\/svg"/g, '');
+  assert.equal(/https?:\/\//i.test(withoutXmlns), false, 'portal index.html must contain zero external URLs');
+  assert.equal(/<script[^>]+src=/i.test(html), false, 'portal must not load external scripts');
+  assert.equal(/<link[^>]+rel=["']stylesheet["']/i.test(html), false, 'portal must not load external CSS');
+  assert.ok(html.includes('viewport-fit=cover'), 'portal must declare mobile viewport-fit=cover');
+  assert.ok(
+    /href=["']\.\/funny-bunny\/["']/.test(html),
+    'portal must link to ./funny-bunny/ using a relative path (no leading slash) for GitHub Pages subpath compatibility'
+  );
+  assert.equal(
+    /href=["']\/funny-bunny/.test(html),
+    false,
+    'portal must not use root-relative /funny-bunny link that breaks on /good-idea/ subpath'
+  );
+  assert.ok(html.includes('兔子陷阱'), 'portal must display Funny Bunny project title');
+});
+
+test('test_funny_bunny_subproject_is_standalone_single_file', () => {
+  const html = fs.readFileSync(BUNNY_INDEX, 'utf8');
+  const withoutXmlns = html.replace(/xmlns="http:\/\/www\.w3\.org\/2000\/svg"/g, '');
+  assert.equal(/https?:\/\//i.test(withoutXmlns), false, 'funny-bunny/index.html must contain zero external URLs');
+  assert.ok(html.includes('FunnyBunnyDeck'), 'funny-bunny/index.html must include deck engine');
+  assert.ok(html.includes('data:image/webp;base64,'), 'funny-bunny/index.html must include HD embedded card artwork');
+});
