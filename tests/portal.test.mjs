@@ -8,10 +8,12 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, '..');
 const PORTAL_INDEX = path.join(ROOT_DIR, 'index.html');
 const BUNNY_INDEX = path.join(ROOT_DIR, 'funny-bunny', 'index.html');
+const DICE_INDEX = path.join(ROOT_DIR, 'dice', 'index.html');
 
-test('test_portal_and_funny_bunny_entry_files_exist', () => {
+test('test_portal_and_subproject_entry_files_exist', () => {
   assert.ok(fs.existsSync(PORTAL_INDEX), 'good-idea/index.html must exist');
   assert.ok(fs.existsSync(BUNNY_INDEX), 'good-idea/funny-bunny/index.html must exist');
+  assert.ok(fs.existsSync(DICE_INDEX), 'good-idea/dice/index.html must exist');
 });
 
 test('test_portal_uses_relative_subproject_links_and_zero_external_urls', () => {
@@ -25,12 +27,22 @@ test('test_portal_uses_relative_subproject_links_and_zero_external_urls', () => 
     /href=["']\.\/funny-bunny\/["']/.test(html),
     'portal must link to ./funny-bunny/ using a relative path (no leading slash) for GitHub Pages subpath compatibility'
   );
+  assert.ok(
+    /href=["']\.\/dice\/["']/.test(html),
+    'portal must link to ./dice/ using a relative path (no leading slash) for GitHub Pages subpath compatibility'
+  );
   assert.equal(
     /href=["']\/funny-bunny/.test(html),
     false,
     'portal must not use root-relative /funny-bunny link that breaks on /good-idea/ subpath'
   );
+  assert.equal(
+    /href=["']\/dice/.test(html),
+    false,
+    'portal must not use root-relative /dice link that breaks on /good-idea/ subpath'
+  );
   assert.ok(html.includes('兔子陷阱'), 'portal must display Funny Bunny project title');
+  assert.ok(html.includes('掷骰子'), 'portal must display Dice project title');
 });
 
 test('test_funny_bunny_subproject_is_standalone_single_file', () => {

@@ -1,0 +1,1286 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="format-detection" content="telephone=no">
+  <title>经典掷骰子 · Good Idea</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    :root {
+      --bg-gradient:
+        radial-gradient(90% 45% at 15% 0%, rgba(251, 191, 36, 0.16) 0%, rgba(251, 191, 36, 0) 70%),
+        radial-gradient(85% 45% at 90% 10%, rgba(74, 222, 128, 0.18) 0%, rgba(74, 222, 128, 0) 68%),
+        linear-gradient(175deg, #faf8f2 0%, #efece1 100%);
+      --text-main: #1f2937;
+      --text-muted: #64748b;
+      --pill-bg: rgba(255, 255, 255, 0.9);
+      --pill-border: rgba(31, 41, 55, 0.08);
+      --pill-shadow: 0 3px 10px rgba(15, 23, 42, 0.08);
+      --tray-outer-bg: rgba(255, 255, 255, 0.94);
+      --tray-outer-border: rgba(31, 41, 55, 0.08);
+      --tray-inner-bg:
+        radial-gradient(circle at 50% 35%, #f7f4ea 0%, #ebe5d5 100%);
+      --tray-inner-border: rgba(180, 165, 134, 0.32);
+      --tray-shadow:
+        0 20px 44px rgba(15, 23, 42, 0.1),
+        0 4px 12px rgba(15, 23, 42, 0.05);
+      --die-face-bg: linear-gradient(145deg, #ffffff 0%, #f5f1e6 68%, #ebe4d3 100%);
+      --die-face-border: rgba(203, 193, 170, 0.85);
+      --die-core-bg: #dfd7c4;
+      --die-shadow-color: rgba(88, 72, 46, 0.28);
+      --pip-dark: #1e293b;
+      --pip-red: #dc2626;
+      --pip-highlight: rgba(255, 255, 255, 0.72);
+      --seg-bg: rgba(255, 255, 255, 0.85);
+      --seg-active-bg: #15803d;
+      --seg-active-text: #ffffff;
+      --result-badge-bg: rgba(255, 255, 255, 0.9);
+      --result-badge-text: #15803d;
+      --history-bg: rgba(255, 255, 255, 0.82);
+      --chip-bg: #f1f5f9;
+      --chip-text: #334155;
+      --chip-latest-bg: #dcfce7;
+      --chip-latest-text: #166534;
+    }
+
+    body[data-theme="felt"] {
+      --bg-gradient:
+        radial-gradient(90% 50% at 50% 0%, rgba(34, 197, 94, 0.22) 0%, rgba(34, 197, 94, 0) 70%),
+        linear-gradient(180deg, #123c26 0%, #0a2517 100%);
+      --text-main: #f8fafc;
+      --text-muted: #a7c4b5;
+      --pill-bg: rgba(15, 48, 31, 0.86);
+      --pill-border: rgba(167, 243, 208, 0.16);
+      --pill-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+      --tray-outer-bg: linear-gradient(180deg, #1f5c3a 0%, #154229 100%);
+      --tray-outer-border: rgba(250, 204, 21, 0.28);
+      --tray-inner-bg:
+        radial-gradient(circle at 50% 35%, #1d6b41 0%, #134a2c 100%);
+      --tray-inner-border: rgba(253, 224, 71, 0.26);
+      --tray-shadow:
+        0 22px 48px rgba(0, 0, 0, 0.42),
+        inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      --die-face-bg: linear-gradient(145deg, #fffef9 0%, #f5efe0 68%, #e8dfc8 100%);
+      --die-face-border: rgba(212, 198, 168, 0.9);
+      --die-core-bg: #dcd1b8;
+      --die-shadow-color: rgba(4, 20, 10, 0.5);
+      --pip-dark: #1e293b;
+      --pip-red: #dc2626;
+      --pip-highlight: rgba(255, 255, 255, 0.78);
+      --seg-bg: rgba(15, 48, 31, 0.88);
+      --seg-active-bg: #facc15;
+      --seg-active-text: #1c1917;
+      --result-badge-bg: rgba(9, 31, 20, 0.78);
+      --result-badge-text: #fde047;
+      --history-bg: rgba(15, 48, 31, 0.78);
+      --chip-bg: rgba(255, 255, 255, 0.12);
+      --chip-text: #d1fae5;
+      --chip-latest-bg: #fde047;
+      --chip-latest-text: #1c1917;
+    }
+
+    body[data-theme="obsidian"] {
+      --bg-gradient:
+        radial-gradient(80% 45% at 20% 0%, rgba(245, 158, 11, 0.16) 0%, rgba(245, 158, 11, 0) 65%),
+        linear-gradient(180deg, #111827 0%, #070b14 100%);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --pill-bg: rgba(30, 41, 59, 0.88);
+      --pill-border: rgba(255, 255, 255, 0.1);
+      --pill-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      --tray-outer-bg: linear-gradient(180deg, #1e293b 0%, #111827 100%);
+      --tray-outer-border: rgba(245, 158, 11, 0.22);
+      --tray-inner-bg:
+        radial-gradient(circle at 50% 35%, #1d283d 0%, #0f172a 100%);
+      --tray-inner-border: rgba(148, 163, 184, 0.18);
+      --tray-shadow:
+        0 24px 50px rgba(0, 0, 0, 0.55),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      --die-face-bg: linear-gradient(145deg, #334155 0%, #1e293b 65%, #0f172a 100%);
+      --die-face-border: rgba(100, 116, 139, 0.45);
+      --die-core-bg: #0f172a;
+      --die-shadow-color: rgba(0, 0, 0, 0.62);
+      --pip-dark: #f1f5f9;
+      --pip-red: #fbbf24;
+      --pip-highlight: rgba(255, 255, 255, 0.16);
+      --seg-bg: rgba(30, 41, 59, 0.88);
+      --seg-active-bg: #fbbf24;
+      --seg-active-text: #111827;
+      --result-badge-bg: rgba(15, 23, 42, 0.88);
+      --result-badge-text: #fbbf24;
+      --history-bg: rgba(30, 41, 59, 0.78);
+      --chip-bg: rgba(255, 255, 255, 0.1);
+      --chip-text: #e2e8f0;
+      --chip-latest-bg: #fbbf24;
+      --chip-latest-text: #111827;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+      color: var(--text-main);
+      background: var(--bg-gradient);
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    .app-shell {
+      position: relative;
+      width: 100%;
+      max-width: 480px;
+      height: 100dvh;
+      margin: 0 auto;
+      padding: max(12px, env(safe-area-inset-top)) 16px max(12px, env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .topbar {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .top-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .home-link,
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border: 1px solid var(--pill-border);
+      border-radius: 50%;
+      background: var(--pill-bg);
+      box-shadow: var(--pill-shadow);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: var(--text-main);
+      text-decoration: none;
+      font-size: 17px;
+      flex-shrink: 0;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+
+    .home-link:active,
+    .icon-btn:active {
+      transform: scale(0.92);
+    }
+
+    .icon-btn.is-muted {
+      opacity: 0.62;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 13px;
+      border-radius: 999px;
+      background: var(--pill-bg);
+      border: 1px solid var(--pill-border);
+      box-shadow: var(--pill-shadow);
+      font-size: 13.5px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .theme-badge {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--chip-bg);
+      color: var(--text-muted);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    /* Main dice tray stage */
+    .stage {
+      width: 100%;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .dice-tray-btn {
+      width: 100%;
+      flex: 1;
+      min-height: 220px;
+      max-height: 580px;
+      border-radius: 30px;
+      padding: 12px;
+      border: 1px solid var(--tray-outer-border);
+      background: var(--tray-outer-bg);
+      box-shadow: var(--tray-shadow);
+      color: inherit;
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      outline: none;
+      transition: transform 0.14s ease;
+    }
+
+    .dice-tray-btn:active {
+      transform: scale(0.988);
+    }
+
+    .tray-well {
+      width: 100%;
+      flex: 1;
+      border-radius: 22px;
+      border: 1.5px dashed var(--tray-inner-border);
+      background: var(--tray-inner-bg);
+      padding: 16px 12px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      overflow: hidden;
+    }
+
+    .dice-arena {
+      flex: 1;
+      width: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      align-content: center;
+      margin: 0 auto;
+      --die-size: clamp(96px, 28vw, 134px);
+      --arena-gap: 18px;
+      gap: var(--arena-gap);
+    }
+
+    .dice-arena[data-count="1"] {
+      --die-size: min(142px, 34vw, 24dvh);
+      --arena-gap: 0px;
+    }
+
+    .dice-arena[data-count="2"] {
+      --die-size: min(116px, 28vw, 21dvh);
+      --arena-gap: 20px;
+    }
+
+    .dice-arena[data-count="3"] {
+      --die-size: min(92px, 22vw, 18dvh);
+      --arena-gap: 14px;
+    }
+
+    .dice-arena[data-count="4"] {
+      --die-size: min(98px, 25vw, 17dvh);
+      --arena-gap: 18px;
+      max-width: calc((var(--die-size) + 12px) * 2 + var(--arena-gap) * 2);
+    }
+
+    .dice-arena[data-count="5"],
+    .dice-arena[data-count="6"] {
+      --die-size: min(86px, 21vw, 15dvh);
+      --arena-gap: 14px;
+      max-width: calc((var(--die-size) + 10px) * 3 + var(--arena-gap) * 3);
+    }
+
+    /* Individual 3D die slot */
+    .die-slot {
+      position: relative;
+      width: calc(var(--die-size) + 10px);
+      height: calc(var(--die-size) + 16px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .die-shadow {
+      position: absolute;
+      bottom: 2px;
+      width: calc(var(--die-size) * 0.86);
+      height: calc(var(--die-size) * 0.22);
+      border-radius: 50%;
+      background: var(--die-shadow-color);
+      filter: blur(6px);
+      transform-origin: center;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+
+    .die-bounce {
+      width: var(--die-size);
+      height: var(--die-size);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .die-scene {
+      width: var(--die-size);
+      height: var(--die-size);
+      perspective: calc(var(--die-size) * 5.5);
+    }
+
+    .die-cube {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      transition: transform 0.72s cubic-bezier(0.16, 1.05, 0.3, 1);
+      will-change: transform;
+    }
+
+    .die-slot.is-rolling .die-bounce {
+      animation: dieBounceArc 0.72s cubic-bezier(0.28, 0.84, 0.42, 1) both;
+      animation-delay: calc(var(--die-idx, 0) * 38ms);
+    }
+
+    .die-slot.is-rolling .die-shadow {
+      animation: dieShadowPulse 0.72s cubic-bezier(0.28, 0.84, 0.42, 1) both;
+      animation-delay: calc(var(--die-idx, 0) * 38ms);
+    }
+
+    .die-slot.is-rolling .die-cube {
+      transition-delay: calc(var(--die-idx, 0) * 28ms);
+    }
+
+    @keyframes dieBounceArc {
+      0% {
+        transform: translateY(0) scale(1);
+      }
+      34% {
+        transform: translateY(-28px) scale(1.09);
+      }
+      72% {
+        transform: translateY(3px) scale(0.96);
+      }
+      88% {
+        transform: translateY(-4px) scale(1.02);
+      }
+      100% {
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    @keyframes dieShadowPulse {
+      0% {
+        transform: scale(1);
+        opacity: 0.9;
+      }
+      34% {
+        transform: scale(0.62);
+        opacity: 0.32;
+      }
+      72% {
+        transform: scale(1.06);
+        opacity: 1;
+      }
+      100% {
+        transform: scale(1);
+        opacity: 0.9;
+      }
+    }
+
+    /* Inner solid core planes prevent transparent corner gaps during 3D rotation */
+    .die-core {
+      position: absolute;
+      inset: 2px;
+      border-radius: calc(var(--die-size) * 0.16);
+      background: var(--die-core-bg);
+      pointer-events: none;
+    }
+
+    .die-core-xz {
+      transform: rotateX(90deg);
+    }
+
+    .die-core-yz {
+      transform: rotateY(90deg);
+    }
+
+    .die-face {
+      --half: calc(var(--die-size) / 2);
+      position: absolute;
+      inset: 0;
+      border-radius: calc(var(--die-size) * 0.19);
+      background: var(--die-face-bg);
+      border: 1.5px solid var(--die-face-border);
+      box-shadow:
+        inset 0 2px 4px var(--pip-highlight),
+        inset 0 -3px 6px rgba(0, 0, 0, 0.08);
+      padding: 17%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      place-items: center;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+
+    .die-face[data-face="1"] { transform: translateZ(var(--half)); }
+    .die-face[data-face="6"] { transform: rotateY(180deg) translateZ(var(--half)); }
+    .die-face[data-face="3"] { transform: rotateY(90deg) translateZ(var(--half)); }
+    .die-face[data-face="4"] { transform: rotateY(-90deg) translateZ(var(--half)); }
+    .die-face[data-face="5"] { transform: rotateX(90deg) translateZ(var(--half)); }
+    .die-face[data-face="2"] { transform: rotateX(-90deg) translateZ(var(--half)); }
+
+    .pip {
+      display: block;
+      width: 78%;
+      height: 78%;
+      border-radius: 50%;
+      background: var(--pip-dark);
+      box-shadow:
+        inset 0 2px 3px rgba(0, 0, 0, 0.35),
+        0 1px 0 var(--pip-highlight);
+    }
+
+    .pip.is-red {
+      background: var(--pip-red);
+    }
+
+    .pip.is-ace {
+      width: 118%;
+      height: 118%;
+    }
+
+    .result-banner {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 7px 16px;
+      border-radius: 999px;
+      background: var(--result-badge-bg);
+      border: 1px solid var(--pill-border);
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--result-badge-text);
+      font-variant-numeric: tabular-nums;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+      max-width: 100%;
+    }
+
+    .result-sub {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .special-tag {
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #fef08a;
+      color: #854d0e;
+    }
+
+    /* Bottom controls */
+    .controls-stack {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .count-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 16px;
+      background: var(--seg-bg);
+      border: 1px solid var(--pill-border);
+      box-shadow: var(--pill-shadow);
+    }
+
+    .count-label {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--text-muted);
+      padding-left: 6px;
+      white-space: nowrap;
+    }
+
+    .count-pills {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex: 1;
+      justify-content: flex-end;
+    }
+
+    .count-btn {
+      width: 38px;
+      height: 32px;
+      border: none;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--text-main);
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: background 0.14s ease, color 0.14s ease, transform 0.1s ease;
+    }
+
+    .count-btn:active {
+      transform: scale(0.92);
+    }
+
+    .count-btn.is-active {
+      background: var(--seg-active-bg);
+      color: var(--seg-active-text);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+    }
+
+    .history-bar {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 14px;
+      background: var(--history-bg);
+      border: 1px solid var(--pill-border);
+      flex-shrink: 0;
+    }
+
+    .history-label {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .history-chips {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .history-chips::-webkit-scrollbar {
+      display: none;
+    }
+
+    .history-empty {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .history-chip {
+      font-size: 12px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--chip-bg);
+      color: var(--chip-text);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .history-chip.is-latest {
+      background: var(--chip-latest-bg);
+      color: var(--chip-latest-text);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .die-cube {
+        transition-duration: 0.15s;
+      }
+      .die-slot.is-rolling .die-bounce,
+      .die-slot.is-rolling .die-shadow {
+        animation: none;
+      }
+    }
+  </style>
+</head>
+<body data-theme="felt">
+  <main id="app" class="app-shell">
+    <header class="topbar">
+      <div class="top-left">
+        <a class="home-link" href="../" aria-label="返回合集首页" title="返回合集首页">←</a>
+        <div class="status-pill">
+          <span id="status-count">1 颗骰子</span>
+          <span id="theme-badge" class="theme-badge">翡翠桌布</span>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button id="btn-sound" class="icon-btn" type="button" aria-label="音效开关" title="音效开关">🔊</button>
+        <button id="btn-theme" class="icon-btn" type="button" aria-label="切换桌布主题" title="切换桌布主题">🎨</button>
+      </div>
+    </header>
+
+    <section class="stage">
+      <button id="dice-tray-btn" class="dice-tray-btn" type="button" aria-label="点击掷骰子">
+        <div class="tray-well">
+          <div id="dice-arena" class="dice-arena" data-count="1">
+            <noscript>
+              <div style="padding:20px;text-align:center;color:#64748b;font-size:14px;line-height:1.6;">
+                当前预览环境禁用了脚本<br>请通过网页链接打开以掷骰子
+              </div>
+            </noscript>
+          </div>
+          <div id="result-banner" class="result-banner">
+            <span id="result-main">轻触卡片任意位置掷骰</span>
+            <span id="result-sub" class="result-sub"></span>
+          </div>
+        </div>
+      </button>
+    </section>
+
+    <section class="controls-stack">
+      <div class="count-bar" role="group" aria-label="骰子数量">
+        <span class="count-label">骰子数量</span>
+        <div id="count-pills" class="count-pills">
+          <button class="count-btn is-active" type="button" data-count="1">1</button>
+          <button class="count-btn" type="button" data-count="2">2</button>
+          <button class="count-btn" type="button" data-count="3">3</button>
+          <button class="count-btn" type="button" data-count="4">4</button>
+          <button class="count-btn" type="button" data-count="5">5</button>
+          <button class="count-btn" type="button" data-count="6">6</button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="history-bar">
+      <span class="history-label">最近点数</span>
+      <div id="history-chips" class="history-chips">
+        <span class="history-empty">暂无记录</span>
+      </div>
+    </footer>
+  </main>
+
+  <script id="dice-engine">
+    (function (root) {
+      'use strict';
+
+      const MIN_DICE = 1;
+      const MAX_DICE = 6;
+      const HISTORY_LIMIT = 8;
+      const DEFAULT_THEME = 'felt';
+      const THEMES = Object.freeze(['felt', 'ivory', 'obsidian']);
+
+      function defaultRng() {
+        if (root.crypto && typeof root.crypto.getRandomValues === 'function') {
+          const buf = new Uint32Array(1);
+          root.crypto.getRandomValues(buf);
+          return buf[0] / 4294967296;
+        }
+        return Math.random();
+      }
+
+      function validateDiceCount(count) {
+        if (typeof count !== 'number' || !Number.isInteger(count) || count < MIN_DICE || count > MAX_DICE) {
+          return {
+            valid: false,
+            reason: `骰子数量必须为 ${MIN_DICE}~${MAX_DICE} 的整数`,
+          };
+        }
+        return { valid: true, count };
+      }
+
+      function rollFace(rng = defaultRng) {
+        const raw = rng();
+        const safe = typeof raw === 'number' && Number.isFinite(raw) ? raw : 0;
+        const clamped = Math.min(Math.max(safe, 0), 0.999999999999);
+        return Math.floor(clamped * 6) + 1;
+      }
+
+      function createInitialSpins(count) {
+        const spins = [];
+        for (let i = 0; i < count; i += 1) {
+          spins.push({ x: 0, y: 0 });
+        }
+        return spins;
+      }
+
+      function createInitialValues(count) {
+        const values = [];
+        for (let i = 0; i < count; i += 1) {
+          values.push(1);
+        }
+        return values;
+      }
+
+      function createGameState(options = {}) {
+        const check = validateDiceCount(options.diceCount ?? MIN_DICE);
+        const diceCount = check.valid ? check.count : MIN_DICE;
+        return {
+          diceCount,
+          values: createInitialValues(diceCount),
+          spins: createInitialSpins(diceCount),
+          rollCount: 0,
+          total: null,
+          isAllSame: false,
+          history: [],
+        };
+      }
+
+      function performRoll(state, rng = defaultRng) {
+        const values = [];
+        const nextSpins = [];
+        let total = 0;
+
+        for (let i = 0; i < state.diceCount; i += 1) {
+          const face = rollFace(rng);
+          const prev = state.spins[i] || { x: 0, y: 0 };
+          // Guarantee >= 1 full turn along both axes on every roll so repeat faces still animate richly
+          const stepX = 2 + ((face + i) % 2);
+          const stepY = 1 + ((face + i + 1) % 2);
+          values.push(face);
+          nextSpins.push({
+            x: prev.x + stepX,
+            y: prev.y + stepY,
+          });
+          total += face;
+        }
+
+        const isAllSame = values.length >= 2 && values.every((v) => v === values[0]);
+        const nextHistory = [{ values: values.slice(), total }, ...state.history].slice(0, HISTORY_LIMIT);
+
+        const nextState = {
+          diceCount: state.diceCount,
+          values,
+          spins: nextSpins,
+          rollCount: state.rollCount + 1,
+          total,
+          isAllSame,
+          history: nextHistory,
+        };
+
+        return {
+          state: nextState,
+          values,
+          total,
+          isAllSame,
+        };
+      }
+
+      function setDiceCount(state, nextCount) {
+        const check = validateDiceCount(nextCount);
+        if (!check.valid) {
+          throw new Error(check.reason);
+        }
+        return {
+          diceCount: check.count,
+          values: createInitialValues(check.count),
+          spins: createInitialSpins(check.count),
+          rollCount: state.rollCount,
+          total: null,
+          isAllSame: false,
+          history: state.history.slice(),
+        };
+      }
+
+      function safeLoadConfig(storage, key) {
+        const fallback = {
+          diceCount: 1,
+          soundEnabled: true,
+          theme: DEFAULT_THEME,
+        };
+        if (!storage || typeof storage.getItem !== 'function') {
+          return fallback;
+        }
+        try {
+          const raw = storage.getItem(key);
+          if (!raw) return fallback;
+          const parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== 'object') return fallback;
+          const countCheck = validateDiceCount(parsed.diceCount);
+          const diceCount = countCheck.valid ? countCheck.count : fallback.diceCount;
+          const soundEnabled =
+            typeof parsed.soundEnabled === 'boolean' ? parsed.soundEnabled : fallback.soundEnabled;
+          const theme = THEMES.includes(parsed.theme) ? parsed.theme : fallback.theme;
+          return { diceCount, soundEnabled, theme };
+        } catch (_err) {
+          return fallback;
+        }
+      }
+
+      function safeSaveConfig(storage, key, payload) {
+        if (!storage || typeof storage.setItem !== 'function') {
+          return false;
+        }
+        try {
+          const countCheck = validateDiceCount(payload && payload.diceCount);
+          const safePayload = {
+            diceCount: countCheck.valid ? countCheck.count : 1,
+            soundEnabled:
+              payload && typeof payload.soundEnabled === 'boolean' ? payload.soundEnabled : true,
+            theme: payload && THEMES.includes(payload.theme) ? payload.theme : DEFAULT_THEME,
+          };
+          storage.setItem(key, JSON.stringify(safePayload));
+          return true;
+        } catch (_err) {
+          return false;
+        }
+      }
+
+      root.DiceEngine = Object.freeze({
+        MIN_DICE,
+        MAX_DICE,
+        HISTORY_LIMIT,
+        DEFAULT_THEME,
+        THEMES,
+        defaultRng,
+        validateDiceCount,
+        rollFace,
+        createGameState,
+        performRoll,
+        setDiceCount,
+        safeLoadConfig,
+        safeSaveConfig,
+      });
+    })(globalThis);
+  </script>
+
+  <script id="dice-art">
+    (function (root) {
+      'use strict';
+
+      const THEME_META = Object.freeze({
+        ivory: Object.freeze({ id: 'ivory', label: '暖木象牙' }),
+        felt: Object.freeze({ id: 'felt', label: '翡翠桌布' }),
+        obsidian: Object.freeze({ id: 'obsidian', label: '暗夜鎏金' }),
+      });
+
+      const FACE_ROTATIONS = Object.freeze({
+        1: Object.freeze({ x: 0, y: 0 }),
+        2: Object.freeze({ x: 90, y: 0 }),
+        3: Object.freeze({ x: 0, y: -90 }),
+        4: Object.freeze({ x: 0, y: 90 }),
+        5: Object.freeze({ x: -90, y: 0 }),
+        6: Object.freeze({ x: 0, y: 180 }),
+      });
+
+      // 3x3 grid coordinates [row, col] (1-based) for faces 1..6
+      const PIP_POSITIONS = Object.freeze({
+        1: [[2, 2]],
+        2: [[1, 3], [3, 1]],
+        3: [[1, 3], [2, 2], [3, 1]],
+        4: [[1, 1], [1, 3], [3, 1], [3, 3]],
+        5: [[1, 1], [1, 3], [2, 2], [3, 1], [3, 3]],
+        6: [[1, 1], [1, 3], [2, 1], [2, 3], [3, 1], [3, 3]],
+      });
+
+      function getCubeTransform(face, spin) {
+        const rot = FACE_ROTATIONS[face] || FACE_ROTATIONS[1];
+        const sx = spin && typeof spin.x === 'number' ? spin.x : 0;
+        const sy = spin && typeof spin.y === 'number' ? spin.y : 0;
+        return `rotateX(${sx * 360 + rot.x}deg) rotateY(${sy * 360 + rot.y}deg)`;
+      }
+
+      function renderFaceHtml(face) {
+        const coords = PIP_POSITIONS[face];
+        const isRedFace = face === 1 || face === 4;
+        const pips = coords
+          .map(([row, col]) => {
+            const extra =
+              (isRedFace ? ' is-red' : '') + (face === 1 ? ' is-ace' : '');
+            return `<span class="pip${extra}" style="grid-row:${row};grid-column:${col};"></span>`;
+          })
+          .join('');
+        return `<div class="die-face" data-face="${face}">${pips}</div>`;
+      }
+
+      function renderDieCubeHtml(face, spin, index) {
+        const transform = getCubeTransform(face, spin);
+        const facesHtml = [1, 2, 3, 4, 5, 6].map(renderFaceHtml).join('');
+        return `
+          <div class="die-slot" style="--die-idx:${index};" data-die-index="${index}">
+            <div class="die-shadow" aria-hidden="true"></div>
+            <div class="die-bounce">
+              <div class="die-scene">
+                <div class="die-cube" style="transform:${transform};">
+                  <div class="die-core" aria-hidden="true"></div>
+                  <div class="die-core die-core-xz" aria-hidden="true"></div>
+                  <div class="die-core die-core-yz" aria-hidden="true"></div>
+                  ${facesHtml}
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      root.DiceArt = Object.freeze({
+        THEME_META,
+        FACE_ROTATIONS,
+        PIP_POSITIONS,
+        getCubeTransform,
+        renderDieCubeHtml,
+      });
+    })(globalThis);
+  </script>
+
+  <script id="app-ui">
+    (function (root) {
+      'use strict';
+
+      const ROLL_DURATION_MS = 760;
+      const STORAGE_KEY = 'dice_roller_config_v1';
+
+      function createAudioCue(createCtx) {
+        let ctx = null;
+        const factory =
+          typeof createCtx === 'function'
+            ? createCtx
+            : () => {
+                const Ctor = root.AudioContext || root.webkitAudioContext;
+                return Ctor ? new Ctor() : null;
+              };
+
+        function triggerWoodTap(audioCtx, offsetSec, freq, peakGain) {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          const t = audioCtx.currentTime + offsetSec;
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, t);
+          osc.frequency.exponentialRampToValueAtTime(Math.max(120, freq * 0.45), t + 0.045);
+
+          gain.gain.setValueAtTime(0.001, t);
+          gain.gain.exponentialRampToValueAtTime(peakGain, t + 0.006);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.055);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(t);
+          osc.stop(t + 0.065);
+        }
+
+        function playRoll(diceCount, enabled) {
+          if (!enabled) return;
+          try {
+            if (!ctx) {
+              ctx = factory();
+            }
+            if (!ctx) return;
+            if (ctx.state !== 'running' && typeof ctx.resume === 'function') {
+              ctx.resume().catch(() => {});
+            }
+            const taps = [
+              [0.0, 560, 0.14],
+              [0.065, 640, 0.12],
+              [0.145, 490, 0.11],
+              [0.255, 580, 0.09],
+              [0.395, 430, 0.075],
+            ];
+            if (diceCount >= 3) {
+              taps.push([0.1, 710, 0.08], [0.21, 520, 0.07]);
+            }
+            for (const [offset, freq, gain] of taps) {
+              triggerWoodTap(ctx, offset, freq, gain);
+            }
+          } catch (_err) {
+            // Audio enhancement is non-critical
+          }
+        }
+
+        return { playRoll };
+      }
+
+      function createAppController(deps) {
+        const {
+          engineApi,
+          artApi,
+          storage = null,
+          storageKey = STORAGE_KEY,
+          audioCue = createAudioCue(),
+          vibrate = () => {},
+          scheduleTimer = setTimeout,
+          cancelTimer = clearTimeout,
+          rng = engineApi.defaultRng,
+          onRender = () => {},
+        } = deps;
+
+        let soundEnabled = true;
+        let theme = engineApi.DEFAULT_THEME || 'felt';
+        let game = null;
+        let isRolling = false;
+        let rollTimerId = null;
+
+        function buildViewModel() {
+          return {
+            game,
+            soundEnabled,
+            theme,
+            themeMeta: artApi.THEME_META[theme] || artApi.THEME_META.felt,
+            isRolling,
+          };
+        }
+
+        function render() {
+          onRender(buildViewModel());
+        }
+
+        function persistConfig() {
+          engineApi.safeSaveConfig(storage, storageKey, {
+            diceCount: game.diceCount,
+            soundEnabled,
+            theme,
+          });
+        }
+
+        function clearActiveRollTimer() {
+          if (rollTimerId !== null) {
+            cancelTimer(rollTimerId);
+            rollTimerId = null;
+          }
+        }
+
+        function init() {
+          const loaded = engineApi.safeLoadConfig(storage, storageKey);
+          soundEnabled = loaded.soundEnabled;
+          theme = loaded.theme;
+          game = engineApi.createGameState({ diceCount: loaded.diceCount });
+          render();
+        }
+
+        function handleRoll() {
+          if (isRolling) {
+            return false;
+          }
+          const result = engineApi.performRoll(game, rng);
+          game = result.state;
+          isRolling = true;
+          audioCue.playRoll(game.diceCount, soundEnabled);
+          vibrate();
+          render();
+
+          clearActiveRollTimer();
+          rollTimerId = scheduleTimer(() => {
+            isRolling = false;
+            rollTimerId = null;
+            render();
+          }, ROLL_DURATION_MS);
+
+          return true;
+        }
+
+        function changeDiceCount(nextCount) {
+          const check = engineApi.validateDiceCount(nextCount);
+          if (!check.valid || check.count === game.diceCount) {
+            return false;
+          }
+          clearActiveRollTimer();
+          isRolling = false;
+          game = engineApi.setDiceCount(game, check.count);
+          persistConfig();
+          render();
+          return true;
+        }
+
+        function toggleSound() {
+          soundEnabled = !soundEnabled;
+          persistConfig();
+          render();
+        }
+
+        function cycleTheme() {
+          const themes = engineApi.THEMES;
+          const idx = themes.indexOf(theme);
+          theme = themes[(idx + 1) % themes.length];
+          persistConfig();
+          render();
+        }
+
+        return {
+          init,
+          handleRoll,
+          changeDiceCount,
+          toggleSound,
+          cycleTheme,
+        };
+      }
+
+      function mountBrowserApp() {
+        if (typeof document === 'undefined' || !document.getElementById('app')) {
+          return;
+        }
+        const engineApi = root.DiceEngine;
+        const artApi = root.DiceArt;
+
+        const elStatusCount = document.getElementById('status-count');
+        const elThemeBadge = document.getElementById('theme-badge');
+        const elBtnSound = document.getElementById('btn-sound');
+        const elBtnTheme = document.getElementById('btn-theme');
+        const elTrayBtn = document.getElementById('dice-tray-btn');
+        const elDiceArena = document.getElementById('dice-arena');
+        const elResultBanner = document.getElementById('result-banner');
+        const elCountPills = document.getElementById('count-pills');
+        const elHistoryChips = document.getElementById('history-chips');
+
+        let renderedDiceCount = 0;
+        let lastRollCount = -1;
+
+        function ensureArenaStructure(game) {
+          if (renderedDiceCount === game.diceCount && elDiceArena.children.length === game.diceCount) {
+            return;
+          }
+          renderedDiceCount = game.diceCount;
+          elDiceArena.setAttribute('data-count', String(game.diceCount));
+          elDiceArena.innerHTML = game.values
+            .map((val, idx) => artApi.renderDieCubeHtml(val, game.spins[idx], idx))
+            .join('');
+        }
+
+        function updateDiceTransforms(game, triggerBounce) {
+          const slots = elDiceArena.querySelectorAll('.die-slot');
+          slots.forEach((slot, idx) => {
+            const cube = slot.querySelector('.die-cube');
+            if (cube) {
+              cube.style.transform = artApi.getCubeTransform(game.values[idx], game.spins[idx]);
+            }
+            if (triggerBounce) {
+              slot.classList.remove('is-rolling');
+              void slot.offsetWidth;
+              slot.classList.add('is-rolling');
+            }
+          });
+        }
+
+        function renderDom(vm) {
+          const { game } = vm;
+
+          document.body.setAttribute('data-theme', vm.theme);
+          elStatusCount.textContent = `${game.diceCount} 颗骰子`;
+          elThemeBadge.textContent = vm.themeMeta.label;
+
+          elBtnSound.textContent = vm.soundEnabled ? '🔊' : '🔇';
+          elBtnSound.classList.toggle('is-muted', !vm.soundEnabled);
+
+          ensureArenaStructure(game);
+
+          const isNewRoll = game.rollCount !== lastRollCount;
+          if (isNewRoll) {
+            lastRollCount = game.rollCount;
+            updateDiceTransforms(game, vm.isRolling);
+          } else if (!vm.isRolling) {
+            elDiceArena.querySelectorAll('.die-slot.is-rolling').forEach((slot) => {
+              slot.classList.remove('is-rolling');
+            });
+          }
+
+          if (vm.isRolling) {
+            elResultBanner.innerHTML = '<span>掷骰中…</span>';
+          } else if (game.total === null) {
+            elResultBanner.innerHTML = '<span>轻触卡片任意位置掷骰</span>';
+          } else if (game.diceCount === 1) {
+            elResultBanner.innerHTML = `<span>掷出了 ${game.values[0]} 点</span>`;
+          } else {
+            const detail = game.values.join(' + ');
+            const special = game.isAllSame ? '<span class="special-tag">豹子！</span>' : '';
+            elResultBanner.innerHTML = `${special}<span>总计 ${game.total} 点</span><span class="result-sub">(${detail})</span>`;
+          }
+
+          elCountPills.querySelectorAll('.count-btn').forEach((btn) => {
+            const count = Number(btn.getAttribute('data-count'));
+            btn.classList.toggle('is-active', count === game.diceCount);
+          });
+
+          if (game.history.length === 0) {
+            elHistoryChips.innerHTML = '<span class="history-empty">暂无记录</span>';
+          } else {
+            elHistoryChips.innerHTML = game.history
+              .map((entry, idx) => {
+                const latestClass = idx === 0 ? ' is-latest' : '';
+                const text =
+                  entry.values.length === 1
+                    ? `${entry.total}`
+                    : `${entry.total} (${entry.values.join('+')})`;
+                return `<span class="history-chip${latestClass}">${text}</span>`;
+              })
+              .join('');
+          }
+        }
+
+        let safeStorage = null;
+        try {
+          safeStorage = root.localStorage;
+        } catch (_err) {
+          safeStorage = null;
+        }
+
+        const controller = createAppController({
+          engineApi,
+          artApi,
+          storage: safeStorage,
+          storageKey: STORAGE_KEY,
+          audioCue: createAudioCue(),
+          vibrate: () => {
+            try {
+              if (root.navigator && typeof root.navigator.vibrate === 'function') {
+                root.navigator.vibrate([16, 26, 12]);
+              }
+            } catch (_err) {
+              // Ignore unsupported vibration APIs
+            }
+          },
+          onRender: renderDom,
+        });
+
+        elTrayBtn.addEventListener('click', () => controller.handleRoll());
+        elBtnSound.addEventListener('click', () => controller.toggleSound());
+        elBtnTheme.addEventListener('click', () => controller.cycleTheme());
+        elCountPills.addEventListener('click', (e) => {
+          const btn = e.target.closest('button[data-count]');
+          if (!btn) return;
+          controller.changeDiceCount(Number(btn.getAttribute('data-count')));
+        });
+
+        controller.init();
+      }
+
+      root.DiceApp = Object.freeze({
+        ROLL_DURATION_MS,
+        STORAGE_KEY,
+        createAudioCue,
+        createAppController,
+      });
+
+      mountBrowserApp();
+    })(globalThis);
+  </script>
+</body>
+</html>

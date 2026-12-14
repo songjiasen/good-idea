@@ -9,8 +9,11 @@ good-idea/
 ├── index.html            # 合集导航首页（访问 https://songjiasen.github.io/good-idea/）
 ├── funny-bunny/
 │   └── index.html        # 《兔子陷阱》抽牌器（访问 https://songjiasen.github.io/good-idea/funny-bunny/）
+├── dice/
+│   └── index.html        # 经典掷骰子（访问 https://songjiasen.github.io/good-idea/dice/）
 └── tests/
-    └── portal.test.mjs   # 导航页与子项目校验测试
+    ├── portal.test.mjs   # 导航页与子项目校验测试
+    └── dice.test.mjs     # 掷骰子引擎与页面校验测试
 ```
 
 ## 以后如何新增一个新项目

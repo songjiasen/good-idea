@@ -304,7 +304,7 @@
           </svg>
           GOOD IDEA
         </span>
-        <span class="count-pill">已上线 1 个小工具</span>
+        <span class="count-pill">已上线 2 个小工具</span>
       </div>
       <h1 class="hero-title">奇思妙想小工具</h1>
       <p class="hero-desc">平时灵光一现做出来的轻量网页工具合集，全部纯本地运行，微信和手机浏览器都能点开即用。</p>
@@ -351,6 +351,57 @@
         </div>
         <div class="card-foot">
           <span>点击打开抽牌</span>
+          <span class="card-arrow" aria-hidden="true">→</span>
+        </div>
+      </a>
+
+      <!-- 项目 2：经典掷骰子 -->
+      <a class="project-card" href="./dice/">
+        <div class="card-head">
+          <div class="card-thumb" aria-hidden="true" style="background:#fef3c7;">
+            <svg viewBox="0 0 120 146" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="thumbDiceTray" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#226843"/>
+                  <stop offset="100%" stop-color="#13452a"/>
+                </linearGradient>
+                <linearGradient id="thumbDieBody" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#ffffff"/>
+                  <stop offset="100%" stop-color="#ebe4d3"/>
+                </linearGradient>
+              </defs>
+              <rect width="120" height="146" fill="url(#thumbDiceTray)"/>
+              <rect x="8" y="8" width="104" height="130" rx="10" fill="none" stroke="#fde047" stroke-width="1.6" stroke-dasharray="5 4" opacity="0.5"/>
+              <!-- Back die -->
+              <g transform="translate(69, 44) rotate(12)">
+                <rect x="-22" y="-22" width="44" height="44" rx="9" fill="url(#thumbDieBody)" stroke="#d6ccb5" stroke-width="1.6"/>
+                <circle cx="-10" cy="-10" r="4" fill="#1e293b"/>
+                <circle cx="10" cy="-10" r="4" fill="#1e293b"/>
+                <circle cx="0" cy="0" r="4" fill="#1e293b"/>
+                <circle cx="-10" cy="10" r="4" fill="#1e293b"/>
+                <circle cx="10" cy="10" r="4" fill="#1e293b"/>
+              </g>
+              <!-- Front die -->
+              <g transform="translate(46, 86) rotate(-10)">
+                <rect x="-25" y="-25" width="50" height="50" rx="10" fill="url(#thumbDieBody)" stroke="#d6ccb5" stroke-width="1.8"/>
+                <circle cx="-11" cy="-11" r="4.3" fill="#dc2626"/>
+                <circle cx="11" cy="-11" r="4.3" fill="#dc2626"/>
+                <circle cx="-11" cy="11" r="4.3" fill="#dc2626"/>
+                <circle cx="11" cy="11" r="4.3" fill="#dc2626"/>
+              </g>
+            </svg>
+          </div>
+          <div class="card-meta">
+            <div class="card-tags">
+              <span class="tag-primary">桌游辅助</span>
+              <span class="tag-muted">3D 动画</span>
+            </div>
+            <h2 class="card-title">经典掷骰子</h2>
+            <p class="card-desc">替代实体骰子的桌面掷骰工具，支持 1～6 颗切换、3D 翻滚动画、多套桌布与点数统计。</p>
+          </div>
+        </div>
+        <div class="card-foot">
+          <span>点击打开掷骰</span>
           <span class="card-arrow" aria-hidden="true">→</span>
         </div>
       </a>
