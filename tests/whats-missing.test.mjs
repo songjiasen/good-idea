@@ -107,6 +107,37 @@ test('test_whats_missing_page_is_standalone_single_file_with_required_ui_shell',
   assert.ok(html.includes('whats_missing_config_v1'), 'must use independent localStorage key whats_missing_config_v1');
 });
 
+test('test_whats_missing_supports_tablet_and_ipad_landscape_layout', () => {
+  const html = fs.readFileSync(MISSING_INDEX, 'utf8');
+  const styleMatch = html.match(/<style>([\s\S]*?)<\/style>/);
+  assert.ok(styleMatch, 'whats-missing/index.html must contain inline style block');
+  const css = styleMatch[1];
+
+  const splitMedia = '@media (min-width: 600px) and (min-height: 620px)';
+  const ipadMedia = '@media (orientation: landscape) and (min-width: 768px) and (min-height: 540px)';
+  assert.ok(css.includes(splitMedia), 'whats-missing must include tablet portrait/split breakpoint');
+  assert.ok(css.includes(ipadMedia), 'whats-missing must include iPad landscape breakpoint with min-height: 540px');
+  assert.ok(css.indexOf(ipadMedia) > css.indexOf(splitMedia), 'iPad landscape rules must cascade after tablet split rules');
+
+  const afterSplit = css.slice(css.indexOf(splitMedia), css.indexOf(ipadMedia));
+  assert.match(afterSplit, /max-width:\s*620px/, 'tablet portrait/split must widen .app-shell to 620px');
+
+  const afterIpad = css.slice(css.indexOf(ipadMedia));
+  assert.match(afterIpad, /max-width:\s*920px/, 'iPad landscape must widen .app-shell to 920px');
+  assert.match(afterIpad, /\.stage-item[\s\S]*?clamp\(96px,\s*16\.5dvh,\s*172px\)/, '5-6 items must cap height to fit 660px viewports without clipping');
+  assert.match(afterIpad, /data-count="3"[\s\S]*?max-width:\s*220px/, '3-item stage must size for horizontal row');
+  assert.match(afterIpad, /data-count="4"[\s\S]*?width:\s*calc\(25%\s*-\s*14px\)/, '4-item stage must arrange in single horizontal row');
+  assert.match(afterIpad, /\.choice-grid[\s\S]*?max-width:\s*720px/, 'iPad landscape must center choice grid within 720px');
+  assert.match(afterIpad, /\.primary-action-btn[\s\S]*?max-width:\s*520px/, 'iPad landscape must cap primary action button width');
+
+  const phoneLandscapeMedia = '@media (orientation: landscape) and (max-height: 500px)';
+  assert.ok(css.includes(phoneLandscapeMedia), 'whats-missing must compact layout for ultra-short phone landscape (844x390)');
+
+  assert.match(afterIpad, /\.item-art[\s\S]*?clamp\(54px,\s*8\.5dvh,\s*96px\)/, 'iPad landscape item-art floor must allow internal card breathing room at 660px');
+  const shortIpadMedia = '@media (orientation: landscape) and (min-width: 768px) and (min-height: 540px) and (max-height: 645px)';
+  assert.ok(css.includes(shortIpadMedia), 'whats-missing must guard 540-645px iPad Safari multi-bar landscape heights');
+});
+
 test('test_missing_engine_validates_item_counts_4_5_6', () => {
   const { runtime } = loadMissingRuntime();
   const { validateItemCount, VALID_ITEM_COUNTS, DEFAULT_ITEM_COUNT } = runtime.MissingEngine;

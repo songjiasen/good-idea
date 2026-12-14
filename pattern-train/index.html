@@ -149,6 +149,16 @@
       display: block;
     }
 
+    .scenery-sky {
+      position: absolute;
+      inset: 0 0 auto 0;
+      width: 100%;
+      height: 50%;
+      pointer-events: none;
+      display: block;
+      z-index: 1;
+    }
+
     .stage-header {
       position: relative;
       z-index: 2;
@@ -507,6 +517,174 @@
         opacity: 0.4;
       }
     }
+
+    @media (orientation: landscape) and (max-height: 500px) {
+      .app-shell {
+        max-width: 740px;
+        padding: 6px 14px;
+        gap: 5px;
+      }
+
+      .home-link,
+      .icon-btn {
+        width: 34px;
+        height: 34px;
+        font-size: 15px;
+      }
+
+      .status-pill {
+        padding: 5px 11px;
+        font-size: 12.5px;
+      }
+
+      .stage-card {
+        min-height: 148px;
+        border-radius: 20px;
+      }
+
+      .stage-header {
+        padding: 8px 12px 0;
+      }
+
+      .prompt-pill {
+        font-size: 12.5px;
+        padding: 5px 11px;
+      }
+
+      .theme-chip {
+        font-size: 11.5px;
+        padding: 4px 9px;
+      }
+
+      .track-bed {
+        height: 32px;
+      }
+
+      .train-track-zone {
+        padding: 0 8px 28px;
+      }
+
+      .train-consist[data-car-count="4"] {
+        --car-w: clamp(46px, 8vw, 66px);
+        --loco-w: clamp(56px, 9.6vw, 80px);
+      }
+
+      .train-consist[data-car-count="5"] {
+        --car-w: clamp(42px, 7.2vw, 58px);
+        --loco-w: clamp(52px, 8.8vw, 72px);
+      }
+
+      .train-consist[data-car-count="6"] {
+        --car-w: clamp(36px, 6.4vw, 52px);
+        --loco-w: clamp(46px, 8vw, 64px);
+      }
+
+      .bottom-dock {
+        gap: 5px;
+      }
+
+      .choice-panel {
+        padding: 6px 10px;
+        border-radius: 16px;
+      }
+
+      .choice-grid {
+        max-width: 540px;
+        margin: 0 auto;
+        gap: 8px;
+      }
+
+      .choice-btn {
+        min-height: 54px;
+        padding: 4px;
+        border-radius: 14px;
+      }
+
+      .choice-btn svg {
+        width: 52px;
+      }
+
+      .tier-bar {
+        max-width: 540px;
+        margin: 0 auto;
+        padding: 4px;
+        border-radius: 14px;
+      }
+
+      .tier-btn {
+        height: 30px;
+        font-size: 12px;
+        border-radius: 10px;
+      }
+    }
+
+    @media (min-width: 600px) and (min-height: 620px) {
+      .app-shell {
+        max-width: 620px;
+      }
+    }
+
+    @media (orientation: landscape) and (min-width: 768px) and (min-height: 540px) {
+      .app-shell {
+        max-width: 960px;
+        padding: max(14px, env(safe-area-inset-top)) 22px max(16px, env(safe-area-inset-bottom));
+        gap: 12px;
+      }
+
+      .prompt-pill {
+        font-size: 16px;
+        padding: 8px 16px;
+      }
+
+      .theme-chip {
+        font-size: 13.5px;
+        padding: 6px 12px;
+      }
+
+      .train-consist[data-car-count="4"] {
+        --car-w: clamp(78px, 10vw, 118px);
+        --loco-w: clamp(94px, 12vw, 140px);
+      }
+
+      .train-consist[data-car-count="5"] {
+        --car-w: clamp(68px, 9vw, 106px);
+        --loco-w: clamp(82px, 11vw, 128px);
+      }
+
+      .train-consist[data-car-count="6"] {
+        --car-w: clamp(58px, 8vw, 94px);
+        --loco-w: clamp(72px, 9.6vw, 114px);
+      }
+
+      .choice-panel {
+        padding: 12px 18px;
+      }
+
+      .choice-grid {
+        max-width: 740px;
+        margin: 0 auto;
+        gap: 14px;
+      }
+
+      .choice-btn {
+        min-height: 112px;
+        padding: 10px 8px;
+      }
+
+      .choice-btn svg {
+        width: min(124px, 13vw);
+      }
+
+      .tier-bar {
+        max-width: 740px;
+        margin: 0 auto;
+      }
+
+      .tier-btn {
+        height: 44px;
+        font-size: 15px;
+      }
+    }
   </style>
 </head>
 <body>
@@ -534,17 +712,6 @@
             <stop offset="100%" stop-color="#22c55e"/>
           </linearGradient>
         </defs>
-        <!-- Warm Sun -->
-        <circle cx="344" cy="48" r="24" fill="#fde047" opacity="0.5"/>
-        <circle cx="344" cy="48" r="16" fill="#facc15"/>
-        <!-- Soft Clouds -->
-        <g fill="#ffffff" opacity="0.88">
-          <ellipse cx="78" cy="54" rx="26" ry="13"/>
-          <ellipse cx="98" cy="50" rx="18" ry="12"/>
-          <ellipse cx="60" cy="56" rx="16" ry="10"/>
-          <ellipse cx="222" cy="70" rx="22" ry="11"/>
-          <ellipse cx="240" cy="67" rx="16" ry="10"/>
-        </g>
         <!-- Rolling Green Meadow -->
         <path d="M0,218 Q110,175 220,212 T400,198 L400,320 L0,320 Z" fill="url(#meadow-hill-back)"/>
         <path d="M0,234 Q130,206 250,232 T400,224 L400,320 L0,320 Z" fill="url(#meadow-hill-front)"/>
@@ -555,9 +722,23 @@
         <circle cx="356" cy="245" r="3" fill="#ffffff"/>
       </svg>
 
+      <svg class="scenery-sky" viewBox="0 0 800 180" preserveAspectRatio="xMidYMin meet" aria-hidden="true">
+        <!-- Warm Sun -->
+        <circle cx="580" cy="52" r="26" fill="#fde047" opacity="0.5"/>
+        <circle cx="580" cy="52" r="17" fill="#facc15"/>
+        <!-- Soft Clouds -->
+        <g fill="#ffffff" opacity="0.88">
+          <ellipse cx="156" cy="56" rx="34" ry="15"/>
+          <ellipse cx="182" cy="51" rx="24" ry="14"/>
+          <ellipse cx="132" cy="59" rx="21" ry="12"/>
+          <ellipse cx="444" cy="70" rx="29" ry="13"/>
+          <ellipse cx="468" cy="66" rx="21" ry="12"/>
+        </g>
+      </svg>
+
       <div class="track-bed" aria-hidden="true">
-        <svg viewBox="0 0 400 52" preserveAspectRatio="none">
-          <rect x="0" y="0" width="400" height="52" fill="#d97706" opacity="0.22"/>
+        <svg viewBox="0 0 960 52" preserveAspectRatio="xMidYMid slice">
+          <rect x="0" y="0" width="960" height="52" fill="#d97706" opacity="0.22"/>
           <g fill="#92400e">
             <rect x="8" y="5" width="14" height="10" rx="2"/>
             <rect x="34" y="5" width="14" height="10" rx="2"/>
@@ -574,10 +755,32 @@
             <rect x="320" y="5" width="14" height="10" rx="2"/>
             <rect x="346" y="5" width="14" height="10" rx="2"/>
             <rect x="372" y="5" width="14" height="10" rx="2"/>
+            <rect x="398" y="5" width="14" height="10" rx="2"/>
+            <rect x="424" y="5" width="14" height="10" rx="2"/>
+            <rect x="450" y="5" width="14" height="10" rx="2"/>
+            <rect x="476" y="5" width="14" height="10" rx="2"/>
+            <rect x="502" y="5" width="14" height="10" rx="2"/>
+            <rect x="528" y="5" width="14" height="10" rx="2"/>
+            <rect x="554" y="5" width="14" height="10" rx="2"/>
+            <rect x="580" y="5" width="14" height="10" rx="2"/>
+            <rect x="606" y="5" width="14" height="10" rx="2"/>
+            <rect x="632" y="5" width="14" height="10" rx="2"/>
+            <rect x="658" y="5" width="14" height="10" rx="2"/>
+            <rect x="684" y="5" width="14" height="10" rx="2"/>
+            <rect x="710" y="5" width="14" height="10" rx="2"/>
+            <rect x="736" y="5" width="14" height="10" rx="2"/>
+            <rect x="762" y="5" width="14" height="10" rx="2"/>
+            <rect x="788" y="5" width="14" height="10" rx="2"/>
+            <rect x="814" y="5" width="14" height="10" rx="2"/>
+            <rect x="840" y="5" width="14" height="10" rx="2"/>
+            <rect x="866" y="5" width="14" height="10" rx="2"/>
+            <rect x="892" y="5" width="14" height="10" rx="2"/>
+            <rect x="918" y="5" width="14" height="10" rx="2"/>
+            <rect x="944" y="5" width="14" height="10" rx="2"/>
           </g>
-          <rect x="0" y="2" width="400" height="4.5" fill="#64748b"/>
-          <rect x="0" y="2" width="400" height="1.8" fill="#e2e8f0"/>
-          <rect x="0" y="10" width="400" height="3.5" fill="#475569"/>
+          <rect x="0" y="2" width="960" height="4.5" fill="#64748b"/>
+          <rect x="0" y="2" width="960" height="1.8" fill="#e2e8f0"/>
+          <rect x="0" y="10" width="960" height="3.5" fill="#475569"/>
         </svg>
       </div>
 

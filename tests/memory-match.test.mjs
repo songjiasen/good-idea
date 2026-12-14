@@ -122,6 +122,32 @@ test('test_memory_match_page_is_standalone_single_file_with_relative_home_link',
   assert.match(html, /\.card-reveal[\s\S]*?translateZ\(/, '.card-reveal must use translateZ separation');
 });
 
+test('test_memory_match_supports_tablet_and_ipad_landscape_grid_reflow', () => {
+  const html = fs.readFileSync(MEMORY_INDEX, 'utf8');
+  const styleMatch = html.match(/<style>([\s\S]*?)<\/style>/);
+  assert.ok(styleMatch, 'memory-match/index.html must contain inline style block');
+  const css = styleMatch[1];
+
+  const splitMedia = '@media (min-width: 600px) and (min-height: 620px)';
+  const ipadMedia = '@media (orientation: landscape) and (min-width: 768px) and (min-height: 540px)';
+  assert.ok(css.includes(splitMedia), 'memory-match must include tablet portrait/split breakpoint');
+  assert.ok(css.includes(ipadMedia), 'memory-match must include iPad landscape breakpoint with min-height: 540px');
+  assert.ok(css.indexOf(ipadMedia) > css.indexOf(splitMedia), 'iPad landscape rules must cascade after tablet split rules');
+
+  const afterSplit = css.slice(css.indexOf(splitMedia), css.indexOf(ipadMedia));
+  assert.match(afterSplit, /max-width:\s*620px/, 'tablet portrait/split must widen .app-shell to 620px');
+
+  const afterIpad = css.slice(css.indexOf(ipadMedia));
+  assert.match(afterIpad, /max-width:\s*900px/, 'iPad landscape must widen .app-shell to 900px');
+  assert.match(
+    afterIpad,
+    /\.board-grid\[data-grid="3x4"\][\s\S]*?grid-template-columns:\s*repeat\(4,\s*minmax\(0,\s*1fr\)\)[\s\S]*?grid-template-rows:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/,
+    '3x4 grid must reflow via CSS to 4 columns by 3 rows in iPad landscape'
+  );
+  assert.match(afterIpad, /\.animal-art[\s\S]*?max-width:\s*124px/, 'iPad landscape must raise .animal-art cap to 124px');
+  assert.match(afterIpad, /\.win-card[\s\S]*?max-width:\s*400px/, 'iPad landscape must widen .win-card to 400px');
+});
+
 test('test_memory_engine_validates_grids_and_player_modes', () => {
   const { runtime } = loadMemoryRuntime();
   const { GRID_CONFIGS, validateGridId, validatePlayerMode } = runtime.MemoryEngine;

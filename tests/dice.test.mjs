@@ -58,6 +58,34 @@ test('test_dice_page_is_standalone_single_file_with_relative_home_link', () => {
   assert.equal(html.includes('下方按钮'), false, 'dice/index.html must not refer to a bottom roll button');
 });
 
+test('test_dice_supports_tablet_and_ipad_landscape_layout', () => {
+  const html = fs.readFileSync(DICE_INDEX, 'utf8');
+  const styleMatch = html.match(/<style>([\s\S]*?)<\/style>/);
+  assert.ok(styleMatch, 'dice/index.html must contain inline style block');
+  const css = styleMatch[1];
+
+  const splitMedia = '@media (min-width: 600px) and (min-height: 620px)';
+  const ipadMedia = '@media (orientation: landscape) and (min-width: 768px) and (min-height: 540px)';
+  assert.ok(css.includes(splitMedia), 'dice must include tablet portrait/split breakpoint');
+  assert.ok(css.includes(ipadMedia), 'dice must include iPad landscape breakpoint with min-height: 540px');
+  assert.ok(css.indexOf(ipadMedia) > css.indexOf(splitMedia), 'iPad landscape rules must cascade after tablet split rules');
+
+  const afterSplit = css.slice(css.indexOf(splitMedia), css.indexOf(ipadMedia));
+  assert.match(afterSplit, /max-width:\s*600px/, 'tablet portrait/split must widen .app-shell to 600px');
+
+  const afterIpad = css.slice(css.indexOf(ipadMedia));
+  assert.match(afterIpad, /max-width:\s*860px/, 'iPad landscape must widen .app-shell to 860px');
+  assert.match(afterIpad, /\.dice-tray-btn[\s\S]*?max-height:\s*760px/, 'iPad landscape must raise tray max-height to 760px');
+  assert.match(afterIpad, /data-count="1"[\s\S]*?196px/, 'iPad landscape must raise 1-die size limit');
+  assert.match(afterIpad, /data-count="6"[\s\S]*?124px/, 'iPad landscape must raise 5-6 dice size limit');
+
+  const phoneLandscapeMedia = '@media (orientation: landscape) and (max-height: 500px)';
+  assert.ok(css.includes(phoneLandscapeMedia), 'dice must include compact phone-landscape breakpoint for 844x390');
+  const afterPhoneLandscape = css.slice(css.indexOf(phoneLandscapeMedia), css.indexOf(splitMedia));
+  assert.match(afterPhoneLandscape, /\.dice-tray-btn[\s\S]*?min-height:\s*0/, 'phone landscape must drop 220px tray min-height so history-bar is not clipped');
+  assert.match(afterPhoneLandscape, /data-count="4"[\s\S]*?max-width:\s*none/, 'phone landscape must un-wrap 4-6 dice into a single row to fit short height');
+});
+
 test('test_dice_engine_validates_dice_counts_from_1_to_6', () => {
   const { runtime } = loadDiceRuntime();
   const { validateDiceCount } = runtime.DiceEngine;

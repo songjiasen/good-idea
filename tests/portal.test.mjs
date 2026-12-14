@@ -111,3 +111,44 @@ test('test_portal_registers_kids_games_and_updates_count_and_readme', () => {
     assert.equal(/https?:\/\//i.test(withoutXmlns), false, `${game.slug}/index.html must contain zero external URLs`);
   }
 });
+
+test('test_portal_supports_ipad_landscape_three_column_layout', () => {
+  const html = fs.readFileSync(PORTAL_INDEX, 'utf8');
+  const styleMatch = html.match(/<style>([\s\S]*?)<\/style>/);
+  assert.ok(styleMatch, 'index.html must contain inline style block');
+  const css = styleMatch[1];
+
+  const ipadMedia = '@media (orientation: landscape) and (min-width: 900px) and (min-height: 540px)';
+  assert.ok(css.includes(ipadMedia), 'portal must define iPad landscape breakpoint with min-height: 540px guard');
+  const afterBreakpoint = css.slice(css.indexOf(ipadMedia));
+  assert.match(afterBreakpoint, /max-width:\s*1120px/, 'portal must widen .page-shell to 1120px on iPad landscape');
+  assert.match(afterBreakpoint, /repeat\(3,\s*minmax\(0,\s*1fr\)\)/, 'portal must switch .projects-grid to 3 columns');
+  assert.match(afterBreakpoint, /\.placeholder-card[\s\S]*?grid-column:\s*1\s*\/\s*-1/, 'placeholder card must span full row');
+});
+
+test('test_funny_bunny_supports_tablet_and_ipad_landscape_layout', () => {
+  const html = fs.readFileSync(BUNNY_INDEX, 'utf8');
+  const styleMatch = html.match(/<style>([\s\S]*?)<\/style>/);
+  assert.ok(styleMatch, 'funny-bunny/index.html must contain inline style block');
+  const css = styleMatch[1];
+
+  const splitMedia = '@media (min-width: 600px) and (min-height: 620px)';
+  const ipadMedia = '@media (orientation: landscape) and (min-width: 768px) and (min-height: 540px)';
+  assert.ok(css.includes(splitMedia), 'funny-bunny must include tablet portrait/split breakpoint');
+  assert.ok(css.includes(ipadMedia), 'funny-bunny must include iPad landscape breakpoint with min-height: 540px');
+  assert.ok(css.indexOf(ipadMedia) > css.indexOf(splitMedia), 'iPad landscape rules must cascade after tablet split rules');
+
+  const afterSplit = css.slice(css.indexOf(splitMedia), css.indexOf(ipadMedia));
+  assert.match(afterSplit, /max-width:\s*580px/, 'tablet portrait/split must widen .app-shell to 580px');
+
+  const afterIpad = css.slice(css.indexOf(ipadMedia));
+  assert.match(afterIpad, /max-width:\s*680px/, 'iPad landscape must widen .app-shell to 680px');
+  assert.match(afterIpad, /520px/, 'iPad landscape must raise .card-button cap to 520px');
+  assert.match(afterIpad, /\.modal-panel[\s\S]*?max-width:\s*420px/, 'iPad landscape must widen .modal-panel to 420px');
+
+  const phoneLandscapeMedia = '@media (orientation: landscape) and (max-height: 500px)';
+  assert.ok(css.includes(phoneLandscapeMedia), 'funny-bunny must include compact phone-landscape breakpoint for 844x390');
+  const afterPhoneLandscape = css.slice(css.indexOf(phoneLandscapeMedia), css.indexOf(splitMedia));
+  assert.match(afterPhoneLandscape, /\.card-caption[\s\S]*?flex-wrap:\s*nowrap/, 'phone landscape must keep card caption on a single line');
+  assert.match(afterPhoneLandscape, /\.card-sub-text[\s\S]*?white-space:\s*nowrap/, 'phone landscape must prevent sub-text wrapping');
+});

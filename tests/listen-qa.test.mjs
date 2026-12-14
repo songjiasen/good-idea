@@ -77,6 +77,38 @@ test('test_listen_qa_page_is_standalone_single_file_with_required_ui_shell', () 
   assert.ok(html.includes('小明的妈妈带着小明出去玩了'), 'must include user example story');
 });
 
+test('test_listen_qa_supports_tablet_and_ipad_landscape_layout', () => {
+  const html = fs.readFileSync(GAME_INDEX, 'utf8');
+  const styleMatch = html.match(/<style>([\s\S]*?)<\/style>/);
+  assert.ok(styleMatch, 'listen-qa/index.html must contain inline style block');
+  const css = styleMatch[1];
+
+  const shortMedia = '@media (max-height: 670px)';
+  const splitMedia = '@media (min-width: 600px) and (min-height: 620px)';
+  const ipadMedia = '@media (orientation: landscape) and (min-width: 768px) and (min-height: 540px)';
+  assert.ok(css.includes(shortMedia), 'listen-qa must keep short-height breakpoint');
+  assert.ok(css.includes(splitMedia), 'listen-qa must include tablet portrait/split breakpoint');
+  assert.ok(css.includes(ipadMedia), 'listen-qa must include iPad landscape breakpoint with min-height: 540px');
+  assert.ok(
+    css.indexOf(splitMedia) > css.indexOf(shortMedia) && css.indexOf(ipadMedia) > css.indexOf(splitMedia),
+    'tablet and iPad landscape rules must cascade after short-height rule'
+  );
+
+  const afterSplit = css.slice(css.indexOf(splitMedia), css.indexOf(ipadMedia));
+  assert.match(afterSplit, /max-width:\s*620px/, 'tablet portrait/split must widen .app-shell to 620px');
+
+  const afterIpad = css.slice(css.indexOf(ipadMedia));
+  assert.match(afterIpad, /max-width:\s*900px/, 'iPad landscape must widen .app-shell to 900px');
+  assert.match(afterIpad, /\.ear-hero[\s\S]*?170px/, 'iPad landscape must raise .ear-hero cap to 170px');
+  assert.match(afterIpad, /\.sentence-bubble[\s\S]*?max-width:\s*720px/, 'iPad landscape must center .sentence-bubble within 720px');
+  assert.match(afterIpad, /\.primary-cta[\s\S]*?max-width:\s*520px/, 'iPad landscape must cap .primary-cta width at 520px');
+  assert.match(afterIpad, /\.option-icon-wrap[\s\S]*?112px/, 'iPad landscape must raise option icon cap to 112px');
+
+  const phoneLandscapeMedia = '@media (orientation: landscape) and (max-height: 500px)';
+  assert.ok(css.includes(phoneLandscapeMedia), 'listen-qa must compact quiz cards for ultra-short phone landscape (844x390)');
+  assert.ok(css.indexOf(phoneLandscapeMedia) > css.indexOf(shortMedia), 'phone landscape rule must override max-height: 670px');
+});
+
 test('test_listen_engine_validates_tiers_and_story_bank_integrity', () => {
   const { runtime } = loadListenRuntime();
   const { TIERS, STORY_BANK, validateTier, getStoriesByTier } = runtime.ListenEngine;

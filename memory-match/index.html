@@ -635,6 +635,83 @@
         animation: none;
       }
     }
+
+    @media (min-width: 600px) and (min-height: 620px) {
+      .app-shell {
+        max-width: 620px;
+      }
+    }
+
+    @media (orientation: landscape) and (min-width: 768px) and (min-height: 540px) {
+      .app-shell {
+        max-width: 900px;
+        padding: max(14px, env(safe-area-inset-top)) 22px max(16px, env(safe-area-inset-bottom));
+        gap: 10px;
+      }
+
+      .seg-btn {
+        padding: 7px 14px;
+        font-size: 14px;
+      }
+
+      .solo-banner {
+        height: 46px;
+        font-size: 14.5px;
+        padding: 0 18px;
+      }
+
+      .pk-scoreboard {
+        height: 48px;
+        gap: 12px;
+      }
+
+      .team-card {
+        font-size: 14.5px;
+        padding: 0 16px;
+      }
+
+      .board-grid[data-grid="2x3"] {
+        max-width: min(100%, 760px);
+        max-height: min(100%, 520px);
+        gap: 16px;
+      }
+
+      .board-grid[data-grid="3x4"] {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-template-rows: repeat(3, minmax(0, 1fr));
+        max-width: min(100%, 860px);
+        max-height: min(100%, 600px);
+        gap: 14px;
+      }
+
+      .board-grid[data-grid="4x4"] {
+        max-width: min(100%, 720px);
+        max-height: min(100%, 640px);
+        gap: 11px;
+      }
+
+      .animal-art {
+        max-width: 124px;
+        max-height: 124px;
+      }
+
+      .card-label {
+        font-size: clamp(13px, 1.8vw, 18px);
+      }
+
+      .board-grid[data-grid="2x3"] .card-label {
+        font-size: clamp(16px, 2.2vw, 22px);
+      }
+
+      .board-grid[data-grid="4x4"] .card-label {
+        font-size: clamp(12px, 1.6vw, 16px);
+      }
+
+      .win-card {
+        max-width: 400px;
+        padding: 28px 24px 24px;
+      }
+    }
   </style>
 </head>
 <body>

@@ -136,6 +136,42 @@ test('test_pattern_train_page_is_standalone_single_file_with_required_ui_shell',
   assert.ok(html.includes('prefers-reduced-motion'), 'must support prefers-reduced-motion');
 });
 
+test('test_pattern_train_supports_ipad_landscape_and_non_distorting_scenery', () => {
+  const html = fs.readFileSync(TRAIN_INDEX, 'utf8');
+  const styleMatch = html.match(/<style>([\s\S]*?)<\/style>/);
+  assert.ok(styleMatch, 'pattern-train/index.html must contain inline style block');
+  const css = styleMatch[1];
+
+  const shortMedia = '@media (max-height: 660px)';
+  const splitMedia = '@media (min-width: 600px) and (min-height: 620px)';
+  const ipadMedia = '@media (orientation: landscape) and (min-width: 768px) and (min-height: 540px)';
+  assert.ok(css.includes(shortMedia), 'pattern-train must keep short-height breakpoint');
+  assert.ok(css.includes(splitMedia), 'pattern-train must include tablet portrait/split breakpoint');
+  assert.ok(css.includes(ipadMedia), 'pattern-train must include iPad landscape breakpoint with min-height: 540px');
+  assert.ok(
+    css.indexOf(splitMedia) > css.indexOf(shortMedia) && css.indexOf(ipadMedia) > css.indexOf(splitMedia),
+    'tablet and iPad landscape rules must cascade after short-height rule'
+  );
+
+  const afterSplit = css.slice(css.indexOf(splitMedia), css.indexOf(ipadMedia));
+  assert.match(afterSplit, /max-width:\s*620px/, 'tablet portrait/split must widen .app-shell to 620px');
+
+  const afterIpad = css.slice(css.indexOf(ipadMedia));
+  assert.match(afterIpad, /max-width:\s*960px/, 'iPad landscape must widen .app-shell to 960px');
+  assert.match(afterIpad, /data-car-count="4"[\s\S]*?118px/, 'iPad landscape must scale up 4-car train width');
+  assert.match(afterIpad, /data-car-count="6"[\s\S]*?94px/, 'iPad landscape must scale up 6-car train width');
+  assert.match(afterIpad, /\.choice-grid[\s\S]*?max-width:\s*740px/, 'iPad landscape must cap choice-grid at 740px');
+  assert.match(afterIpad, /\.tier-bar[\s\S]*?max-width:\s*740px/, 'iPad landscape must cap tier-bar at 740px');
+
+  assert.match(html, /class="scenery-sky"[^>]*preserveAspectRatio="xMidYMin meet"/, 'sky SVG must preserve aspect ratio');
+  assert.match(html, /cx="580" cy="52"/, 'sun must sit left of top-right theme chip to prevent overlap on compact landscape');
+  assert.match(html, /class="track-bed"[\s\S]*?viewBox="0 0 960 52"[^>]*preserveAspectRatio="xMidYMid slice"/, 'track-bed SVG must cover 960px width without stretching sleepers');
+
+  const phoneLandscapeMedia = '@media (orientation: landscape) and (max-height: 500px)';
+  assert.ok(css.includes(phoneLandscapeMedia), 'pattern-train must compact stage/dock for ultra-short phone landscape (844x390)');
+  assert.ok(css.indexOf(phoneLandscapeMedia) > css.indexOf(shortMedia), 'phone landscape rule must override max-height: 660px');
+});
+
 test('test_train_engine_validates_tiers_and_generates_unambiguous_puzzles_for_all_tiers', () => {
   const { runtime } = loadTrainRuntime();
   const { TIERS, DEFAULT_TIER, THEMES, validateTier, generatePuzzle } = runtime.TrainEngine;
