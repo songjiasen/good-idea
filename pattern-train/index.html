@@ -1,0 +1,1531 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="format-detection" content="telephone=no">
+  <title>规律小火车 · Good Idea</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    :root {
+      --sky-top: #e0f2fe;
+      --sky-mid: #bae6fd;
+      --meadow-bg: #dcfce7;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --pill-bg: rgba(255, 255, 255, 0.92);
+      --pill-border: rgba(14, 116, 144, 0.14);
+      --pill-shadow: 0 4px 12px rgba(14, 116, 144, 0.12);
+      --accent-sky: #0284c7;
+      --accent-sun: #f59e0b;
+      --accent-green: #16a34a;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+      color: var(--text-main);
+      background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 56%, var(--meadow-bg) 100%);
+    }
+
+    .app-shell {
+      position: relative;
+      width: 100%;
+      max-width: 480px;
+      height: 100dvh;
+      margin: 0 auto;
+      padding: max(10px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Top bar */
+    .topbar {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .top-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .home-link,
+    .icon-btn {
+      width: 42px;
+      height: 42px;
+      border: 1.5px solid var(--pill-border);
+      border-radius: 50%;
+      background: var(--pill-bg);
+      box-shadow: var(--pill-shadow);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: var(--text-main);
+      text-decoration: none;
+      font-size: 18px;
+      font-weight: 800;
+      flex-shrink: 0;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+
+    .home-link:active,
+    .icon-btn:active {
+      transform: scale(0.92);
+    }
+
+    .icon-btn.is-muted {
+      opacity: 0.58;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: var(--pill-bg);
+      border: 1.5px solid var(--pill-border);
+      box-shadow: var(--pill-shadow);
+      font-size: 14px;
+      font-weight: 800;
+      color: #0369a1;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    /* Sunny Railway Meadow Stage */
+    .stage-card {
+      position: relative;
+      width: 100%;
+      flex: 1;
+      min-height: 220px;
+      border-radius: 26px;
+      background: linear-gradient(180deg, #e0f2fe 0%, #bae6fd 66%, #bbf7d0 100%);
+      border: 2px solid rgba(255, 255, 255, 0.92);
+      box-shadow:
+        0 14px 32px rgba(14, 116, 144, 0.14),
+        inset 0 2px 0 rgba(255, 255, 255, 0.85);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .scenery-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      display: block;
+    }
+
+    .stage-header {
+      position: relative;
+      z-index: 2;
+      padding: 14px 14px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .prompt-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1.5px solid rgba(14, 116, 144, 0.14);
+      box-shadow: 0 4px 10px rgba(14, 116, 144, 0.1);
+      font-size: 14px;
+      font-weight: 800;
+      color: #0f172a;
+      transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
+    }
+
+    .prompt-pill.is-celebrate {
+      background: #fef08a;
+      border-color: #f59e0b;
+      color: #854d0e;
+      transform: scale(1.04);
+    }
+
+    .theme-chip {
+      font-size: 12px;
+      font-weight: 800;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.8);
+      color: #0369a1;
+      border: 1px solid rgba(14, 116, 144, 0.12);
+    }
+
+    /* Train Track & Consist */
+    .track-bed {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 52px;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .track-bed svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .train-track-zone {
+      position: relative;
+      z-index: 3;
+      width: 100%;
+      flex: 1;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 0 8px 46px;
+      overflow: hidden;
+    }
+
+    .train-consist {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      width: 100%;
+      --car-w: clamp(44px, 13.4vw, 64px);
+      --loco-w: clamp(56px, 16.5vw, 78px);
+      will-change: transform;
+    }
+
+    .train-consist[data-car-count="4"] {
+      --car-w: clamp(52px, 15.6vw, 72px);
+      --loco-w: clamp(62px, 18.2vw, 84px);
+    }
+
+    .train-consist[data-car-count="5"] {
+      --car-w: clamp(44px, 13.4vw, 64px);
+      --loco-w: clamp(56px, 16.5vw, 78px);
+    }
+
+    .train-consist[data-car-count="6"] {
+      --car-w: clamp(38px, 11.4vw, 56px);
+      --loco-w: clamp(50px, 14.5vw, 72px);
+    }
+
+    .train-car-slot {
+      width: var(--car-w);
+      flex: 0 0 auto;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      margin-right: -2px;
+    }
+
+    .train-loco-slot {
+      width: var(--loco-w);
+      flex: 0 0 auto;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .train-car-slot svg,
+    .train-loco-slot svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      overflow: visible;
+    }
+
+    .train-consist.is-entering {
+      animation: trainArrive 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .train-consist.is-departing {
+      animation: trainDepart 1.15s cubic-bezier(0.45, 0.02, 0.72, 0.28) forwards;
+    }
+
+    .train-car-slot.is-just-filled {
+      animation: carSnapIn 0.38s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    }
+
+    .missing-slot-pulse {
+      animation: slotPulse 1.5s ease-in-out infinite;
+      transform-origin: center;
+    }
+
+    .steam-puff {
+      animation: steamRise 1.9s ease-out infinite;
+      transform-origin: center;
+    }
+
+    .steam-puff-2 {
+      animation-delay: 0.6s;
+    }
+
+    .steam-puff-3 {
+      animation-delay: 1.2s;
+    }
+
+    .train-consist.is-departing .steam-puff {
+      animation-duration: 0.65s;
+    }
+
+    @keyframes trainArrive {
+      0% {
+        transform: translateX(-108%);
+      }
+      85% {
+        transform: translateX(2%);
+      }
+      100% {
+        transform: translateX(0);
+      }
+    }
+
+    @keyframes trainDepart {
+      0% {
+        transform: translateX(0);
+      }
+      14% {
+        transform: translateX(-3%);
+      }
+      100% {
+        transform: translateX(128%);
+      }
+    }
+
+    @keyframes carSnapIn {
+      0% {
+        transform: translateY(-18px) scale(0.7);
+      }
+      65% {
+        transform: translateY(2px) scale(1.1);
+      }
+      100% {
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    @keyframes slotPulse {
+      0%, 100% {
+        opacity: 0.9;
+        transform: scale(1);
+      }
+      50% {
+        opacity: 1;
+        transform: scale(1.04);
+      }
+    }
+
+    @keyframes steamRise {
+      0% {
+        opacity: 0.85;
+        transform: translate(0, 0) scale(0.7);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(-18px, -16px) scale(1.35);
+      }
+    }
+
+    /* Bottom Choices & Difficulty Selector */
+    .bottom-dock {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .choice-panel {
+      width: 100%;
+      padding: 10px;
+      border-radius: 24px;
+      background: rgba(255, 255, 255, 0.86);
+      border: 2px solid rgba(255, 255, 255, 0.95);
+      box-shadow: 0 10px 26px rgba(14, 116, 144, 0.12);
+    }
+
+    .choice-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      width: 100%;
+    }
+
+    .choice-btn {
+      min-height: 92px;
+      padding: 8px 6px 6px;
+      border-radius: 18px;
+      border: 2.5px solid #cbd5e1;
+      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+      box-shadow: 0 5px 0 #cbd5e1, 0 8px 16px rgba(15, 23, 42, 0.08);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, opacity 0.2s ease, border-color 0.2s ease;
+    }
+
+    .choice-btn svg {
+      width: min(86px, 23vw);
+      height: auto;
+      display: block;
+      pointer-events: none;
+    }
+
+    .choice-btn:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #cbd5e1, 0 4px 8px rgba(15, 23, 42, 0.06);
+    }
+
+    .choice-btn.is-wrong {
+      opacity: 0.42;
+      filter: grayscale(0.35);
+      border-color: #fca5a5;
+      background: #fef2f2;
+      box-shadow: 0 2px 0 #fecaca;
+      transform: translateY(2px);
+      cursor: default;
+    }
+
+    .choice-btn.is-just-wrong {
+      animation: carWobble 0.42s ease;
+    }
+
+    .choice-btn.is-correct {
+      border-color: #22c55e;
+      background: linear-gradient(180deg, #f0fdf4 0%, #dcfce7 100%);
+      box-shadow: 0 4px 0 #16a34a, 0 0 0 4px rgba(34, 197, 94, 0.2);
+    }
+
+    .choice-btn:disabled {
+      cursor: default;
+    }
+
+    @keyframes carWobble {
+      0%, 100% { transform: translateX(0) translateY(2px); }
+      20% { transform: translateX(-6px) rotate(-3deg) translateY(2px); }
+      45% { transform: translateX(6px) rotate(3deg) translateY(2px); }
+      70% { transform: translateX(-4px) rotate(-2deg) translateY(2px); }
+    }
+
+    .tier-bar {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      padding: 5px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.88);
+      border: 1.5px solid var(--pill-border);
+      box-shadow: var(--pill-shadow);
+    }
+
+    .tier-btn {
+      height: 38px;
+      border: none;
+      border-radius: 13px;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: background 0.16s ease, color 0.16s ease, transform 0.1s ease;
+    }
+
+    .tier-btn:active {
+      transform: scale(0.95);
+    }
+
+    .tier-btn.is-active {
+      background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 100%);
+      color: #ffffff;
+      box-shadow: 0 3px 8px rgba(2, 132, 199, 0.28);
+    }
+
+    @media (max-height: 660px) {
+      .choice-btn {
+        min-height: 78px;
+        padding: 5px;
+      }
+      .choice-btn svg {
+        width: min(74px, 21vw);
+      }
+      .tier-btn {
+        height: 34px;
+        font-size: 13px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .train-consist.is-entering,
+      .train-consist.is-departing,
+      .train-car-slot.is-just-filled,
+      .missing-slot-pulse,
+      .steam-puff,
+      .choice-btn.is-just-wrong {
+        animation: none;
+      }
+      .train-consist.is-departing {
+        opacity: 0.4;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main id="app" class="app-shell">
+    <header class="topbar">
+      <div class="top-left">
+        <a class="home-link" href="../" aria-label="返回合集首页" title="返回合集首页">←</a>
+        <div id="status-pill" class="status-pill">第 1 列 · ⭐ 0</div>
+      </div>
+      <div class="top-actions">
+        <button id="btn-sound" class="icon-btn" type="button" aria-label="音效开关" title="音效开关">🔊</button>
+        <button id="btn-next" class="icon-btn" type="button" aria-label="换一列" title="换一列">🔄</button>
+      </div>
+    </header>
+
+    <section class="stage-card" aria-label="火车规律舞台">
+      <svg class="scenery-svg" viewBox="0 0 400 320" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="meadow-hill-back" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#86efac"/>
+            <stop offset="100%" stop-color="#4ade80"/>
+          </linearGradient>
+          <linearGradient id="meadow-hill-front" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#4ade80"/>
+            <stop offset="100%" stop-color="#22c55e"/>
+          </linearGradient>
+        </defs>
+        <!-- Warm Sun -->
+        <circle cx="344" cy="48" r="24" fill="#fde047" opacity="0.5"/>
+        <circle cx="344" cy="48" r="16" fill="#facc15"/>
+        <!-- Soft Clouds -->
+        <g fill="#ffffff" opacity="0.88">
+          <ellipse cx="78" cy="54" rx="26" ry="13"/>
+          <ellipse cx="98" cy="50" rx="18" ry="12"/>
+          <ellipse cx="60" cy="56" rx="16" ry="10"/>
+          <ellipse cx="222" cy="70" rx="22" ry="11"/>
+          <ellipse cx="240" cy="67" rx="16" ry="10"/>
+        </g>
+        <!-- Rolling Green Meadow -->
+        <path d="M0,218 Q110,175 220,212 T400,198 L400,320 L0,320 Z" fill="url(#meadow-hill-back)"/>
+        <path d="M0,234 Q130,206 250,232 T400,224 L400,320 L0,320 Z" fill="url(#meadow-hill-front)"/>
+        <!-- Wildflowers -->
+        <circle cx="52" cy="242" r="3" fill="#fef08a"/>
+        <circle cx="145" cy="238" r="3" fill="#fbcfe8"/>
+        <circle cx="290" cy="236" r="3" fill="#fef08a"/>
+        <circle cx="356" cy="245" r="3" fill="#ffffff"/>
+      </svg>
+
+      <div class="track-bed" aria-hidden="true">
+        <svg viewBox="0 0 400 52" preserveAspectRatio="none">
+          <rect x="0" y="0" width="400" height="52" fill="#d97706" opacity="0.22"/>
+          <g fill="#92400e">
+            <rect x="8" y="5" width="14" height="10" rx="2"/>
+            <rect x="34" y="5" width="14" height="10" rx="2"/>
+            <rect x="60" y="5" width="14" height="10" rx="2"/>
+            <rect x="86" y="5" width="14" height="10" rx="2"/>
+            <rect x="112" y="5" width="14" height="10" rx="2"/>
+            <rect x="138" y="5" width="14" height="10" rx="2"/>
+            <rect x="164" y="5" width="14" height="10" rx="2"/>
+            <rect x="190" y="5" width="14" height="10" rx="2"/>
+            <rect x="216" y="5" width="14" height="10" rx="2"/>
+            <rect x="242" y="5" width="14" height="10" rx="2"/>
+            <rect x="268" y="5" width="14" height="10" rx="2"/>
+            <rect x="294" y="5" width="14" height="10" rx="2"/>
+            <rect x="320" y="5" width="14" height="10" rx="2"/>
+            <rect x="346" y="5" width="14" height="10" rx="2"/>
+            <rect x="372" y="5" width="14" height="10" rx="2"/>
+          </g>
+          <rect x="0" y="2" width="400" height="4.5" fill="#64748b"/>
+          <rect x="0" y="2" width="400" height="1.8" fill="#e2e8f0"/>
+          <rect x="0" y="10" width="400" height="3.5" fill="#475569"/>
+        </svg>
+      </div>
+
+      <div class="stage-header">
+        <div id="prompt-pill" class="prompt-pill">选出少掉的车厢</div>
+        <div id="theme-chip" class="theme-chip">形状乐园</div>
+      </div>
+
+      <div class="train-track-zone">
+        <div id="train-consist" class="train-consist" data-car-count="5">
+          <noscript>
+            <div style="padding:16px;text-align:center;color:#475569;font-size:14px;background:rgba(255,255,255,0.9);border-radius:14px;">
+              请开启脚本以启动规律小火车
+            </div>
+          </noscript>
+        </div>
+      </div>
+    </section>
+
+    <section class="bottom-dock">
+      <div class="choice-panel">
+        <div id="choice-grid" class="choice-grid" role="group" aria-label="备选车厢"></div>
+      </div>
+
+      <div id="tier-bar" class="tier-bar" role="group" aria-label="难度选择">
+        <button class="tier-btn is-active" type="button" data-tier="easy">AB 简单</button>
+        <button class="tier-btn" type="button" data-tier="medium">AAB 进阶</button>
+        <button class="tier-btn" type="button" data-tier="hard">ABC 挑战</button>
+      </div>
+    </section>
+  </main>
+
+  <script id="train-engine">
+    (function (root) {
+      'use strict';
+
+      const TIERS = Object.freeze(['easy', 'medium', 'hard']);
+      const DEFAULT_TIER = 'easy';
+      const STORAGE_KEY = 'pattern_train_config_v1';
+
+      const THEMES = Object.freeze({
+        shapes: Object.freeze({
+          id: 'shapes',
+          label: '形状乐园',
+          tokens: Object.freeze(['red-circle', 'yellow-star', 'blue-square', 'green-tri']),
+        }),
+        fruits: Object.freeze({
+          id: 'fruits',
+          label: '美味水果',
+          tokens: Object.freeze(['apple', 'banana', 'grape', 'melon']),
+        }),
+        animals: Object.freeze({
+          id: 'animals',
+          label: '动物朋友',
+          tokens: Object.freeze(['cat', 'duck', 'frog', 'pig']),
+        }),
+        dots: Object.freeze({
+          id: 'dots',
+          label: '点点数数',
+          tokens: Object.freeze(['dot-1', 'dot-2', 'dot-3', 'dot-4']),
+        }),
+      });
+
+      const THEME_IDS = Object.freeze(Object.keys(THEMES));
+      const STANDARD_THEME_IDS = Object.freeze(['shapes', 'fruits', 'animals']);
+      const PATTERN_TYPES = Object.freeze(['ABAB', 'AAB', 'ABB', 'AABB', 'ABC', 'COUNT_1234']);
+
+      function defaultRng() {
+        if (root.crypto && typeof root.crypto.getRandomValues === 'function') {
+          const buf = new Uint32Array(1);
+          root.crypto.getRandomValues(buf);
+          return buf[0] / 4294967296;
+        }
+        return Math.random();
+      }
+
+      function safeRand(rng) {
+        const raw = typeof rng === 'function' ? rng() : defaultRng();
+        const finite = typeof raw === 'number' && Number.isFinite(raw) ? raw : 0;
+        return Math.min(Math.max(finite, 0), 0.999999999999);
+      }
+
+      function pickRandom(items, rng) {
+        return items[Math.floor(safeRand(rng) * items.length)];
+      }
+
+      function shuffle(items, rng = defaultRng) {
+        const arr = items.slice();
+        for (let i = arr.length - 1; i > 0; i -= 1) {
+          const j = Math.floor(safeRand(rng) * (i + 1));
+          const tmp = arr[i];
+          arr[i] = arr[j];
+          arr[j] = tmp;
+        }
+        return arr;
+      }
+
+      function validateTier(tier) {
+        if (typeof tier !== 'string' || !TIERS.includes(tier)) {
+          return {
+            valid: false,
+            tier: DEFAULT_TIER,
+            reason: `无效难度: ${String(tier)}`,
+          };
+        }
+        return { valid: true, tier };
+      }
+
+      function normalizeTier(tier) {
+        const check = validateTier(tier);
+        return check.valid ? check.tier : DEFAULT_TIER;
+      }
+
+      function buildCandidatePuzzle(resolvedTier, rng) {
+        if (resolvedTier === 'easy') {
+          const themeId = pickRandom(STANDARD_THEME_IDS, rng);
+          const tokens = shuffle(THEMES[themeId].tokens, rng);
+          const [a, b] = tokens;
+          const length = safeRand(rng) < 0.7 ? 5 : 4;
+          const sequence = [];
+          for (let i = 0; i < length; i += 1) {
+            sequence.push(i % 2 === 0 ? a : b);
+          }
+          const missingIndex = length === 4 ? 3 : pickRandom([3, 4], rng);
+          return { themeId, patternType: 'ABAB', sequence, missingIndex };
+        }
+
+        if (resolvedTier === 'medium') {
+          const themeId = pickRandom(STANDARD_THEME_IDS, rng);
+          const tokens = shuffle(THEMES[themeId].tokens, rng);
+          const [a, b] = tokens;
+          const patternType = pickRandom(['AAB', 'ABB', 'AABB'], rng);
+          let sequence;
+          if (patternType === 'AAB') {
+            sequence = [a, a, b, a, a, b];
+          } else if (patternType === 'ABB') {
+            sequence = [a, b, b, a, b, b];
+          } else {
+            sequence = [a, a, b, b, a, a];
+          }
+          const missingIndex = pickRandom([4, 5], rng);
+          return { themeId, patternType, sequence, missingIndex };
+        }
+
+        // 'hard': ABC (shapes/fruits/animals/dots 1-2-3) or COUNT_1234 (dots 1-2-3-4)
+        const useCounting = safeRand(rng) < 0.34;
+        if (useCounting) {
+          const sequence = ['dot-1', 'dot-2', 'dot-3', 'dot-4'];
+          const missingIndex = pickRandom([2, 3], rng);
+          return {
+            themeId: 'dots',
+            patternType: 'COUNT_1234',
+            sequence,
+            missingIndex,
+          };
+        }
+
+        const useDotsAbc = safeRand(rng) < 0.25;
+        const themeId = useDotsAbc ? 'dots' : pickRandom(STANDARD_THEME_IDS, rng);
+        const tokens = useDotsAbc
+          ? ['dot-1', 'dot-2', 'dot-3', 'dot-4']
+          : shuffle(THEMES[themeId].tokens, rng);
+        const [a, b, c] = tokens;
+        const sequence = [a, b, c, a, b, c];
+        const missingIndex = pickRandom([4, 5], rng);
+        return { themeId, patternType: 'ABC', sequence, missingIndex };
+      }
+
+      function makeSignature(p) {
+        return `${p.themeId}:${p.patternType}:${p.sequence.join(',')}:${p.missingIndex}`;
+      }
+
+      function generatePuzzle(tier = DEFAULT_TIER, rng = defaultRng, options = {}) {
+        const resolvedTier = normalizeTier(tier);
+        const avoidSig = options && options.avoidSignature ? options.avoidSignature : null;
+
+        let candidate = buildCandidatePuzzle(resolvedTier, rng);
+        if (avoidSig) {
+          for (let attempt = 0; attempt < 6; attempt += 1) {
+            if (makeSignature(candidate) !== avoidSig) break;
+            candidate = buildCandidatePuzzle(resolvedTier, rng);
+          }
+        }
+
+        const { themeId, patternType, sequence, missingIndex } = candidate;
+        const answerId = sequence[missingIndex];
+        const distractors = shuffle(
+          THEMES[themeId].tokens.filter((id) => id !== answerId),
+          rng
+        ).slice(0, 2);
+        const choices = shuffle([answerId, ...distractors], rng);
+
+        return {
+          tier: resolvedTier,
+          themeId,
+          patternType,
+          sequence: sequence.slice(),
+          missingIndex,
+          answerId,
+          choices,
+          wrongChoices: [],
+          status: 'playing',
+        };
+      }
+
+      function createGameState(options = {}, rng = defaultRng) {
+        const tier = normalizeTier(options.tier);
+        const stars =
+          typeof options.stars === 'number' && Number.isInteger(options.stars) && options.stars >= 0
+            ? options.stars
+            : 0;
+        const trainsSolved =
+          typeof options.trainsSolved === 'number' &&
+          Number.isInteger(options.trainsSolved) &&
+          options.trainsSolved >= 0
+            ? options.trainsSolved
+            : 0;
+        const perfectCount =
+          typeof options.perfectCount === 'number' &&
+          Number.isInteger(options.perfectCount) &&
+          options.perfectCount >= 0
+            ? options.perfectCount
+            : 0;
+
+        const puzzle = generatePuzzle(tier, rng);
+        return {
+          ...puzzle,
+          roundId: 1,
+          stars,
+          trainsSolved,
+          perfectCount,
+        };
+      }
+
+      function pickChoice(state, tokenId) {
+        if (!state || state.status !== 'playing') {
+          return state;
+        }
+        if (!Array.isArray(state.choices) || !state.choices.includes(tokenId)) {
+          return state;
+        }
+        const wrongChoices = Array.isArray(state.wrongChoices) ? state.wrongChoices.slice() : [];
+        const baseTrainsSolved = typeof state.trainsSolved === 'number' ? state.trainsSolved : 0;
+        const baseStars = typeof state.stars === 'number' ? state.stars : 0;
+        const basePerfect = typeof state.perfectCount === 'number' ? state.perfectCount : 0;
+
+        if (tokenId !== state.answerId) {
+          if (wrongChoices.includes(tokenId)) {
+            return state;
+          }
+          wrongChoices.push(tokenId);
+          return {
+            ...state,
+            wrongChoices,
+            status: 'playing',
+            trainsSolved: baseTrainsSolved,
+            stars: baseStars,
+            perfectCount: basePerfect,
+          };
+        }
+
+        const isPerfect = wrongChoices.length === 0;
+        return {
+          ...state,
+          wrongChoices,
+          status: 'solved',
+          trainsSolved: baseTrainsSolved + 1,
+          stars: baseStars + 1,
+          perfectCount: basePerfect + (isPerfect ? 1 : 0),
+        };
+      }
+
+      function advanceToNextTrain(state, rng = defaultRng) {
+        const tier = normalizeTier(state && state.tier);
+        const avoidSignature = state ? makeSignature(state) : null;
+        const nextPuzzle = generatePuzzle(tier, rng, { avoidSignature });
+        const prevRoundId = state && typeof state.roundId === 'number' ? state.roundId : 1;
+        return {
+          ...nextPuzzle,
+          roundId: prevRoundId + 1,
+          stars: state && typeof state.stars === 'number' ? state.stars : 0,
+          trainsSolved: state && typeof state.trainsSolved === 'number' ? state.trainsSolved : 0,
+          perfectCount: state && typeof state.perfectCount === 'number' ? state.perfectCount : 0,
+        };
+      }
+
+      function changeTier(state, nextTier, rng = defaultRng) {
+        const check = validateTier(nextTier);
+        if (!check.valid) {
+          throw new Error(check.reason);
+        }
+        const nextPuzzle = generatePuzzle(check.tier, rng);
+        const prevRoundId = state && typeof state.roundId === 'number' ? state.roundId : 1;
+        return {
+          ...nextPuzzle,
+          roundId: prevRoundId + 1,
+          stars: state && typeof state.stars === 'number' ? state.stars : 0,
+          trainsSolved: state && typeof state.trainsSolved === 'number' ? state.trainsSolved : 0,
+          perfectCount: state && typeof state.perfectCount === 'number' ? state.perfectCount : 0,
+        };
+      }
+
+      function safeLoadConfig(storage, key = STORAGE_KEY) {
+        const fallback = {
+          tier: DEFAULT_TIER,
+          soundEnabled: true,
+          stars: 0,
+        };
+        if (!storage || typeof storage.getItem !== 'function') {
+          return fallback;
+        }
+        try {
+          const raw = storage.getItem(key);
+          if (!raw) return fallback;
+          const parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== 'object') return fallback;
+          const tier = normalizeTier(parsed.tier);
+          const soundEnabled =
+            typeof parsed.soundEnabled === 'boolean' ? parsed.soundEnabled : fallback.soundEnabled;
+          const stars =
+            typeof parsed.stars === 'number' && Number.isInteger(parsed.stars) && parsed.stars >= 0
+              ? parsed.stars
+              : fallback.stars;
+          return { tier, soundEnabled, stars };
+        } catch (_err) {
+          return fallback;
+        }
+      }
+
+      function safeSaveConfig(storage, key = STORAGE_KEY, payload = {}) {
+        if (!storage || typeof storage.setItem !== 'function') {
+          return false;
+        }
+        try {
+          const safePayload = {
+            tier: normalizeTier(payload && payload.tier),
+            soundEnabled:
+              payload && typeof payload.soundEnabled === 'boolean' ? payload.soundEnabled : true,
+            stars:
+              payload &&
+              typeof payload.stars === 'number' &&
+              Number.isInteger(payload.stars) &&
+              payload.stars >= 0
+                ? payload.stars
+                : 0,
+          };
+          storage.setItem(key, JSON.stringify(safePayload));
+          return true;
+        } catch (_err) {
+          return false;
+        }
+      }
+
+      root.TrainEngine = Object.freeze({
+        TIERS,
+        DEFAULT_TIER,
+        STORAGE_KEY,
+        THEMES,
+        THEME_IDS,
+        PATTERN_TYPES,
+        defaultRng,
+        shuffle,
+        validateTier,
+        normalizeTier,
+        generatePuzzle,
+        createGameState,
+        pickChoice,
+        advanceToNextTrain,
+        changeTier,
+        safeLoadConfig,
+        safeSaveConfig,
+      });
+    })(globalThis);
+  </script>
+
+  <script id="train-art">
+    (function (root) {
+      'use strict';
+
+      const TIER_META = Object.freeze({
+        easy: Object.freeze({ id: 'easy', label: 'AB 简单' }),
+        medium: Object.freeze({ id: 'medium', label: 'AAB 进阶' }),
+        hard: Object.freeze({ id: 'hard', label: 'ABC 挑战' }),
+      });
+
+      const TOKEN_META = Object.freeze({
+        'red-circle': Object.freeze({ id: 'red-circle', themeId: 'shapes', label: '红圆', roof: '#ef4444', body: '#fee2e2', border: '#dc2626' }),
+        'yellow-star': Object.freeze({ id: 'yellow-star', themeId: 'shapes', label: '黄星', roof: '#eab308', body: '#fef9c3', border: '#ca8a04' }),
+        'blue-square': Object.freeze({ id: 'blue-square', themeId: 'shapes', label: '蓝方', roof: '#3b82f6', body: '#dbeafe', border: '#2563eb' }),
+        'green-tri': Object.freeze({ id: 'green-tri', themeId: 'shapes', label: '绿三角', roof: '#22c55e', body: '#dcfce7', border: '#16a34a' }),
+
+        apple: Object.freeze({ id: 'apple', themeId: 'fruits', label: '红苹果', roof: '#ef4444', body: '#fee2e2', border: '#dc2626' }),
+        banana: Object.freeze({ id: 'banana', themeId: 'fruits', label: '黄香蕉', roof: '#eab308', body: '#fef9c3', border: '#ca8a04' }),
+        grape: Object.freeze({ id: 'grape', themeId: 'fruits', label: '紫葡萄', roof: '#9333ea', body: '#f3e8ff', border: '#7e22ce' }),
+        melon: Object.freeze({ id: 'melon', themeId: 'fruits', label: '绿西瓜', roof: '#16a34a', body: '#dcfce7', border: '#15803d' }),
+
+        cat: Object.freeze({ id: 'cat', themeId: 'animals', label: '小猫', roof: '#f97316', body: '#ffedd5', border: '#ea580c' }),
+        duck: Object.freeze({ id: 'duck', themeId: 'animals', label: '小鸭', roof: '#eab308', body: '#fef08a', border: '#ca8a04' }),
+        frog: Object.freeze({ id: 'frog', themeId: 'animals', label: '小蛙', roof: '#22c55e', body: '#dcfce7', border: '#16a34a' }),
+        pig: Object.freeze({ id: 'pig', themeId: 'animals', label: '小猪', roof: '#ec4899', body: '#fce7f3', border: '#db2777' }),
+
+        'dot-1': Object.freeze({ id: 'dot-1', themeId: 'dots', label: '1个点', roof: '#ef4444', body: '#fee2e2', border: '#dc2626' }),
+        'dot-2': Object.freeze({ id: 'dot-2', themeId: 'dots', label: '2个点', roof: '#f59e0b', body: '#fef3c7', border: '#d97706' }),
+        'dot-3': Object.freeze({ id: 'dot-3', themeId: 'dots', label: '3个点', roof: '#3b82f6', body: '#dbeafe', border: '#2563eb' }),
+        'dot-4': Object.freeze({ id: 'dot-4', themeId: 'dots', label: '4个点', roof: '#16a34a', body: '#dcfce7', border: '#15803d' }),
+      });
+
+      function renderDotTile(pips, fillColor, strokeColor) {
+        const pipMarkup = pips
+          .map(
+            ([cx, cy]) =>
+              `<circle cx="${cx}" cy="${cy}" r="7.2" fill="${fillColor}" stroke="${strokeColor}" stroke-width="1.8"/><circle cx="${cx - 2}" cy="${cy - 2}" r="2" fill="#ffffff" opacity="0.65"/>`
+          )
+          .join('');
+        return `<rect x="8" y="8" width="48" height="48" rx="12" fill="#ffffff" stroke="${strokeColor}" stroke-width="3"/>${pipMarkup}`;
+      }
+
+      const TOKEN_DRAWINGS = Object.freeze({
+        'red-circle':
+          '<circle cx="32" cy="32" r="22" fill="#ef4444" stroke="#b91c1c" stroke-width="3"/><path d="M19 22 A15 15 0 0 1 34 15" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" opacity="0.75"/>',
+        'yellow-star':
+          '<polygon points="32,8 39,23 55,25 43,36 46,53 32,45 18,53 21,36 9,25 25,23" fill="#facc15" stroke="#ca8a04" stroke-width="3" stroke-linejoin="round"/><circle cx="28" cy="24" r="3" fill="#ffffff" opacity="0.75"/>',
+        'blue-square':
+          '<rect x="11" y="11" width="42" height="42" rx="9" fill="#3b82f6" stroke="#1d4ed8" stroke-width="3"/><path d="M17 18 H34" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" opacity="0.75"/>',
+        'green-tri':
+          '<polygon points="32,10 54,50 10,50" fill="#22c55e" stroke="#15803d" stroke-width="3.2" stroke-linejoin="round"/><path d="M32 19 L22 39" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity="0.68"/>',
+
+        apple:
+          '<path d="M32 19 C24 14 13 19 14 33 C15 47 24 54 32 52 C40 54 49 47 50 33 C51 19 40 14 32 19 Z" fill="#ef4444" stroke="#b91c1c" stroke-width="2.8"/><path d="M32 19 C32 13 35 9 38 8" fill="none" stroke="#78350f" stroke-width="3.2" stroke-linecap="round"/><path d="M33 13 C41 8 47 12 44 18 C39 19 35 17 33 13 Z" fill="#22c55e" stroke="#15803d" stroke-width="2"/><ellipse cx="23" cy="28" rx="3.2" ry="6" transform="rotate(-18 23 28)" fill="#ffffff" opacity="0.65"/>',
+        banana:
+          '<path d="M16 44 C26 52 47 46 51 22 C52 17 48 14 45 16 C42 29 31 38 18 37 C14 37 12 41 16 44 Z" fill="#fde047" stroke="#ca8a04" stroke-width="2.8" stroke-linejoin="round"/><path d="M47 15 L50 11" stroke="#78350f" stroke-width="3" stroke-linecap="round"/><path d="M23 41 C33 41 42 35 46 25" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" opacity="0.7"/>',
+        grape:
+          '<path d="M32 14 V8" stroke="#78350f" stroke-width="3" stroke-linecap="round"/><path d="M33 11 C40 8 44 12 41 16 C37 17 34 15 33 11 Z" fill="#22c55e"/><circle cx="24" cy="24" r="7.5" fill="#9333ea" stroke="#6b21a8" stroke-width="2.2"/><circle cx="40" cy="24" r="7.5" fill="#a855f7" stroke="#6b21a8" stroke-width="2.2"/><circle cx="32" cy="31" r="7.5" fill="#a855f7" stroke="#6b21a8" stroke-width="2.2"/><circle cx="22" cy="36" r="7.5" fill="#9333ea" stroke="#6b21a8" stroke-width="2.2"/><circle cx="42" cy="36" r="7.5" fill="#9333ea" stroke="#6b21a8" stroke-width="2.2"/><circle cx="32" cy="46" r="7.5" fill="#a855f7" stroke="#6b21a8" stroke-width="2.2"/>',
+        melon:
+          '<path d="M10 34 A22 22 0 0 0 54 34 Z" fill="#16a34a" stroke="#14532d" stroke-width="2.8" stroke-linejoin="round"/><path d="M14 34 A18 18 0 0 0 50 34 Z" fill="#dcfce7"/><path d="M16 34 A16 16 0 0 0 48 34 Z" fill="#ef4444"/><circle cx="25" cy="40" r="1.8" fill="#1e293b"/><circle cx="32" cy="43" r="1.8" fill="#1e293b"/><circle cx="39" cy="40" r="1.8" fill="#1e293b"/>',
+
+        cat:
+          '<polygon points="15,26 17,10 29,19" fill="#fb923c" stroke="#c2410c" stroke-width="2.6" stroke-linejoin="round"/><polygon points="49,26 47,10 35,19" fill="#fb923c" stroke="#c2410c" stroke-width="2.6" stroke-linejoin="round"/><circle cx="32" cy="34" r="18" fill="#fdba74" stroke="#c2410c" stroke-width="2.6"/><circle cx="25" cy="32" r="2.8" fill="#1e293b"/><circle cx="39" cy="32" r="2.8" fill="#1e293b"/><polygon points="32,36 29,39 35,39" fill="#ec4899"/><path d="M27 42 Q32 46 37 42" fill="none" stroke="#7c2d12" stroke-width="2.2" stroke-linecap="round"/><path d="M11 33 H20 M11 38 H20 M44 33 H53 M44 38 H53" stroke="#9a3412" stroke-width="2" stroke-linecap="round"/>',
+        duck:
+          '<path d="M29 14 C31 9 36 10 35 15" fill="none" stroke="#eab308" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="33" r="18" fill="#fde047" stroke="#ca8a04" stroke-width="2.6"/><circle cx="24" cy="29" r="3" fill="#1e293b"/><circle cx="40" cy="29" r="3" fill="#1e293b"/><circle cx="23" cy="28" r="1" fill="#ffffff"/><circle cx="39" cy="28" r="1" fill="#ffffff"/><ellipse cx="32" cy="38" rx="9" ry="5.5" fill="#f97316" stroke="#c2410c" stroke-width="2"/>',
+        frog:
+          '<circle cx="21" cy="20" r="8" fill="#4ade80" stroke="#15803d" stroke-width="2.6"/><circle cx="43" cy="20" r="8" fill="#4ade80" stroke="#15803d" stroke-width="2.6"/><circle cx="21" cy="20" r="4" fill="#ffffff"/><circle cx="43" cy="20" r="4" fill="#ffffff"/><circle cx="21" cy="20" r="2.2" fill="#0f172a"/><circle cx="43" cy="20" r="2.2" fill="#0f172a"/><ellipse cx="32" cy="36" rx="20" ry="15" fill="#4ade80" stroke="#15803d" stroke-width="2.6"/><circle cx="20" cy="37" r="3.5" fill="#fda4af" opacity="0.75"/><circle cx="44" cy="37" r="3.5" fill="#fda4af" opacity="0.75"/><path d="M23 39 Q32 47 41 39" fill="none" stroke="#14532d" stroke-width="2.6" stroke-linecap="round"/>',
+        pig:
+          '<circle cx="17" cy="20" r="7" fill="#f9a8d4" stroke="#be185d" stroke-width="2.5"/><circle cx="47" cy="20" r="7" fill="#f9a8d4" stroke="#be185d" stroke-width="2.5"/><circle cx="32" cy="35" r="18" fill="#fbcfe8" stroke="#be185d" stroke-width="2.6"/><circle cx="24" cy="30" r="2.7" fill="#1e293b"/><circle cx="40" cy="30" r="2.7" fill="#1e293b"/><ellipse cx="32" cy="39" rx="9" ry="6.5" fill="#f472b6" stroke="#be185d" stroke-width="2"/><circle cx="28.5" cy="39" r="1.8" fill="#831843"/><circle cx="35.5" cy="39" r="1.8" fill="#831843"/>',
+
+        'dot-1': renderDotTile([[32, 32]], '#ef4444', '#dc2626'),
+        'dot-2': renderDotTile([[21, 21], [43, 43]], '#f59e0b', '#d97706'),
+        'dot-3': renderDotTile([[19, 19], [32, 32], [45, 45]], '#3b82f6', '#2563eb'),
+        'dot-4': renderDotTile([[21, 21], [43, 21], [21, 43], [43, 43]], '#22c55e', '#16a34a'),
+      });
+
+      function renderTokenSymbolSvg(tokenId) {
+        const drawing = TOKEN_DRAWINGS[tokenId] || TOKEN_DRAWINGS['red-circle'];
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${drawing}</svg>`;
+      }
+
+      function renderCarSvg(tokenId, options = {}) {
+        const meta = TOKEN_META[tokenId] || TOKEN_META['red-circle'];
+        const drawing = TOKEN_DRAWINGS[tokenId] || TOKEN_DRAWINGS['red-circle'];
+        const glow = options.highlight
+          ? '<rect x="6" y="7" width="76" height="60" rx="14" fill="none" stroke="#facc15" stroke-width="4" opacity="0.9"/>'
+          : '';
+        return `
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 88 84" aria-label="${meta.label}">
+            <!-- Coupling bars -->
+            <rect x="0" y="56" width="12" height="6" rx="3" fill="#475569"/>
+            <rect x="76" y="56" width="12" height="6" rx="3" fill="#475569"/>
+            <!-- Car roof -->
+            <rect x="11" y="7" width="66" height="12" rx="6" fill="${meta.roof}" stroke="${meta.border}" stroke-width="2.2"/>
+            <!-- Car body -->
+            <rect x="8" y="13" width="72" height="48" rx="11" fill="${meta.body}" stroke="${meta.border}" stroke-width="2.8"/>
+            <!-- Crisp white display frame -->
+            <rect x="15" y="18" width="58" height="38" rx="8" fill="#ffffff" stroke="${meta.border}" stroke-width="1.6" opacity="0.96"/>
+            <!-- Token artwork -->
+            <svg x="20" y="15" width="48" height="44" viewBox="0 0 64 64">${drawing}</svg>
+            <!-- Chassis -->
+            <rect x="6" y="58" width="76" height="7" rx="3.5" fill="#334155"/>
+            ${glow}
+            <!-- Wheels -->
+            <circle cx="24" cy="70" r="10" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>
+            <circle cx="24" cy="70" r="4.5" fill="#fbbf24"/>
+            <circle cx="64" cy="70" r="10" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>
+            <circle cx="64" cy="70" r="4.5" fill="#fbbf24"/>
+          </svg>
+        `.trim();
+      }
+
+      function renderMissingSlotSvg() {
+        return `
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 88 84" aria-label="少掉的车厢">
+            <g class="missing-slot-pulse">
+              <rect x="0" y="56" width="10" height="6" rx="3" fill="#94a3b8"/>
+              <rect x="78" y="56" width="10" height="6" rx="3" fill="#94a3b8"/>
+              <rect x="9" y="12" width="70" height="50" rx="12" fill="rgba(254, 249, 195, 0.85)" stroke="#f59e0b" stroke-width="3.2" stroke-dasharray="7 5"/>
+              <text x="44" y="47" text-anchor="middle" font-size="30" font-weight="900" fill="#d97706">?</text>
+              <circle cx="24" cy="70" r="9.5" fill="rgba(255,255,255,0.65)" stroke="#f59e0b" stroke-width="2.6" stroke-dasharray="5 3"/>
+              <circle cx="64" cy="70" r="9.5" fill="rgba(255,255,255,0.65)" stroke="#f59e0b" stroke-width="2.6" stroke-dasharray="5 3"/>
+            </g>
+          </svg>
+        `.trim();
+      }
+
+      function renderLocomotiveSvg() {
+        return `
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 112 88" aria-label="小火车头">
+            <!-- Animated steam puffs -->
+            <circle class="steam-puff" cx="72" cy="12" r="7" fill="#ffffff" opacity="0.88"/>
+            <circle class="steam-puff steam-puff-2" cx="62" cy="8" r="5.5" fill="#ffffff" opacity="0.82"/>
+            <circle class="steam-puff steam-puff-3" cx="54" cy="13" r="4.5" fill="#ffffff" opacity="0.75"/>
+            <!-- Rear coupling -->
+            <rect x="0" y="60" width="12" height="6" rx="3" fill="#475569"/>
+            <!-- Chimney stack -->
+            <path d="M68,26 L66,14 L82,14 L80,26 Z" fill="#334155" stroke="#1e293b" stroke-width="2"/>
+            <rect x="64" y="11" width="20" height="5" rx="2.5" fill="#facc15" stroke="#ca8a04" stroke-width="1.8"/>
+            <!-- Cab & Roof -->
+            <rect x="10" y="14" width="38" height="9" rx="4.5" fill="#facc15" stroke="#ca8a04" stroke-width="2.2"/>
+            <rect x="12" y="21" width="34" height="42" rx="7" fill="#ef4444" stroke="#b91c1c" stroke-width="2.6"/>
+            <!-- Cab window -->
+            <rect x="18" y="27" width="22" height="17" rx="5" fill="#e0f2fe" stroke="#b91c1c" stroke-width="2"/>
+            <!-- Boiler front -->
+            <rect x="42" y="28" width="50" height="35" rx="12" fill="#f97316" stroke="#c2410c" stroke-width="2.6"/>
+            <!-- Golden boiler stripe -->
+            <rect x="52" y="29" width="6" height="33" fill="#fde047" opacity="0.9"/>
+            <!-- Friendly smiling face on boiler -->
+            <circle cx="71" cy="41" r="2.7" fill="#1e293b"/>
+            <circle cx="83" cy="41" r="2.7" fill="#1e293b"/>
+            <circle cx="67" cy="46" r="2.8" fill="#fda4af" opacity="0.85"/>
+            <circle cx="87" cy="46" r="2.8" fill="#fda4af" opacity="0.85"/>
+            <path d="M72 48 Q77 53 82 48" fill="none" stroke="#1e293b" stroke-width="2.3" stroke-linecap="round"/>
+            <!-- Golden Headlight -->
+            <rect x="90" y="34" width="9" height="12" rx="4" fill="#fde047" stroke="#ca8a04" stroke-width="2"/>
+            <polygon points="99,36 111,31 111,49 99,44" fill="#fef08a" opacity="0.55"/>
+            <!-- Cowcatcher & chassis -->
+            <rect x="8" y="61" width="88" height="8" rx="4" fill="#334155"/>
+            <polygon points="94,61 105,69 94,69" fill="#f59e0b" stroke="#b45309" stroke-width="1.8" stroke-linejoin="round"/>
+            <!-- Wheels & connecting rod -->
+            <circle cx="27" cy="73" r="11.5" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>
+            <circle cx="27" cy="73" r="5" fill="#fbbf24"/>
+            <circle cx="57" cy="74" r="10.5" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>
+            <circle cx="57" cy="74" r="4.5" fill="#fbbf24"/>
+            <circle cx="81" cy="74" r="10.5" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>
+            <circle cx="81" cy="74" r="4.5" fill="#fbbf24"/>
+            <rect x="25" y="71" width="58" height="4.5" rx="2.2" fill="#e2e8f0" stroke="#64748b" stroke-width="1"/>
+          </svg>
+        `.trim();
+      }
+
+      root.TrainArt = Object.freeze({
+        TIER_META,
+        TOKEN_META,
+        renderTokenSymbolSvg,
+        renderCarSvg,
+        renderMissingSlotSvg,
+        renderLocomotiveSvg,
+      });
+    })(globalThis);
+  </script>
+
+  <script id="app-ui">
+    (function (root) {
+      'use strict';
+
+      const DEPART_DURATION_MS = 1150;
+      const STORAGE_KEY = 'pattern_train_config_v1';
+
+      function createAudioCue(createCtx) {
+        let ctx = null;
+        const factory =
+          typeof createCtx === 'function'
+            ? createCtx
+            : () => {
+                const Ctor = root.AudioContext || root.webkitAudioContext;
+                return Ctor ? new Ctor() : null;
+              };
+
+        function ensureContext() {
+          if (!ctx) {
+            ctx = factory();
+          }
+          if (!ctx) return null;
+          if (ctx.state !== 'running' && typeof ctx.resume === 'function') {
+            ctx.resume().catch(() => {});
+          }
+          return ctx;
+        }
+
+        function playTone(audioCtx, type, startSec, durationSec, startFreq, endFreq, peakGain) {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          const t = audioCtx.currentTime + startSec;
+          osc.type = type;
+          osc.frequency.setValueAtTime(startFreq, t);
+          if (endFreq !== startFreq) {
+            osc.frequency.exponentialRampToValueAtTime(Math.max(60, endFreq), t + durationSec);
+          }
+
+          gain.gain.setValueAtTime(0.001, t);
+          gain.gain.exponentialRampToValueAtTime(peakGain, t + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + durationSec);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(t);
+          osc.stop(t + durationSec + 0.02);
+        }
+
+        function playBoop(enabled) {
+          if (!enabled) return;
+          try {
+            const audioCtx = ensureContext();
+            if (!audioCtx) return;
+            playTone(audioCtx, 'sine', 0, 0.14, 290, 195, 0.1);
+          } catch (_err) {
+            // Non-critical audio
+          }
+        }
+
+        function playSuccess(enabled) {
+          if (!enabled) return;
+          try {
+            const audioCtx = ensureContext();
+            if (!audioCtx) return;
+            // Happy snap chime
+            playTone(audioCtx, 'triangle', 0, 0.12, 523.25, 659.25, 0.13);
+            // Steam train whistle: "Toot—Toot!" (two cheerful warm chords)
+            playTone(audioCtx, 'triangle', 0.1, 0.18, 587.33, 587.33, 0.12);
+            playTone(audioCtx, 'sine', 0.1, 0.18, 739.99, 739.99, 0.09);
+            playTone(audioCtx, 'triangle', 0.34, 0.36, 587.33, 587.33, 0.13);
+            playTone(audioCtx, 'sine', 0.34, 0.36, 880, 880, 0.09);
+            // Gentle chug rhythm
+            playTone(audioCtx, 'triangle', 0.62, 0.08, 180, 110, 0.07);
+            playTone(audioCtx, 'triangle', 0.78, 0.08, 200, 115, 0.07);
+          } catch (_err) {
+            // Non-critical audio
+          }
+        }
+
+        return { playBoop, playSuccess };
+      }
+
+      function createAppController(deps) {
+        const {
+          engineApi,
+          artApi,
+          storage = null,
+          storageKey = STORAGE_KEY,
+          audioCue = createAudioCue(),
+          vibrate = () => {},
+          scheduleTimer = setTimeout,
+          cancelTimer = clearTimeout,
+          rng = engineApi.defaultRng,
+          onRender = () => {},
+        } = deps;
+
+        let soundEnabled = true;
+        let game = null;
+        let isDeparting = false;
+        let lastWrongTokenId = null;
+        let departTimerId = null;
+
+        function clearDepartTimer() {
+          if (departTimerId !== null) {
+            cancelTimer(departTimerId);
+            departTimerId = null;
+          }
+        }
+
+        function buildViewModel() {
+          return {
+            game,
+            soundEnabled,
+            isDeparting,
+            lastWrongTokenId,
+            trainNumber: (game ? game.trainsSolved : 0) + 1,
+            tierMeta: artApi.TIER_META[game ? game.tier : 'easy'] || artApi.TIER_META.easy,
+            themeMeta: engineApi.THEMES[game ? game.themeId : 'shapes'] || engineApi.THEMES.shapes,
+          };
+        }
+
+        function render() {
+          onRender(buildViewModel());
+        }
+
+        function persistConfig() {
+          if (!game) return;
+          engineApi.safeSaveConfig(storage, storageKey, {
+            tier: game.tier,
+            soundEnabled,
+            stars: game.stars,
+          });
+        }
+
+        function init() {
+          const loaded = engineApi.safeLoadConfig(storage, storageKey);
+          soundEnabled = loaded.soundEnabled;
+          game = engineApi.createGameState({ tier: loaded.tier, stars: loaded.stars }, rng);
+          isDeparting = false;
+          lastWrongTokenId = null;
+          render();
+        }
+
+        function selectChoice(tokenId) {
+          if (!game || isDeparting || game.status !== 'playing') {
+            return false;
+          }
+          if (!game.choices.includes(tokenId) || game.wrongChoices.includes(tokenId)) {
+            return false;
+          }
+
+          const next = engineApi.pickChoice(game, tokenId);
+          game = next;
+
+          if (next.status === 'solved') {
+            isDeparting = true;
+            lastWrongTokenId = null;
+            persistConfig();
+            if (audioCue && typeof audioCue.playSuccess === 'function') {
+              audioCue.playSuccess(soundEnabled);
+            }
+            vibrate([16, 28, 16]);
+            render();
+
+            clearDepartTimer();
+            departTimerId = scheduleTimer(() => {
+              departTimerId = null;
+              isDeparting = false;
+              lastWrongTokenId = null;
+              game = engineApi.advanceToNextTrain(game, rng);
+              render();
+            }, DEPART_DURATION_MS);
+            return true;
+          }
+
+          lastWrongTokenId = tokenId;
+          if (audioCue && typeof audioCue.playBoop === 'function') {
+            audioCue.playBoop(soundEnabled);
+          }
+          vibrate([10]);
+          render();
+          return true;
+        }
+
+        function changeTier(nextTier) {
+          const check = engineApi.validateTier(nextTier);
+          if (!check.valid || (game && check.tier === game.tier)) {
+            return false;
+          }
+          clearDepartTimer();
+          isDeparting = false;
+          lastWrongTokenId = null;
+          game = engineApi.changeTier(game, check.tier, rng);
+          persistConfig();
+          render();
+          return true;
+        }
+
+        function nextTrain() {
+          clearDepartTimer();
+          isDeparting = false;
+          lastWrongTokenId = null;
+          game = engineApi.advanceToNextTrain(game, rng);
+          render();
+          return true;
+        }
+
+        function toggleSound() {
+          soundEnabled = !soundEnabled;
+          persistConfig();
+          render();
+          return soundEnabled;
+        }
+
+        return {
+          init,
+          selectChoice,
+          changeTier,
+          nextTrain,
+          toggleSound,
+          getViewModel: buildViewModel,
+          destroy: clearDepartTimer,
+        };
+      }
+
+      function mountBrowserApp() {
+        if (typeof document === 'undefined' || !document.getElementById('app')) {
+          return;
+        }
+        const engineApi = root.TrainEngine;
+        const artApi = root.TrainArt;
+
+        const elStatusPill = document.getElementById('status-pill');
+        const elBtnSound = document.getElementById('btn-sound');
+        const elBtnNext = document.getElementById('btn-next');
+        const elPromptPill = document.getElementById('prompt-pill');
+        const elThemeChip = document.getElementById('theme-chip');
+        const elTrainConsist = document.getElementById('train-consist');
+        const elChoiceGrid = document.getElementById('choice-grid');
+        const elTierBar = document.getElementById('tier-bar');
+
+        let lastPuzzleSignature = '';
+        let lastTrainRenderKey = '';
+
+        function getPuzzleSignature(game) {
+          return `${game.roundId}:${game.trainsSolved}:${game.tier}:${game.themeId}:${game.sequence.join(',')}:${game.missingIndex}`;
+        }
+
+        function renderTrain(vm) {
+          const { game, isDeparting } = vm;
+          const sig = getPuzzleSignature(game);
+          const renderKey = `${sig}:${game.status}:${isDeparting ? 1 : 0}`;
+          if (renderKey === lastTrainRenderKey) {
+            return;
+          }
+          const isNewTrain = sig !== lastPuzzleSignature;
+          const justSolved = game.status === 'solved' && !lastTrainRenderKey.includes(':solved:');
+
+          elTrainConsist.setAttribute('data-car-count', String(game.sequence.length));
+
+          const carsHtml = game.sequence
+            .map((tokenId, idx) => {
+              const isMissing = idx === game.missingIndex;
+              if (isMissing && game.status !== 'solved') {
+                return `<div class="train-car-slot" data-slot-index="${idx}">${artApi.renderMissingSlotSvg()}</div>`;
+              }
+              const filledClass = isMissing && justSolved ? ' is-just-filled' : '';
+              return `<div class="train-car-slot${filledClass}" data-slot-index="${idx}">${artApi.renderCarSvg(tokenId, { highlight: isMissing })}</div>`;
+            })
+            .join('');
+
+          elTrainConsist.innerHTML = `${carsHtml}<div class="train-loco-slot">${artApi.renderLocomotiveSvg()}</div>`;
+
+          elTrainConsist.classList.remove('is-entering', 'is-departing');
+          if (isDeparting) {
+            void elTrainConsist.offsetWidth;
+            elTrainConsist.classList.add('is-departing');
+          } else if (isNewTrain) {
+            void elTrainConsist.offsetWidth;
+            elTrainConsist.classList.add('is-entering');
+          }
+
+          lastPuzzleSignature = sig;
+          lastTrainRenderKey = renderKey;
+        }
+
+        function renderDom(vm) {
+          const { game } = vm;
+          elStatusPill.textContent = `第 ${vm.trainNumber} 列 · ⭐ ${game.stars}`;
+          elBtnSound.textContent = vm.soundEnabled ? '🔊' : '🔇';
+          elBtnSound.classList.toggle('is-muted', !vm.soundEnabled);
+          elThemeChip.textContent = vm.themeMeta.label;
+
+          if (vm.isDeparting || game.status === 'solved') {
+            elPromptPill.textContent = '呜—呜—！出发喽！';
+            elPromptPill.classList.add('is-celebrate');
+          } else {
+            elPromptPill.textContent = '选出少掉的车厢';
+            elPromptPill.classList.remove('is-celebrate');
+          }
+
+          renderTrain(vm);
+
+          elChoiceGrid.innerHTML = game.choices
+            .map((tokenId) => {
+              const meta = artApi.TOKEN_META[tokenId] || { label: tokenId };
+              const isWrong = game.wrongChoices.includes(tokenId);
+              const isJustWrong = isWrong && vm.lastWrongTokenId === tokenId;
+              const isCorrect = game.status === 'solved' && tokenId === game.answerId;
+              const disabled = isWrong || vm.isDeparting || game.status !== 'playing';
+              const classes = [
+                'choice-btn',
+                isWrong ? 'is-wrong' : '',
+                isJustWrong ? 'is-just-wrong' : '',
+                isCorrect ? 'is-correct' : '',
+              ]
+                .filter(Boolean)
+                .join(' ');
+              return `
+                <button
+                  class="${classes}"
+                  type="button"
+                  data-token-id="${tokenId}"
+                  aria-label="选择${meta.label}"
+                  ${disabled ? 'disabled' : ''}
+                >
+                  ${artApi.renderCarSvg(tokenId)}
+                </button>
+              `;
+            })
+            .join('');
+
+          elTierBar.querySelectorAll('.tier-btn').forEach((btn) => {
+            const tier = btn.getAttribute('data-tier');
+            btn.classList.toggle('is-active', tier === game.tier);
+          });
+        }
+
+        let safeStorage = null;
+        try {
+          safeStorage = root.localStorage;
+        } catch (_err) {
+          safeStorage = null;
+        }
+
+        const controller = createAppController({
+          engineApi,
+          artApi,
+          storage: safeStorage,
+          storageKey: STORAGE_KEY,
+          audioCue: createAudioCue(),
+          vibrate: (pattern) => {
+            try {
+              if (root.navigator && typeof root.navigator.vibrate === 'function') {
+                root.navigator.vibrate(pattern);
+              }
+            } catch (_err) {
+              // Ignore unsupported vibration APIs
+            }
+          },
+          onRender: renderDom,
+        });
+
+        elChoiceGrid.addEventListener('click', (e) => {
+          const btn = e.target.closest('button[data-token-id]');
+          if (!btn || btn.disabled) return;
+          controller.selectChoice(btn.getAttribute('data-token-id'));
+        });
+
+        elTierBar.addEventListener('click', (e) => {
+          const btn = e.target.closest('button[data-tier]');
+          if (!btn) return;
+          controller.changeTier(btn.getAttribute('data-tier'));
+        });
+
+        elBtnSound.addEventListener('click', () => controller.toggleSound());
+        elBtnNext.addEventListener('click', () => controller.nextTrain());
+
+        controller.init();
+      }
+
+      root.TrainApp = Object.freeze({
+        DEPART_DURATION_MS,
+        STORAGE_KEY,
+        createAudioCue,
+        createAppController,
+      });
+
+      mountBrowserApp();
+    })(globalThis);
+  </script>
+</body>
+</html>

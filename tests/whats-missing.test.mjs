@@ -1,0 +1,609 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT_DIR = path.resolve(__dirname, '..');
+const MISSING_INDEX = path.join(ROOT_DIR, 'whats-missing', 'index.html');
+
+function extractScriptById(html, id) {
+  const escapedId = id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const pattern = new RegExp(`<script[^>]*id=["']${escapedId}["'][^>]*>([\\s\\S]*?)<\\/script>`, 'i');
+  const match = html.match(pattern);
+  if (!match) {
+    throw new Error(`Missing <script id="${id}"> in whats-missing/index.html`);
+  }
+  return match[1];
+}
+
+function plain(val) {
+  return JSON.parse(JSON.stringify(val));
+}
+
+function createFakeTimers() {
+  let nextId = 1;
+  const timers = [];
+  return {
+    timers,
+    scheduleTimer(fn, ms) {
+      const id = nextId++;
+      timers.push({ id, fn, ms, cancelled: false, fired: false });
+      return id;
+    },
+    cancelTimer(id) {
+      const target = timers.find((t) => t.id === id);
+      if (target) target.cancelled = true;
+    },
+    activeTimers() {
+      return timers.filter((t) => !t.cancelled && !t.fired);
+    },
+    fireNext(msFilter) {
+      const target = timers.find(
+        (t) => !t.cancelled && !t.fired && (msFilter === undefined || t.ms === msFilter)
+      );
+      assert.ok(target, `Expected active timer${msFilter ? ` with ${msFilter}ms` : ''}`);
+      target.fired = true;
+      target.fn();
+      return target;
+    },
+  };
+}
+
+function createMemoryStorage() {
+  const map = new Map();
+  return {
+    map,
+    getItem: (k) => (map.has(k) ? map.get(k) : null),
+    setItem: (k, v) => map.set(k, v),
+  };
+}
+
+function loadMissingRuntime() {
+  const html = fs.readFileSync(MISSING_INDEX, 'utf8');
+  const context = {
+    globalThis: null,
+    Math,
+    JSON,
+    Number,
+    Array,
+    Object,
+    Set,
+    Map,
+    Error,
+    setTimeout,
+    clearTimeout,
+  };
+  context.globalThis = context;
+  vm.createContext(context);
+  vm.runInContext(extractScriptById(html, 'missing-engine'), context);
+  vm.runInContext(extractScriptById(html, 'missing-art'), context);
+  vm.runInContext(extractScriptById(html, 'app-ui'), context);
+  return { html, runtime: context };
+}
+
+test('test_whats_missing_page_is_standalone_single_file_with_required_ui_shell', () => {
+  assert.ok(fs.existsSync(MISSING_INDEX), 'good-idea/whats-missing/index.html must exist');
+  const html = fs.readFileSync(MISSING_INDEX, 'utf8');
+  const withoutXmlns = html.replace(/xmlns="http:\/\/www\.w3\.org\/2000\/svg"/g, '');
+
+  assert.equal(/https?:\/\//i.test(withoutXmlns), false, 'whats-missing/index.html must contain zero external URLs');
+  assert.equal(/<script[^>]+src=/i.test(html), false, 'whats-missing/index.html must not load external scripts');
+  assert.equal(/<link[^>]+rel=["']stylesheet["']/i.test(html), false, 'whats-missing/index.html must not load external CSS');
+  assert.ok(html.includes('viewport-fit=cover'), 'must declare mobile viewport-fit=cover');
+  assert.ok(html.includes('100dvh'), 'must fit within 100dvh viewport');
+  assert.ok(html.includes('touch-action: manipulation'), 'must include touch-action: manipulation');
+  assert.ok(html.includes('user-select: none'), 'must include user-select: none');
+  assert.ok(html.includes('prefers-reduced-motion'), 'must support prefers-reduced-motion');
+  assert.ok(/<title>少了一个魔术盒 · Good Idea<\/title>/.test(html), 'must declare exact Chinese title');
+  assert.ok(/href=["']\.\.\/["']/.test(html), 'must include relative home link ../');
+  assert.ok(html.includes('id="btn-sound"'), 'must include sound toggle button #btn-sound');
+  assert.ok(html.includes('id="btn-restart"'), 'must include restart button #btn-restart');
+  assert.ok(html.includes('4个 · 简单'), 'must include 4-item difficulty pill');
+  assert.ok(html.includes('5个 · 标准'), 'must include 5-item difficulty pill');
+  assert.ok(html.includes('6个 · 挑战'), 'must include 6-item difficulty pill');
+  assert.ok(html.includes('whats_missing_config_v1'), 'must use independent localStorage key whats_missing_config_v1');
+});
+
+test('test_missing_engine_validates_item_counts_4_5_6', () => {
+  const { runtime } = loadMissingRuntime();
+  const { validateItemCount, VALID_ITEM_COUNTS, DEFAULT_ITEM_COUNT } = runtime.MissingEngine;
+
+  assert.deepEqual(plain(VALID_ITEM_COUNTS), [4, 5, 6]);
+  assert.equal(DEFAULT_ITEM_COUNT, 5);
+
+  for (const n of [4, 5, 6]) {
+    assert.deepEqual(plain(validateItemCount(n)), { valid: true, count: n });
+  }
+  for (const bad of [0, 1, 2, 3, 7, -4, 4.5, NaN, '5', null, undefined, {}]) {
+    const res = validateItemCount(bad);
+    assert.equal(res.valid, false, `expected ${String(bad)} to be rejected`);
+  }
+});
+
+test('test_missing_engine_create_round_guarantees_valid_subsets_and_distractors', () => {
+  const { runtime } = loadMissingRuntime();
+  const { createRound, ITEM_IDS } = runtime.MissingEngine;
+
+  assert.equal(ITEM_IDS.length, 10);
+
+  let seed = 1337;
+  const pseudoRng = () => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
+  };
+
+  const rngVariants = [() => 0, () => 0.999999, pseudoRng];
+
+  for (const rng of rngVariants) {
+    for (const itemCount of [4, 5, 6]) {
+      const round = createRound({ itemCount, roundNumber: 2, streak: 3, bestStreak: 5, roundsSolved: 4 }, rng);
+
+      assert.equal(round.itemCount, itemCount);
+      assert.equal(round.roundNumber, 2);
+      assert.equal(round.streak, 3);
+      assert.equal(round.bestStreak, 5);
+      assert.equal(round.roundsSolved, 4);
+      assert.equal(round.phase, 'memorize');
+      assert.deepEqual(plain(round.wrongGuesses), []);
+      assert.equal(round.hadMistakeThisRound, false);
+
+      // shownItems has exact distinct itemCount items from catalog
+      assert.equal(round.shownItems.length, itemCount);
+      assert.equal(new Set(round.shownItems).size, itemCount);
+      for (const id of round.shownItems) {
+        assert.ok(ITEM_IDS.includes(id), `${id} must be in catalog`);
+      }
+
+      // missingItemId is in shownItems and NOT in remainingItems
+      assert.ok(round.shownItems.includes(round.missingItemId), 'missingItemId must be in shownItems');
+      assert.equal(round.remainingItems.includes(round.missingItemId), false, 'missingItemId must NOT be in remainingItems');
+
+      // remainingItems has itemCount - 1 unique items, matching shownItems minus missingItemId
+      assert.equal(round.remainingItems.length, itemCount - 1);
+      assert.equal(new Set(round.remainingItems).size, itemCount - 1);
+      const expectedRemaining = new Set(round.shownItems.filter((id) => id !== round.missingItemId));
+      assert.deepEqual(new Set(round.remainingItems), expectedRemaining);
+
+      // choices has length 3, unique, contains missingItemId and 2 distractors NOT in shownItems
+      assert.equal(round.choices.length, 3);
+      assert.equal(new Set(round.choices).size, 3);
+      assert.ok(round.choices.includes(round.missingItemId), 'choices must contain missingItemId');
+      const distractors = round.choices.filter((id) => id !== round.missingItemId);
+      assert.equal(distractors.length, 2);
+      for (const distractor of distractors) {
+        assert.equal(round.shownItems.includes(distractor), false, `distractor ${distractor} must NOT be in shownItems`);
+      }
+    }
+  }
+});
+
+test('test_missing_engine_phase_transitions_and_guess_scoring', () => {
+  const { runtime } = loadMissingRuntime();
+  const { createRound, startCurtain, openCurtain, submitGuess, nextRound, setItemCount } = runtime.MissingEngine;
+
+  let round = createRound({ itemCount: 5, roundNumber: 1, streak: 2, bestStreak: 2, roundsSolved: 2 }, () => 0.3);
+  const wrongChoice = round.choices.find((id) => id !== round.missingItemId);
+  assert.ok(wrongChoice);
+
+  // Guard: guess rejected in memorize phase
+  const earlyGuess = submitGuess(round, round.missingItemId);
+  assert.equal(earlyGuess.accepted, false);
+  assert.equal(earlyGuess.state.phase, 'memorize');
+
+  // Guard: openCurtain is no-op before curtain
+  assert.equal(openCurtain(round).phase, 'memorize');
+
+  // memorize -> curtain
+  round = startCurtain(round);
+  assert.equal(round.phase, 'curtain');
+  // startCurtain is no-op once already in curtain
+  assert.equal(startCurtain(round).phase, 'curtain');
+
+  // curtain -> guess
+  round = openCurtain(round);
+  assert.equal(round.phase, 'guess');
+
+  // Wrong guess stays in 'guess', marks hadMistakeThisRound, records wrongGuesses
+  const firstWrong = submitGuess(round, wrongChoice);
+  assert.equal(firstWrong.accepted, true);
+  assert.equal(firstWrong.correct, false);
+  assert.equal(firstWrong.duplicate, false);
+  round = firstWrong.state;
+  assert.equal(round.phase, 'guess');
+  assert.equal(round.hadMistakeThisRound, true);
+  assert.deepEqual(plain(round.wrongGuesses), [wrongChoice]);
+
+  // Duplicate wrong guess is ignored
+  const dupWrong = submitGuess(round, wrongChoice);
+  assert.equal(dupWrong.accepted, false);
+  assert.equal(dupWrong.duplicate, true);
+  assert.deepEqual(plain(dupWrong.state.wrongGuesses), [wrongChoice]);
+
+  // Unknown item ID outside choices is rejected
+  const outsideId = runtime.MissingEngine.ITEM_IDS.find((id) => !round.choices.includes(id));
+  const invalidGuess = submitGuess(round, outsideId);
+  assert.equal(invalidGuess.accepted, false);
+
+  // Correct guess after mistake: moves to reveal, +1 roundsSolved, resets streak to 0, keeps bestStreak 2
+  const winAfterMistake = submitGuess(round, round.missingItemId);
+  assert.equal(winAfterMistake.accepted, true);
+  assert.equal(winAfterMistake.correct, true);
+  round = winAfterMistake.state;
+  assert.equal(round.phase, 'reveal');
+  assert.equal(round.roundsSolved, 3);
+  assert.equal(round.streak, 0);
+  assert.equal(round.bestStreak, 2);
+
+  // Clean first-try guess increments streak and updates bestStreak
+  let cleanRound = nextRound(round, () => 0.7);
+  assert.equal(cleanRound.roundNumber, 2);
+  assert.equal(cleanRound.streak, 0);
+  assert.equal(cleanRound.bestStreak, 2);
+  assert.equal(cleanRound.roundsSolved, 3);
+
+  cleanRound = openCurtain(startCurtain(cleanRound));
+  cleanRound = submitGuess(cleanRound, cleanRound.missingItemId).state;
+  assert.equal(cleanRound.streak, 1);
+  assert.equal(cleanRound.bestStreak, 2);
+  assert.equal(cleanRound.roundsSolved, 4);
+
+  // Two more clean wins surpass bestStreak
+  for (let i = 0; i < 2; i += 1) {
+    cleanRound = openCurtain(startCurtain(nextRound(cleanRound, () => 0.1 * (i + 2))));
+    cleanRound = submitGuess(cleanRound, cleanRound.missingItemId).state;
+  }
+  assert.equal(cleanRound.streak, 3);
+  assert.equal(cleanRound.bestStreak, 3);
+  assert.equal(cleanRound.roundsSolved, 6);
+
+  // setItemCount resets round/streak, preserves bestStreak, rejects invalid counts
+  const resized = setItemCount(cleanRound, 6, () => 0.4);
+  assert.equal(resized.itemCount, 6);
+  assert.equal(resized.roundNumber, 1);
+  assert.equal(resized.streak, 0);
+  assert.equal(resized.roundsSolved, 0);
+  assert.equal(resized.bestStreak, 3);
+  assert.throws(() => setItemCount(resized, 9));
+});
+
+test('test_missing_engine_safe_storage_handles_corruption_and_valid_persistence', () => {
+  const { runtime } = loadMissingRuntime();
+  const { safeLoadConfig, safeSaveConfig, STORAGE_KEY } = runtime.MissingEngine;
+
+  assert.equal(STORAGE_KEY, 'whats_missing_config_v1');
+  const storage = createMemoryStorage();
+
+  // Missing storage -> defaults
+  assert.deepEqual(plain(safeLoadConfig(null, STORAGE_KEY)), {
+    itemCount: 5,
+    soundEnabled: true,
+    bestStreak: 0,
+  });
+
+  // Missing key -> defaults
+  assert.deepEqual(plain(safeLoadConfig(storage, STORAGE_KEY)), {
+    itemCount: 5,
+    soundEnabled: true,
+    bestStreak: 0,
+  });
+
+  // Corrupt JSON -> defaults
+  storage.setItem(STORAGE_KEY, '{broken-json');
+  assert.deepEqual(plain(safeLoadConfig(storage, STORAGE_KEY)), {
+    itemCount: 5,
+    soundEnabled: true,
+    bestStreak: 0,
+  });
+
+  // Non-object JSON -> defaults
+  storage.setItem(STORAGE_KEY, '["not","an","object"]');
+  assert.deepEqual(plain(safeLoadConfig(storage, STORAGE_KEY)), {
+    itemCount: 5,
+    soundEnabled: true,
+    bestStreak: 0,
+  });
+
+  // Partial / invalid values fallback cleanly per field
+  storage.setItem(
+    STORAGE_KEY,
+    JSON.stringify({ itemCount: 99, soundEnabled: false, bestStreak: -3 })
+  );
+  assert.deepEqual(plain(safeLoadConfig(storage, STORAGE_KEY)), {
+    itemCount: 5,
+    soundEnabled: false,
+    bestStreak: 0,
+  });
+
+  // Valid round-trip save/load
+  assert.equal(
+    safeSaveConfig(storage, STORAGE_KEY, {
+      itemCount: 6,
+      soundEnabled: false,
+      bestStreak: 8,
+    }),
+    true
+  );
+  assert.deepEqual(plain(safeLoadConfig(storage, STORAGE_KEY)), {
+    itemCount: 6,
+    soundEnabled: false,
+    bestStreak: 8,
+  });
+
+  // Throwing storage fails gracefully
+  const brokenStorage = {
+    getItem() {
+      throw new Error('denied');
+    },
+    setItem() {
+      throw new Error('quota');
+    },
+  };
+  assert.deepEqual(plain(safeLoadConfig(brokenStorage, STORAGE_KEY)), {
+    itemCount: 5,
+    soundEnabled: true,
+    bestStreak: 0,
+  });
+  assert.equal(safeSaveConfig(brokenStorage, STORAGE_KEY, { itemCount: 4, soundEnabled: true, bestStreak: 1 }), false);
+});
+
+test('test_missing_art_renders_all_10_distinct_inline_svgs_and_cards', () => {
+  const { runtime } = loadMissingRuntime();
+  const { MissingArt, MissingEngine } = runtime;
+
+  const expectedIds = [
+    'apple',
+    'banana',
+    'car',
+    'ball',
+    'sun',
+    'cake',
+    'rocket',
+    'flower',
+    'umbrella',
+    'icecream',
+  ];
+
+  assert.deepEqual(plain(MissingArt.ITEM_IDS), expectedIds);
+  assert.deepEqual(plain(MissingEngine.ITEM_IDS), expectedIds);
+
+  const renderedSvgs = new Set();
+  for (const id of expectedIds) {
+    const meta = MissingArt.getItemMeta(id);
+    assert.ok(meta && typeof meta.label === 'string' && meta.label.length >= 2, `missing Chinese label for ${id}`);
+
+    const svg = MissingArt.renderItemSvg(id);
+    assert.ok(svg.includes('<svg'), `expected inline <svg> for ${id}`);
+    assert.ok(svg.includes('</svg>'), `expected closing </svg> for ${id}`);
+    assert.equal(renderedSvgs.has(svg), false, `SVG for ${id} must be unique`);
+    renderedSvgs.add(svg);
+
+    const stageCard = MissingArt.renderStageItemHtml(id, { isMissingReveal: true });
+    assert.ok(stageCard.includes(meta.label), `stage card for ${id} must show Chinese label`);
+    assert.ok(stageCard.includes('is-revealed'), 'revealed missing item must include highlight class');
+
+    const choiceBtn = MissingArt.renderChoiceButtonHtml(id, { isWrong: true, isWobbling: true });
+    assert.ok(choiceBtn.includes(`data-item-id="${id}"`));
+    assert.ok(choiceBtn.includes('is-wrong'));
+    assert.ok(choiceBtn.includes('is-wobbling'));
+    assert.ok(choiceBtn.includes(meta.label));
+  }
+});
+
+test('test_missing_app_controller_countdown_curtain_guess_and_reveal_flow', () => {
+  const { runtime } = loadMissingRuntime();
+  const { MissingEngine, MissingArt, MissingApp } = runtime;
+
+  const storage = createMemoryStorage();
+  storage.setItem(
+    MissingApp.STORAGE_KEY,
+    JSON.stringify({ itemCount: 4, soundEnabled: true, bestStreak: 1 })
+  );
+
+  const timers = createFakeTimers();
+  const audioLog = [];
+  const vibrateLog = [];
+  let latestVm = null;
+
+  const controller = MissingApp.createAppController({
+    engineApi: MissingEngine,
+    artApi: MissingArt,
+    storage,
+    storageKey: MissingApp.STORAGE_KEY,
+    audioCue: {
+      playStart: (enabled) => audioLog.push(['start', enabled]),
+      playCurtain: (enabled) => audioLog.push(['curtain', enabled]),
+      playReadyToGuess: (enabled) => audioLog.push(['ready', enabled]),
+      playWrong: (enabled) => audioLog.push(['wrong', enabled]),
+      playWin: (enabled) => audioLog.push(['win', enabled]),
+    },
+    vibrate: (kind) => vibrateLog.push(kind),
+    scheduleTimer: timers.scheduleTimer,
+    cancelTimer: timers.cancelTimer,
+    rng: () => 0.25,
+    onRender: (vm) => {
+      latestVm = vm;
+    },
+  });
+
+  controller.init();
+  assert.equal(latestVm.game.itemCount, 4);
+  assert.equal(latestVm.game.bestStreak, 1);
+  assert.equal(latestVm.game.phase, 'memorize');
+  assert.equal(latestVm.memorizeRemainingSec, 5);
+  assert.equal(timers.activeTimers().length, 1);
+
+  // Tick 5 -> 4 -> 3 -> 2 -> 1 -> auto curtain
+  for (const expectedSec of [4, 3, 2, 1]) {
+    timers.fireNext(MissingApp.COUNTDOWN_STEP_MS);
+    assert.equal(latestVm.game.phase, 'memorize');
+    assert.equal(latestVm.memorizeRemainingSec, expectedSec);
+  }
+  timers.fireNext(MissingApp.COUNTDOWN_STEP_MS);
+  assert.equal(latestVm.game.phase, 'curtain');
+  assert.equal(latestVm.memorizeRemainingSec, 0);
+  assert.deepEqual(audioLog[audioLog.length - 1], ['curtain', true]);
+
+  // Rapid tap on handleReady during curtain is ignored
+  assert.equal(controller.handleReady(), false);
+
+  // Curtain timer finishes -> opens into guess phase
+  timers.fireNext(MissingApp.CURTAIN_DURATION_MS);
+  assert.equal(latestVm.game.phase, 'guess');
+  assert.deepEqual(audioLog[audioLog.length - 1], ['ready', true]);
+
+  // Wrong guess triggers gentle wobble and clears after WOBBLE_DURATION_MS
+  const wrongId = latestVm.game.choices.find((id) => id !== latestVm.game.missingItemId);
+  assert.equal(controller.handleGuess(wrongId), true);
+  assert.equal(latestVm.game.phase, 'guess');
+  assert.equal(latestVm.lastWrongItemId, wrongId);
+  assert.deepEqual(audioLog[audioLog.length - 1], ['wrong', true]);
+
+  // Duplicate wrong guess is ignored
+  assert.equal(controller.handleGuess(wrongId), false);
+
+  timers.fireNext(MissingApp.WOBBLE_DURATION_MS);
+  assert.equal(latestVm.lastWrongItemId, null);
+
+  // NextRound rejected before reveal
+  assert.equal(controller.handleNextRound(), false);
+
+  // Right guess reveals missing item, updates roundsSolved
+  assert.equal(controller.handleGuess(latestVm.game.missingItemId), true);
+  assert.equal(latestVm.game.phase, 'reveal');
+  assert.equal(latestVm.game.roundsSolved, 1);
+  assert.equal(latestVm.game.streak, 0); // had wrong guess first
+  assert.deepEqual(audioLog[audioLog.length - 1], ['win', true]);
+
+  // Next round starts round 2 cleanly and increments bestStreak on clean win
+  assert.equal(controller.handleNextRound(), true);
+  assert.equal(latestVm.game.roundNumber, 2);
+  assert.equal(latestVm.game.phase, 'memorize');
+  assert.equal(latestVm.memorizeRemainingSec, 5);
+
+  // Early skip "我记住啦！" cancels countdown timer immediately
+  assert.equal(timers.activeTimers().length, 1);
+  assert.equal(controller.handleReady(), true);
+  assert.equal(latestVm.game.phase, 'curtain');
+  // Only the curtain timer should be active now (memorize countdown was cancelled)
+  assert.equal(timers.activeTimers().length, 1);
+  assert.equal(timers.activeTimers()[0].ms, MissingApp.CURTAIN_DURATION_MS);
+
+  timers.fireNext(MissingApp.CURTAIN_DURATION_MS);
+  assert.equal(latestVm.game.phase, 'guess');
+
+  // Clean guesses raise streak to 2 > previous bestStreak 1 and persist to storage
+  assert.equal(controller.handleGuess(latestVm.game.missingItemId), true);
+  assert.equal(latestVm.game.streak, 1);
+  assert.equal(controller.handleNextRound(), true);
+  assert.equal(controller.handleReady(), true);
+  timers.fireNext(MissingApp.CURTAIN_DURATION_MS);
+  assert.equal(controller.handleGuess(latestVm.game.missingItemId), true);
+  assert.equal(latestVm.game.streak, 2);
+  assert.equal(latestVm.game.bestStreak, 2);
+
+  const persistedAfterWin = JSON.parse(storage.getItem(MissingApp.STORAGE_KEY));
+  assert.equal(persistedAfterWin.bestStreak, 2);
+});
+
+test('test_missing_app_controller_difficulty_change_restart_and_sound_cancel_timers_and_persist', () => {
+  const { runtime } = loadMissingRuntime();
+  const { MissingEngine, MissingArt, MissingApp } = runtime;
+
+  const storage = createMemoryStorage();
+  const timers = createFakeTimers();
+  let latestVm = null;
+
+  const controller = MissingApp.createAppController({
+    engineApi: MissingEngine,
+    artApi: MissingArt,
+    storage,
+    storageKey: MissingApp.STORAGE_KEY,
+    audioCue: {
+      playStart: () => {},
+      playCurtain: () => {},
+      playReadyToGuess: () => {},
+      playWrong: () => {},
+      playWin: () => {},
+    },
+    scheduleTimer: timers.scheduleTimer,
+    cancelTimer: timers.cancelTimer,
+    rng: () => 0.45,
+    onRender: (vm) => {
+      latestVm = vm;
+    },
+  });
+
+  controller.init();
+  assert.equal(controller.handleReady(), true);
+  assert.equal(latestVm.game.phase, 'curtain');
+  assert.equal(timers.activeTimers().length, 1);
+
+  // Changing difficulty mid-curtain cancels curtain timer, persists itemCount=6, starts fresh memorize round
+  assert.equal(controller.changeItemCount(6), true);
+  assert.equal(latestVm.game.itemCount, 6);
+  assert.equal(latestVm.game.phase, 'memorize');
+  assert.equal(latestVm.memorizeRemainingSec, 5);
+  assert.equal(timers.activeTimers().length, 1);
+  assert.equal(timers.activeTimers()[0].ms, MissingApp.COUNTDOWN_STEP_MS);
+
+  // Same or invalid difficulty change returns false
+  assert.equal(controller.changeItemCount(6), false);
+  assert.equal(controller.changeItemCount(99), false);
+
+  // Toggle sound preserves active timer and persists config
+  const timerIdBeforeToggle = timers.activeTimers()[0].id;
+  controller.toggleSound();
+  assert.equal(latestVm.soundEnabled, false);
+  assert.equal(timers.activeTimers().length, 1);
+  assert.equal(timers.activeTimers()[0].id, timerIdBeforeToggle);
+
+  const persisted = JSON.parse(storage.getItem(MissingApp.STORAGE_KEY));
+  assert.deepEqual(persisted, {
+    itemCount: 6,
+    soundEnabled: false,
+    bestStreak: 0,
+  });
+
+  // Win 1 round then restart -> round resets to 1, streak resets to 0, bestStreak remains 1
+  controller.handleReady();
+  timers.fireNext(MissingApp.CURTAIN_DURATION_MS);
+  controller.handleGuess(latestVm.game.missingItemId);
+  assert.equal(latestVm.game.bestStreak, 1);
+
+  controller.handleRestart();
+  assert.equal(latestVm.game.roundNumber, 1);
+  assert.equal(latestVm.game.streak, 0);
+  assert.equal(latestVm.game.roundsSolved, 0);
+  assert.equal(latestVm.game.bestStreak, 1);
+  assert.equal(latestVm.game.phase, 'memorize');
+  assert.equal(timers.activeTimers().length, 1);
+
+  // Dispose cleans up active timers
+  controller.dispose();
+  assert.equal(timers.activeTimers().length, 0);
+});
+
+test('test_missing_app_audio_cue_handles_missing_or_broken_audio_context', () => {
+  const { runtime } = loadMissingRuntime();
+  const { createAudioCue } = runtime.MissingApp;
+
+  const noCtxCue = createAudioCue(() => null);
+  assert.doesNotThrow(() => {
+    noCtxCue.playStart(true);
+    noCtxCue.playCurtain(true);
+    noCtxCue.playReadyToGuess(true);
+    noCtxCue.playWrong(true);
+    noCtxCue.playWin(true);
+  });
+
+  const throwingCue = createAudioCue(() => {
+    throw new Error('AudioContext blocked');
+  });
+  assert.doesNotThrow(() => {
+    throwingCue.playWin(true);
+    throwingCue.playWin(false);
+  });
+});

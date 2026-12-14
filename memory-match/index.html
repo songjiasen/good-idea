@@ -1,0 +1,1763 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="format-detection" content="telephone=no">
+  <title>动物翻翻乐 · Good Idea</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    :root {
+      --bg-sky: #fffdf4;
+      --bg-warm: #fef3c7;
+      --bg-mint: #d1fae5;
+      --text-main: #3b2f2f;
+      --text-muted: #78695e;
+      --pill-bg: rgba(255, 255, 255, 0.92);
+      --pill-border: rgba(180, 132, 62, 0.16);
+      --pill-shadow: 0 3px 10px rgba(120, 82, 34, 0.09);
+      --accent-mint: #10b981;
+      --accent-mint-dark: #059669;
+      --accent-amber: #f59e0b;
+      --red-team: #ef4444;
+      --red-soft: #fee2e2;
+      --blue-team: #0ea5e9;
+      --blue-soft: #e0f2fe;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      color: var(--text-main);
+      background:
+        radial-gradient(95% 45% at 15% 0%, rgba(253, 224, 71, 0.34) 0%, rgba(253, 224, 71, 0) 68%),
+        radial-gradient(90% 45% at 92% 8%, rgba(110, 231, 183, 0.32) 0%, rgba(110, 231, 183, 0) 68%),
+        radial-gradient(120% 38% at 50% 100%, rgba(167, 243, 208, 0.55) 0%, rgba(254, 243, 199, 0.25) 60%, rgba(255, 253, 244, 0) 100%),
+        linear-gradient(180deg, var(--bg-sky) 0%, #fffbeb 52%, #ecfdf5 100%);
+    }
+
+    .app-shell {
+      position: relative;
+      width: 100%;
+      max-width: 480px;
+      height: 100dvh;
+      margin: 0 auto;
+      padding: max(10px, env(safe-area-inset-top)) 14px max(10px, env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .topbar {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .top-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .home-link,
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border: 1px solid var(--pill-border);
+      border-radius: 50%;
+      background: var(--pill-bg);
+      box-shadow: var(--pill-shadow);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: var(--text-main);
+      text-decoration: none;
+      font-size: 17px;
+      font-weight: 700;
+      flex-shrink: 0;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+
+    .home-link:active,
+    .icon-btn:active {
+      transform: scale(0.92);
+    }
+
+    .icon-btn.is-muted {
+      opacity: 0.62;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      padding: 8px 13px;
+      border-radius: 999px;
+      background: var(--pill-bg);
+      border: 1px solid var(--pill-border);
+      box-shadow: var(--pill-shadow);
+      font-size: 13px;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent-mint);
+      flex-shrink: 0;
+    }
+
+    .status-dot.is-red {
+      background: var(--red-team);
+    }
+
+    .status-dot.is-blue {
+      background: var(--blue-team);
+    }
+
+    .controls-bar {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .pill-group {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid var(--pill-border);
+      box-shadow: 0 2px 8px rgba(120, 82, 34, 0.06);
+      gap: 2px;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 6px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.16s ease, color 0.16s ease, transform 0.1s ease;
+    }
+
+    .seg-btn:active {
+      transform: scale(0.95);
+    }
+
+    .seg-btn.is-active {
+      background: var(--accent-mint);
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(16, 185, 129, 0.28);
+    }
+
+    .seg-btn.is-mode.is-active {
+      background: #f59e0b;
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(245, 158, 11, 0.3);
+    }
+
+    .hud-strip {
+      width: 100%;
+      min-height: 44px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .solo-banner {
+      width: 100%;
+      height: 42px;
+      padding: 0 14px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid rgba(245, 158, 11, 0.22);
+      box-shadow: 0 3px 10px rgba(120, 82, 34, 0.06);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .solo-prompt {
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .solo-pairs-chip {
+      flex-shrink: 0;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #fef3c7;
+      color: #b45309;
+      font-size: 12px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pk-scoreboard {
+      width: 100%;
+      height: 44px;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .team-card {
+      height: 100%;
+      padding: 0 12px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.86);
+      border: 2px solid transparent;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 800;
+      transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .team-card.is-red.is-turn {
+      background: var(--red-soft);
+      border-color: var(--red-team);
+      color: #b91c1c;
+      transform: scale(1.02);
+    }
+
+    .team-card.is-blue.is-turn {
+      background: var(--blue-soft);
+      border-color: var(--blue-team);
+      color: #0369a1;
+      transform: scale(1.02);
+    }
+
+    .team-name {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .team-badge {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .team-badge.red {
+      background: var(--red-team);
+    }
+
+    .team-badge.blue {
+      background: var(--blue-team);
+    }
+
+    .team-score {
+      font-size: 15px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pk-vs {
+      font-size: 12px;
+      font-weight: 900;
+      color: var(--text-muted);
+      padding: 4px 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.82);
+    }
+
+    .stage {
+      position: relative;
+      width: 100%;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px 0;
+    }
+
+    .board-grid {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr));
+      grid-template-rows: repeat(var(--rows, 4), minmax(0, 1fr));
+      gap: 9px;
+      align-content: center;
+    }
+
+    .board-grid[data-grid="2x3"] {
+      max-height: 340px;
+      gap: 12px;
+    }
+
+    .board-grid[data-grid="3x4"] {
+      max-height: 560px;
+      gap: 9px;
+    }
+
+    .board-grid[data-grid="4x4"] {
+      max-height: 520px;
+      gap: 7px;
+    }
+
+    .memory-card {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: transparent;
+      padding: 0;
+      cursor: pointer;
+      perspective: 900px;
+      outline: none;
+    }
+
+    .card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 18px;
+      -webkit-transform-style: preserve-3d;
+      transform-style: preserve-3d;
+      transition: transform 0.42s cubic-bezier(0.34, 1.45, 0.64, 1);
+    }
+
+    .board-grid[data-grid="4x4"] .card-inner {
+      border-radius: 14px;
+    }
+
+    .memory-card:not(.is-flipped):not(.is-matched):active .card-inner {
+      transform: scale(0.94);
+    }
+
+    .memory-card.is-flipped .card-inner,
+    .memory-card.is-matched .card-inner {
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .card-cover {
+      transform: rotateY(0deg);
+      background: linear-gradient(155deg, #fde68a 0%, #fcd34d 48%, #f59e0b 100%);
+      border: 3px solid #ffffff;
+      box-shadow:
+        0 6px 14px rgba(180, 118, 12, 0.2),
+        inset 0 0 0 2px rgba(255, 255, 255, 0.48);
+      padding: 8px;
+    }
+
+    .card-cover svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .card-reveal {
+      transform: rotateY(180deg);
+      background: var(--card-bg, #ffffff);
+      border: 3px solid var(--card-border, #e5e7eb);
+      box-shadow: 0 6px 14px rgba(59, 47, 47, 0.11);
+      padding: 6px 4px;
+      gap: 2px;
+    }
+
+    .memory-card.is-matched .card-reveal {
+      box-shadow:
+        0 0 0 2px rgba(16, 185, 129, 0.48),
+        0 6px 14px rgba(16, 185, 129, 0.18);
+    }
+
+    .animal-art {
+      width: 78%;
+      height: 70%;
+      max-width: 90px;
+      max-height: 90px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 1;
+      min-height: 0;
+    }
+
+    .animal-art svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .card-label {
+      font-size: clamp(11px, 3.1vw, 15px);
+      font-weight: 800;
+      line-height: 1.1;
+      color: var(--text-main);
+      letter-spacing: 0.02em;
+      flex-shrink: 0;
+    }
+
+    .board-grid[data-grid="2x3"] .card-label {
+      font-size: clamp(13px, 3.8vw, 17px);
+    }
+
+    .board-grid[data-grid="4x4"] .card-label {
+      font-size: clamp(10px, 2.7vw, 13px);
+    }
+
+    .match-badge {
+      position: absolute;
+      top: 4px;
+      right: 5px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #10b981;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transform: scale(0.4);
+      transition: opacity 0.2s ease, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+      box-shadow: 0 2px 6px rgba(5, 150, 105, 0.3);
+    }
+
+    .memory-card.is-matched .match-badge {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .memory-card.is-match-pop {
+      animation: card-match-pop 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .memory-card.is-mismatch {
+      animation: card-wobble 0.42s ease-in-out 0.26s both;
+    }
+
+    @keyframes card-match-pop {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.08); }
+      100% { transform: scale(1); }
+    }
+
+    @keyframes card-wobble {
+      0%, 100% { transform: translateX(0); }
+      22% { transform: translateX(-6px) rotate(-2deg); }
+      48% { transform: translateX(6px) rotate(2deg); }
+      74% { transform: translateX(-4px) rotate(-1deg); }
+    }
+
+    .win-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(255, 253, 244, 0.78);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.24s ease;
+    }
+
+    .win-overlay.is-visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .win-card {
+      width: 100%;
+      max-width: 330px;
+      padding: 24px 20px 20px;
+      border-radius: 26px;
+      background: linear-gradient(180deg, #ffffff 0%, #fffbeb 100%);
+      border: 3px solid #fde68a;
+      box-shadow:
+        0 20px 44px rgba(180, 118, 12, 0.22),
+        0 4px 12px rgba(15, 23, 42, 0.08);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      transform: scale(0.9);
+      transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .win-overlay.is-visible .win-card {
+      transform: scale(1);
+    }
+
+    .win-stars {
+      font-size: 36px;
+      line-height: 1;
+      letter-spacing: 6px;
+    }
+
+    .win-title {
+      font-size: 23px;
+      font-weight: 900;
+      color: var(--text-main);
+    }
+
+    .win-subtitle {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .btn-play-again {
+      margin-top: 6px;
+      width: 100%;
+      padding: 13px 18px;
+      border: none;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 8px 18px rgba(16, 185, 129, 0.34);
+      transition: transform 0.12s ease;
+    }
+
+    .btn-play-again:active {
+      transform: scale(0.96);
+    }
+
+    .is-hidden {
+      display: none !important;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .card-inner,
+      .win-overlay,
+      .win-card,
+      .team-card {
+        transition-duration: 0.12s;
+      }
+      .memory-card.is-match-pop,
+      .memory-card.is-mismatch {
+        animation: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main id="app" class="app-shell">
+    <header class="topbar">
+      <div class="top-left">
+        <a class="home-link" href="../" aria-label="返回合集首页" title="返回合集首页">←</a>
+        <div id="status-pill" class="status-pill">
+          <span id="status-dot" class="status-dot" aria-hidden="true"></span>
+          <span id="status-text">剩 6 对 · 0 步</span>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button id="btn-sound" class="icon-btn" type="button" aria-label="音效开关" title="音效开关">🔊</button>
+        <button id="btn-restart" class="icon-btn" type="button" aria-label="重新开始" title="重新开始">🔄</button>
+      </div>
+    </header>
+
+    <section class="controls-bar" aria-label="游戏设置">
+      <div id="grid-pills" class="pill-group" role="group" aria-label="棋盘大小">
+        <button class="seg-btn" type="button" data-grid="2x3">2×3</button>
+        <button class="seg-btn is-active" type="button" data-grid="3x4">3×4</button>
+        <button class="seg-btn" type="button" data-grid="4x4">4×4</button>
+      </div>
+      <div id="mode-pills" class="pill-group" role="group" aria-label="游玩模式">
+        <button class="seg-btn is-mode is-active" type="button" data-mode="solo">单人闯关</button>
+        <button class="seg-btn is-mode" type="button" data-mode="pk">亲子 PK</button>
+      </div>
+    </section>
+
+    <section class="hud-strip" aria-live="polite">
+      <div id="solo-banner" class="solo-banner">
+        <span id="hud-message" class="solo-prompt">翻开两张卡片，找找动物朋友吧！</span>
+        <span id="solo-pairs-chip" class="solo-pairs-chip">0 / 6 对</span>
+      </div>
+      <div id="pk-scoreboard" class="pk-scoreboard is-hidden">
+        <div id="team-red" class="team-card is-red is-turn">
+          <span class="team-name"><span class="team-badge red" aria-hidden="true"></span>红队</span>
+          <span id="score-red" class="team-score">0 对</span>
+        </div>
+        <span class="pk-vs">VS</span>
+        <div id="team-blue" class="team-card is-blue">
+          <span class="team-name"><span class="team-badge blue" aria-hidden="true"></span>蓝队</span>
+          <span id="score-blue" class="team-score">0 对</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="stage">
+      <div id="card-board" class="board-grid" data-grid="3x4" style="--cols:3;--rows:4;">
+        <noscript>
+          <div style="grid-column:1 / -1;padding:20px;text-align:center;color:#78695e;font-size:14px;line-height:1.6;">
+            当前环境禁用了脚本<br>请启用脚本后开始动物翻翻乐
+          </div>
+        </noscript>
+      </div>
+
+      <div id="win-overlay" class="win-overlay" role="dialog" aria-modal="true" aria-labelledby="win-title">
+        <div class="win-card">
+          <div id="win-stars" class="win-stars" aria-hidden="true">⭐⭐⭐</div>
+          <h2 id="win-title" class="win-title">太棒啦！</h2>
+          <p id="win-subtitle" class="win-subtitle">你找到了全部动物朋友！</p>
+          <button id="btn-play-again" class="btn-play-again" type="button">再来一局</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script id="memory-engine">
+    (function (root) {
+      'use strict';
+
+      const STORAGE_KEY = 'memory_match_config_v1';
+      const DEFAULT_GRID_ID = '3x4';
+      const DEFAULT_PLAYER_MODE = 'solo';
+      const ANIMAL_IDS = Object.freeze(['cat', 'dog', 'bunny', 'bear', 'frog', 'duck', 'pig', 'dino']);
+      const PLAYER_MODES = Object.freeze(['solo', 'pk']);
+
+      const GRID_CONFIGS = Object.freeze({
+        '2x3': Object.freeze({ id: '2x3', label: '2×3', cols: 3, rows: 2, pairs: 3, cards: 6 }),
+        '3x4': Object.freeze({ id: '3x4', label: '3×4', cols: 3, rows: 4, pairs: 6, cards: 12 }),
+        '4x4': Object.freeze({ id: '4x4', label: '4×4', cols: 4, rows: 4, pairs: 8, cards: 16 }),
+      });
+
+      function defaultRng() {
+        if (root.crypto && typeof root.crypto.getRandomValues === 'function') {
+          const buf = new Uint32Array(1);
+          root.crypto.getRandomValues(buf);
+          return buf[0] / 4294967296;
+        }
+        return Math.random();
+      }
+
+      function validateGridId(gridId) {
+        if (typeof gridId !== 'string' || !Object.prototype.hasOwnProperty.call(GRID_CONFIGS, gridId)) {
+          return {
+            valid: false,
+            reason: '棋盘尺寸必须为 2x3、3x4 或 4x4',
+          };
+        }
+        return {
+          valid: true,
+          gridId,
+          config: GRID_CONFIGS[gridId],
+        };
+      }
+
+      function validatePlayerMode(playerMode) {
+        if (typeof playerMode !== 'string' || !PLAYER_MODES.includes(playerMode)) {
+          return {
+            valid: false,
+            reason: '游玩模式必须为 solo 或 pk',
+          };
+        }
+        return {
+          valid: true,
+          playerMode,
+        };
+      }
+
+      function safeRngSample(rng) {
+        const raw = typeof rng === 'function' ? rng() : defaultRng();
+        const safe = typeof raw === 'number' && Number.isFinite(raw) ? raw : 0;
+        return Math.min(Math.max(safe, 0), 0.999999999999);
+      }
+
+      function shuffleArray(items, rng = defaultRng) {
+        const arr = items.slice();
+        for (let i = arr.length - 1; i > 0; i -= 1) {
+          const j = Math.floor(safeRngSample(rng) * (i + 1));
+          const tmp = arr[i];
+          arr[i] = arr[j];
+          arr[j] = tmp;
+        }
+        return arr;
+      }
+
+      function createDeck(pairCount, rng = defaultRng) {
+        if (
+          typeof pairCount !== 'number' ||
+          !Number.isInteger(pairCount) ||
+          pairCount < 1 ||
+          pairCount > ANIMAL_IDS.length
+        ) {
+          throw new RangeError(`pairCount 必须为 1~${ANIMAL_IDS.length} 的整数`);
+        }
+
+        const pickedAnimals = shuffleArray(ANIMAL_IDS, rng).slice(0, pairCount);
+        const cards = [];
+        for (const animalId of pickedAnimals) {
+          cards.push({ uid: `${animalId}-0`, animalId, matched: false });
+          cards.push({ uid: `${animalId}-1`, animalId, matched: false });
+        }
+        return shuffleArray(cards, rng);
+      }
+
+      function createGameState(options = {}) {
+        const gridCheck = validateGridId(options.gridId ?? DEFAULT_GRID_ID);
+        const safeGridId = gridCheck.valid ? gridCheck.gridId : DEFAULT_GRID_ID;
+        const config = GRID_CONFIGS[safeGridId];
+
+        const modeCheck = validatePlayerMode(options.playerMode ?? DEFAULT_PLAYER_MODE);
+        const safePlayerMode = modeCheck.valid ? modeCheck.playerMode : DEFAULT_PLAYER_MODE;
+
+        const rng = typeof options.rng === 'function' ? options.rng : defaultRng;
+        const cards = createDeck(config.pairs, rng);
+
+        return {
+          gridId: safeGridId,
+          cols: config.cols,
+          rows: config.rows,
+          cards,
+          flippedIndices: [],
+          matchedCount: 0,
+          totalPairs: config.pairs,
+          moves: 0,
+          playerMode: safePlayerMode,
+          currentPlayer: 0,
+          scores: [0, 0],
+          isComplete: false,
+          winner: null,
+        };
+      }
+
+      function flipCard(state, cardIndex) {
+        if (!state || state.isComplete) {
+          return { accepted: false, state, needsResolve: false, isMatch: null };
+        }
+        if (
+          typeof cardIndex !== 'number' ||
+          !Number.isInteger(cardIndex) ||
+          cardIndex < 0 ||
+          cardIndex >= state.cards.length
+        ) {
+          return { accepted: false, state, needsResolve: false, isMatch: null };
+        }
+        if (state.flippedIndices.length >= 2) {
+          return { accepted: false, state, needsResolve: false, isMatch: null };
+        }
+        if (state.flippedIndices.includes(cardIndex)) {
+          return { accepted: false, state, needsResolve: false, isMatch: null };
+        }
+        if (state.cards[cardIndex].matched) {
+          return { accepted: false, state, needsResolve: false, isMatch: null };
+        }
+
+        const nextFlipped = state.flippedIndices.concat(cardIndex);
+        const nextState = {
+          ...state,
+          flippedIndices: nextFlipped,
+        };
+
+        if (nextFlipped.length < 2) {
+          return {
+            accepted: true,
+            state: nextState,
+            needsResolve: false,
+            isMatch: null,
+          };
+        }
+
+        const [firstIdx, secondIdx] = nextFlipped;
+        const isMatch = state.cards[firstIdx].animalId === state.cards[secondIdx].animalId;
+        return {
+          accepted: true,
+          state: nextState,
+          needsResolve: true,
+          isMatch,
+        };
+      }
+
+      function resolveTurn(state) {
+        if (!state || !Array.isArray(state.flippedIndices) || state.flippedIndices.length !== 2) {
+          return {
+            resolved: false,
+            isMatch: false,
+            state,
+          };
+        }
+
+        const [idxA, idxB] = state.flippedIndices;
+        const cardA = state.cards[idxA];
+        const cardB = state.cards[idxB];
+        const isMatch = Boolean(cardA && cardB && cardA.animalId === cardB.animalId);
+        const nextMoves = state.moves + 1;
+
+        if (isMatch) {
+          const nextCards = state.cards.map((card, idx) =>
+            idx === idxA || idx === idxB ? { ...card, matched: true } : card
+          );
+          const nextMatchedCount = state.matchedCount + 1;
+          const nextScores = state.scores.slice();
+          if (state.playerMode === 'pk') {
+            nextScores[state.currentPlayer] += 1;
+          }
+          const isComplete = nextMatchedCount === state.totalPairs;
+          let winner = null;
+          if (isComplete && state.playerMode === 'pk') {
+            if (nextScores[0] > nextScores[1]) {
+              winner = 0;
+            } else if (nextScores[1] > nextScores[0]) {
+              winner = 1;
+            } else {
+              winner = 'tie';
+            }
+          }
+
+          return {
+            resolved: true,
+            isMatch: true,
+            matchedAnimalId: cardA.animalId,
+            matchedPairIndices: [idxA, idxB],
+            state: {
+              ...state,
+              cards: nextCards,
+              flippedIndices: [],
+              matchedCount: nextMatchedCount,
+              moves: nextMoves,
+              scores: nextScores,
+              isComplete,
+              winner,
+            },
+          };
+        }
+
+        const nextPlayer =
+          state.playerMode === 'pk' ? (state.currentPlayer === 0 ? 1 : 0) : state.currentPlayer;
+
+        return {
+          resolved: true,
+          isMatch: false,
+          mismatchPairIndices: [idxA, idxB],
+          state: {
+            ...state,
+            flippedIndices: [],
+            moves: nextMoves,
+            currentPlayer: nextPlayer,
+          },
+        };
+      }
+
+      function safeLoadConfig(storage, key) {
+        const fallback = {
+          gridId: DEFAULT_GRID_ID,
+          playerMode: DEFAULT_PLAYER_MODE,
+          soundEnabled: true,
+        };
+        if (!storage || typeof storage.getItem !== 'function') {
+          return fallback;
+        }
+        try {
+          const raw = storage.getItem(key);
+          if (!raw) return fallback;
+          const parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== 'object') return fallback;
+          const gridCheck = validateGridId(parsed.gridId);
+          const modeCheck = validatePlayerMode(parsed.playerMode);
+          return {
+            gridId: gridCheck.valid ? gridCheck.gridId : fallback.gridId,
+            playerMode: modeCheck.valid ? modeCheck.playerMode : fallback.playerMode,
+            soundEnabled:
+              typeof parsed.soundEnabled === 'boolean' ? parsed.soundEnabled : fallback.soundEnabled,
+          };
+        } catch (_err) {
+          return fallback;
+        }
+      }
+
+      function safeSaveConfig(storage, key, payload) {
+        if (!storage || typeof storage.setItem !== 'function') {
+          return false;
+        }
+        try {
+          const gridCheck = validateGridId(payload && payload.gridId);
+          const modeCheck = validatePlayerMode(payload && payload.playerMode);
+          const safePayload = {
+            gridId: gridCheck.valid ? gridCheck.gridId : DEFAULT_GRID_ID,
+            playerMode: modeCheck.valid ? modeCheck.playerMode : DEFAULT_PLAYER_MODE,
+            soundEnabled:
+              payload && typeof payload.soundEnabled === 'boolean' ? payload.soundEnabled : true,
+          };
+          storage.setItem(key, JSON.stringify(safePayload));
+          return true;
+        } catch (_err) {
+          return false;
+        }
+      }
+
+      root.MemoryEngine = Object.freeze({
+        STORAGE_KEY,
+        DEFAULT_GRID_ID,
+        DEFAULT_PLAYER_MODE,
+        ANIMAL_IDS,
+        PLAYER_MODES,
+        GRID_CONFIGS,
+        defaultRng,
+        validateGridId,
+        validatePlayerMode,
+        shuffleArray,
+        createDeck,
+        createGameState,
+        flipCard,
+        resolveTurn,
+        safeLoadConfig,
+        safeSaveConfig,
+      });
+    })(globalThis);
+  </script>
+
+  <script id="memory-art">
+    (function (root) {
+      'use strict';
+
+      const ANIMALS = Object.freeze([
+        Object.freeze({
+          id: 'cat',
+          name: '小猫',
+          bgColor: '#ffedd5',
+          borderColor: '#fb923c',
+          accentColor: '#ea580c',
+        }),
+        Object.freeze({
+          id: 'dog',
+          name: '小狗',
+          bgColor: '#fef9c3',
+          borderColor: '#eab308',
+          accentColor: '#b45309',
+        }),
+        Object.freeze({
+          id: 'bunny',
+          name: '小兔',
+          bgColor: '#fce7f3',
+          borderColor: '#f472b6',
+          accentColor: '#db2777',
+        }),
+        Object.freeze({
+          id: 'bear',
+          name: '小熊',
+          bgColor: '#f3e8d2',
+          borderColor: '#b45309',
+          accentColor: '#854d0e',
+        }),
+        Object.freeze({
+          id: 'frog',
+          name: '青蛙',
+          bgColor: '#dcfce7',
+          borderColor: '#22c55e',
+          accentColor: '#15803d',
+        }),
+        Object.freeze({
+          id: 'duck',
+          name: '小鸭',
+          bgColor: '#dbeafe',
+          borderColor: '#38bdf8',
+          accentColor: '#0284c7',
+        }),
+        Object.freeze({
+          id: 'pig',
+          name: '小猪',
+          bgColor: '#ffe4e6',
+          borderColor: '#fb7185',
+          accentColor: '#e11d48',
+        }),
+        Object.freeze({
+          id: 'dino',
+          name: '恐龙',
+          bgColor: '#ccfbf1',
+          borderColor: '#14b8a6',
+          accentColor: '#0f766e',
+        }),
+      ]);
+
+      const ANIMAL_BY_ID = Object.freeze(
+        ANIMALS.reduce((acc, item) => {
+          acc[item.id] = item;
+          return acc;
+        }, {})
+      );
+
+      const ANIMAL_PATHS = Object.freeze({
+        cat: `
+          <circle cx="50" cy="52" r="36" fill="#fed7aa" opacity="0.55"/>
+          <polygon points="22,42 24,14 44,28" fill="#fb923c" stroke="#4a3728" stroke-width="3" stroke-linejoin="round"/>
+          <polygon points="78,42 76,14 56,28" fill="#fb923c" stroke="#4a3728" stroke-width="3" stroke-linejoin="round"/>
+          <polygon points="26,37 27,21 39,29" fill="#fda4af"/>
+          <polygon points="74,37 73,21 61,29" fill="#fda4af"/>
+          <ellipse cx="50" cy="56" rx="31" ry="27" fill="#fb923c" stroke="#4a3728" stroke-width="3"/>
+          <path d="M50 30 L50 38 M43 32 L45 38 M57 32 L55 38" stroke="#c2410c" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="38" cy="53" r="4.5" fill="#3b2f2f"/>
+          <circle cx="62" cy="53" r="4.5" fill="#3b2f2f"/>
+          <circle cx="36.5" cy="51.5" r="1.6" fill="#ffffff"/>
+          <circle cx="60.5" cy="51.5" r="1.6" fill="#ffffff"/>
+          <ellipse cx="30" cy="61" rx="4.5" ry="2.8" fill="#fda4af" opacity="0.85"/>
+          <ellipse cx="70" cy="61" rx="4.5" ry="2.8" fill="#fda4af" opacity="0.85"/>
+          <polygon points="46,60 54,60 50,65" fill="#f43f5e"/>
+          <path d="M43 68 Q46.5 72 50 67 Q53.5 72 57 68" fill="none" stroke="#4a3728" stroke-width="2.6" stroke-linecap="round"/>
+          <path d="M16 56 L29 58 M16 64 L29 63 M84 56 L71 58 M84 64 L71 63" stroke="#4a3728" stroke-width="2.4" stroke-linecap="round"/>
+        `,
+        dog: `
+          <circle cx="50" cy="52" r="36" fill="#fef08a" opacity="0.5"/>
+          <ellipse cx="22" cy="52" rx="11" ry="21" transform="rotate(14 22 52)" fill="#92400e" stroke="#4a3728" stroke-width="3"/>
+          <ellipse cx="78" cy="52" rx="11" ry="21" transform="rotate(-14 78 52)" fill="#92400e" stroke="#4a3728" stroke-width="3"/>
+          <ellipse cx="50" cy="52" rx="29" ry="27" fill="#f59e0b" stroke="#4a3728" stroke-width="3"/>
+          <circle cx="38" cy="46" r="9.5" fill="#b45309" opacity="0.45"/>
+          <ellipse cx="50" cy="64" rx="17" ry="13" fill="#fef3c7"/>
+          <circle cx="38" cy="48" r="4.5" fill="#3b2f2f"/>
+          <circle cx="62" cy="48" r="4.5" fill="#3b2f2f"/>
+          <circle cx="36.5" cy="46.5" r="1.6" fill="#ffffff"/>
+          <circle cx="60.5" cy="46.5" r="1.6" fill="#ffffff"/>
+          <ellipse cx="50" cy="58" rx="6" ry="4.4" fill="#3b2f2f"/>
+          <ellipse cx="48.5" cy="56.8" rx="2" ry="1.2" fill="#ffffff" opacity="0.65"/>
+          <path d="M44 66 Q50 71 56 66" fill="none" stroke="#4a3728" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M46 69 Q50 79 54 69 Z" fill="#fb7185" stroke="#4a3728" stroke-width="2"/>
+        `,
+        bunny: `
+          <circle cx="50" cy="56" r="34" fill="#fbcfe8" opacity="0.45"/>
+          <ellipse cx="36" cy="28" rx="9" ry="20" transform="rotate(-8 36 28)" fill="#ffffff" stroke="#4a3728" stroke-width="3"/>
+          <ellipse cx="64" cy="28" rx="9" ry="20" transform="rotate(8 64 28)" fill="#ffffff" stroke="#4a3728" stroke-width="3"/>
+          <ellipse cx="36" cy="29" rx="4.5" ry="13" transform="rotate(-8 36 29)" fill="#f9a8d4"/>
+          <ellipse cx="64" cy="29" rx="4.5" ry="13" transform="rotate(8 64 29)" fill="#f9a8d4"/>
+          <ellipse cx="50" cy="60" rx="29" ry="25" fill="#ffffff" stroke="#4a3728" stroke-width="3"/>
+          <circle cx="38" cy="56" r="4.4" fill="#3b2f2f"/>
+          <circle cx="62" cy="56" r="4.4" fill="#3b2f2f"/>
+          <circle cx="36.5" cy="54.5" r="1.6" fill="#ffffff"/>
+          <circle cx="60.5" cy="54.5" r="1.6" fill="#ffffff"/>
+          <ellipse cx="29" cy="64" rx="5" ry="3.2" fill="#fda4af" opacity="0.85"/>
+          <ellipse cx="71" cy="64" rx="5" ry="3.2" fill="#fda4af" opacity="0.85"/>
+          <ellipse cx="50" cy="63" rx="4" ry="2.8" fill="#f472b6"/>
+          <path d="M44 69 Q50 74 56 69" fill="none" stroke="#4a3728" stroke-width="2.5" stroke-linecap="round"/>
+        `,
+        bear: `
+          <circle cx="50" cy="53" r="36" fill="#fde68a" opacity="0.45"/>
+          <circle cx="26" cy="30" r="11" fill="#a16207" stroke="#4a3728" stroke-width="3"/>
+          <circle cx="74" cy="30" r="11" fill="#a16207" stroke="#4a3728" stroke-width="3"/>
+          <circle cx="26" cy="30" r="5.5" fill="#fde68a"/>
+          <circle cx="74" cy="30" r="5.5" fill="#fde68a"/>
+          <ellipse cx="50" cy="55" rx="31" ry="28" fill="#a16207" stroke="#4a3728" stroke-width="3"/>
+          <ellipse cx="50" cy="63" rx="15" ry="12" fill="#fef3c7"/>
+          <circle cx="37" cy="49" r="4.4" fill="#3b2f2f"/>
+          <circle cx="63" cy="49" r="4.4" fill="#3b2f2f"/>
+          <circle cx="35.5" cy="47.5" r="1.6" fill="#ffffff"/>
+          <circle cx="61.5" cy="47.5" r="1.6" fill="#ffffff"/>
+          <ellipse cx="29" cy="58" rx="4.5" ry="2.8" fill="#fda4af" opacity="0.75"/>
+          <ellipse cx="71" cy="58" rx="4.5" ry="2.8" fill="#fda4af" opacity="0.75"/>
+          <ellipse cx="50" cy="59" rx="5.5" ry="4" fill="#3b2f2f"/>
+          <path d="M50 63 L50 67 M44 68 Q50 72 56 68" fill="none" stroke="#4a3728" stroke-width="2.5" stroke-linecap="round"/>
+        `,
+        frog: `
+          <circle cx="50" cy="54" r="36" fill="#bbf7d0" opacity="0.55"/>
+          <circle cx="31" cy="34" r="13" fill="#4ade80" stroke="#166534" stroke-width="3"/>
+          <circle cx="69" cy="34" r="13" fill="#4ade80" stroke="#166534" stroke-width="3"/>
+          <ellipse cx="50" cy="58" rx="34" ry="25" fill="#4ade80" stroke="#166534" stroke-width="3"/>
+          <ellipse cx="50" cy="68" rx="23" ry="12" fill="#bbf7d0"/>
+          <circle cx="31" cy="34" r="7.5" fill="#ffffff"/>
+          <circle cx="69" cy="34" r="7.5" fill="#ffffff"/>
+          <circle cx="32" cy="34" r="4.2" fill="#1e293b"/>
+          <circle cx="68" cy="34" r="4.2" fill="#1e293b"/>
+          <circle cx="30.5" cy="32.5" r="1.6" fill="#ffffff"/>
+          <circle cx="66.5" cy="32.5" r="1.6" fill="#ffffff"/>
+          <ellipse cx="26" cy="59" rx="5.5" ry="3.4" fill="#fda4af" opacity="0.9"/>
+          <ellipse cx="74" cy="59" rx="5.5" ry="3.4" fill="#fda4af" opacity="0.9"/>
+          <circle cx="45" cy="54" r="1.7" fill="#166534"/>
+          <circle cx="55" cy="54" r="1.7" fill="#166534"/>
+          <path d="M34 61 Q50 75 66 61" fill="none" stroke="#166534" stroke-width="3" stroke-linecap="round"/>
+        `,
+        duck: `
+          <circle cx="50" cy="54" r="36" fill="#bae6fd" opacity="0.45"/>
+          <path d="M46 25 Q42 13 51 19 Q56 11 58 24" fill="#fde047" stroke="#4a3728" stroke-width="2.6" stroke-linejoin="round"/>
+          <circle cx="50" cy="55" r="30" fill="#fde047" stroke="#4a3728" stroke-width="3"/>
+          <circle cx="37" cy="49" r="4.5" fill="#3b2f2f"/>
+          <circle cx="63" cy="49" r="4.5" fill="#3b2f2f"/>
+          <circle cx="35.5" cy="47.5" r="1.6" fill="#ffffff"/>
+          <circle cx="61.5" cy="47.5" r="1.6" fill="#ffffff"/>
+          <ellipse cx="28" cy="58" rx="5" ry="3" fill="#fda4af" opacity="0.85"/>
+          <ellipse cx="72" cy="58" rx="5" ry="3" fill="#fda4af" opacity="0.85"/>
+          <ellipse cx="50" cy="62" rx="14" ry="8.5" fill="#f97316" stroke="#4a3728" stroke-width="2.6"/>
+          <path d="M39 62 Q50 67 61 62" fill="none" stroke="#9a3412" stroke-width="2.2" stroke-linecap="round"/>
+        `,
+        pig: `
+          <circle cx="50" cy="54" r="36" fill="#fecdd3" opacity="0.5"/>
+          <polygon points="21,41 20,20 40,28" fill="#f9a8d4" stroke="#4a3728" stroke-width="3" stroke-linejoin="round"/>
+          <polygon points="79,41 80,20 60,28" fill="#f9a8d4" stroke="#4a3728" stroke-width="3" stroke-linejoin="round"/>
+          <ellipse cx="50" cy="55" rx="31" ry="27" fill="#fbcfe8" stroke="#4a3728" stroke-width="3"/>
+          <circle cx="36" cy="48" r="4.4" fill="#3b2f2f"/>
+          <circle cx="64" cy="48" r="4.4" fill="#3b2f2f"/>
+          <circle cx="34.5" cy="46.5" r="1.6" fill="#ffffff"/>
+          <circle cx="62.5" cy="46.5" r="1.6" fill="#ffffff"/>
+          <ellipse cx="27" cy="58" rx="5" ry="3" fill="#fb7185" opacity="0.6"/>
+          <ellipse cx="73" cy="58" rx="5" ry="3" fill="#fb7185" opacity="0.6"/>
+          <ellipse cx="50" cy="59" rx="13" ry="9.5" fill="#f472b6" stroke="#4a3728" stroke-width="2.6"/>
+          <ellipse cx="45.5" cy="59" rx="2.4" ry="3.4" fill="#4a3728"/>
+          <ellipse cx="54.5" cy="59" rx="2.4" ry="3.4" fill="#4a3728"/>
+          <path d="M43 72 Q50 76 57 72" fill="none" stroke="#4a3728" stroke-width="2.5" stroke-linecap="round"/>
+        `,
+        dino: `
+          <circle cx="50" cy="54" r="36" fill="#99f6e4" opacity="0.5"/>
+          <polygon points="33,27 40,14 47,25" fill="#facc15" stroke="#134e4a" stroke-width="2.6" stroke-linejoin="round"/>
+          <polygon points="48,25 56,12 63,26" fill="#facc15" stroke="#134e4a" stroke-width="2.6" stroke-linejoin="round"/>
+          <polygon points="62,28 73,19 74,34" fill="#facc15" stroke="#134e4a" stroke-width="2.6" stroke-linejoin="round"/>
+          <ellipse cx="50" cy="56" rx="30" ry="27" fill="#2dd4bf" stroke="#134e4a" stroke-width="3"/>
+          <ellipse cx="50" cy="70" rx="21" ry="11" fill="#fef9c3"/>
+          <circle cx="38" cy="49" r="4.6" fill="#134e4a"/>
+          <circle cx="62" cy="49" r="4.6" fill="#134e4a"/>
+          <circle cx="36.5" cy="47.5" r="1.7" fill="#ffffff"/>
+          <circle cx="60.5" cy="47.5" r="1.7" fill="#ffffff"/>
+          <ellipse cx="29" cy="58" rx="4.8" ry="3" fill="#fda4af" opacity="0.85"/>
+          <ellipse cx="71" cy="58" rx="4.8" ry="3" fill="#fda4af" opacity="0.85"/>
+          <path d="M39 62 Q50 70 61 62" fill="none" stroke="#134e4a" stroke-width="2.8" stroke-linecap="round"/>
+        `,
+      });
+
+      function renderAnimalSvg(animalId) {
+        if (!Object.prototype.hasOwnProperty.call(ANIMAL_PATHS, animalId)) {
+          throw new Error(`Unknown animalId: ${String(animalId)}`);
+        }
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-hidden="true">${ANIMAL_PATHS[animalId]}</svg>`;
+      }
+
+      function renderCardBackSvg() {
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-hidden="true">
+          <circle cx="18" cy="20" r="5" fill="#ffffff" opacity="0.5"/>
+          <circle cx="82" cy="20" r="5" fill="#ffffff" opacity="0.5"/>
+          <circle cx="18" cy="80" r="5" fill="#ffffff" opacity="0.5"/>
+          <circle cx="82" cy="80" r="5" fill="#ffffff" opacity="0.5"/>
+          <circle cx="50" cy="14" r="3.5" fill="#fef08a" opacity="0.85"/>
+          <circle cx="50" cy="86" r="3.5" fill="#fef08a" opacity="0.85"/>
+          <circle cx="14" cy="50" r="3.5" fill="#fef08a" opacity="0.85"/>
+          <circle cx="86" cy="50" r="3.5" fill="#fef08a" opacity="0.85"/>
+          <circle cx="50" cy="50" r="24" fill="#ffffff" opacity="0.92"/>
+          <polygon points="50,31 55.5,42.5 68,44.2 59,53 61.2,65.5 50,59.5 38.8,65.5 41,53 32,44.2 44.5,42.5" fill="#f59e0b" stroke="#b45309" stroke-width="2.2" stroke-linejoin="round"/>
+          <circle cx="46" cy="48" r="1.6" fill="#4a3728"/>
+          <circle cx="54" cy="48" r="1.6" fill="#4a3728"/>
+          <path d="M47 52 Q50 55 53 52" fill="none" stroke="#4a3728" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>`;
+      }
+
+      function renderCardHtml(card, index) {
+        const meta = ANIMAL_BY_ID[card.animalId];
+        if (!meta) {
+          throw new Error(`Unknown animalId in card: ${String(card.animalId)}`);
+        }
+        return `
+          <button
+            type="button"
+            class="memory-card"
+            data-index="${index}"
+            data-animal="${meta.id}"
+            aria-label="动物卡片 ${index + 1}"
+            aria-pressed="false"
+            style="--card-bg:${meta.bgColor};--card-border:${meta.borderColor};"
+          >
+            <span class="card-inner">
+              <span class="card-face card-cover">
+                ${renderCardBackSvg()}
+              </span>
+              <span class="card-face card-reveal">
+                <span class="match-badge" aria-hidden="true">★</span>
+                <span class="animal-art">${renderAnimalSvg(meta.id)}</span>
+                <span class="card-label">${meta.name}</span>
+              </span>
+            </span>
+          </button>
+        `;
+      }
+
+      root.MemoryArt = Object.freeze({
+        ANIMALS,
+        ANIMAL_BY_ID,
+        renderAnimalSvg,
+        renderCardBackSvg,
+        renderCardHtml,
+      });
+    })(globalThis);
+  </script>
+
+  <script id="app-ui">
+    (function (root) {
+      'use strict';
+
+      const MISMATCH_DELAY_MS = 850;
+      const MATCH_DELAY_MS = 420;
+      const STORAGE_KEY = 'memory_match_config_v1';
+
+      function createAudioCue(createCtx) {
+        let ctx = null;
+        const factory =
+          typeof createCtx === 'function'
+            ? createCtx
+            : () => {
+                const Ctor = root.AudioContext || root.webkitAudioContext;
+                return Ctor ? new Ctor() : null;
+              };
+
+        function ensureContext() {
+          if (!ctx) {
+            ctx = factory();
+          }
+          if (!ctx) return null;
+          if (ctx.state !== 'running' && typeof ctx.resume === 'function') {
+            ctx.resume().catch(() => {});
+          }
+          return ctx;
+        }
+
+        function scheduleTone(audioCtx, offsetSec, startFreq, endFreq, durationSec, peakGain, type) {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          const t = audioCtx.currentTime + offsetSec;
+
+          osc.type = type || 'triangle';
+          osc.frequency.setValueAtTime(startFreq, t);
+          osc.frequency.exponentialRampToValueAtTime(Math.max(80, endFreq), t + durationSec);
+
+          gain.gain.setValueAtTime(0.001, t);
+          gain.gain.exponentialRampToValueAtTime(peakGain, t + 0.01);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + durationSec);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(t);
+          osc.stop(t + durationSec + 0.02);
+        }
+
+        function playFlip(enabled) {
+          if (!enabled) return;
+          try {
+            const audioCtx = ensureContext();
+            if (!audioCtx) return;
+            scheduleTone(audioCtx, 0, 360, 560, 0.06, 0.1, 'sine');
+          } catch (_err) {
+            // Audio enhancement is non-critical
+          }
+        }
+
+        function playMatch(enabled) {
+          if (!enabled) return;
+          try {
+            const audioCtx = ensureContext();
+            if (!audioCtx) return;
+            scheduleTone(audioCtx, 0.0, 523.25, 523.25, 0.11, 0.13, 'triangle');
+            scheduleTone(audioCtx, 0.09, 659.25, 659.25, 0.12, 0.14, 'triangle');
+            scheduleTone(audioCtx, 0.18, 783.99, 783.99, 0.18, 0.15, 'sine');
+          } catch (_err) {
+            // Audio enhancement is non-critical
+          }
+        }
+
+        function playMismatch(enabled) {
+          if (!enabled) return;
+          try {
+            const audioCtx = ensureContext();
+            if (!audioCtx) return;
+            scheduleTone(audioCtx, 0.24, 320, 260, 0.11, 0.08, 'sine');
+            scheduleTone(audioCtx, 0.35, 250, 210, 0.12, 0.07, 'sine');
+          } catch (_err) {
+            // Audio enhancement is non-critical
+          }
+        }
+
+        function playWin(enabled) {
+          if (!enabled) return;
+          try {
+            const audioCtx = ensureContext();
+            if (!audioCtx) return;
+            const notes = [
+              [0.0, 523.25, 0.14, 0.14],
+              [0.11, 659.25, 0.14, 0.14],
+              [0.22, 783.99, 0.14, 0.14],
+              [0.34, 1046.5, 0.34, 0.16],
+            ];
+            for (const [offset, freq, dur, gain] of notes) {
+              scheduleTone(audioCtx, offset, freq, freq, dur, gain, 'triangle');
+            }
+          } catch (_err) {
+            // Audio enhancement is non-critical
+          }
+        }
+
+        return {
+          playFlip,
+          playMatch,
+          playMismatch,
+          playWin,
+        };
+      }
+
+      function createAppController(deps) {
+        const {
+          engineApi,
+          artApi,
+          storage = null,
+          storageKey = STORAGE_KEY,
+          audioCue = createAudioCue(),
+          vibrate = () => {},
+          scheduleTimer = setTimeout,
+          cancelTimer = clearTimeout,
+          rng = engineApi.defaultRng,
+          onRender = () => {},
+        } = deps;
+
+        let soundEnabled = true;
+        let game = null;
+        let isResolving = false;
+        let activeTimerId = null;
+        let feedback = null;
+        let lastEvent = { type: 'ready' };
+        let roundNumber = 0;
+
+        function clearActiveTimer() {
+          if (activeTimerId !== null) {
+            cancelTimer(activeTimerId);
+            activeTimerId = null;
+          }
+        }
+
+        function persistConfig() {
+          if (!game) return;
+          engineApi.safeSaveConfig(storage, storageKey, {
+            gridId: game.gridId,
+            playerMode: game.playerMode,
+            soundEnabled,
+          });
+        }
+
+        function buildViewModel() {
+          return {
+            game,
+            soundEnabled,
+            isResolving,
+            feedback,
+            lastEvent,
+            roundNumber,
+          };
+        }
+
+        function render() {
+          onRender(buildViewModel());
+        }
+
+        function startFreshRound(gridId, playerMode) {
+          clearActiveTimer();
+          isResolving = false;
+          feedback = null;
+          lastEvent = { type: 'ready' };
+          roundNumber += 1;
+          game = engineApi.createGameState({
+            gridId,
+            playerMode,
+            rng,
+          });
+        }
+
+        function init() {
+          const loaded = engineApi.safeLoadConfig(storage, storageKey);
+          soundEnabled = loaded.soundEnabled;
+          startFreshRound(loaded.gridId, loaded.playerMode);
+          render();
+        }
+
+        function handleCardTap(cardIndex) {
+          if (isResolving || !game) {
+            return false;
+          }
+          const flipRes = engineApi.flipCard(game, cardIndex);
+          if (!flipRes.accepted) {
+            return false;
+          }
+
+          game = flipRes.state;
+          audioCue.playFlip(soundEnabled);
+
+          if (!flipRes.needsResolve) {
+            lastEvent = {
+              type: 'first-flip',
+              animalId: game.cards[cardIndex].animalId,
+            };
+            render();
+            return true;
+          }
+
+          const pairIndices = game.flippedIndices.slice();
+          isResolving = true;
+
+          if (flipRes.isMatch) {
+            const matchedAnimalId = game.cards[pairIndices[0]].animalId;
+            feedback = { type: 'match', indices: pairIndices };
+            lastEvent = { type: 'match-pending', animalId: matchedAnimalId };
+            render();
+
+            clearActiveTimer();
+            const capturedRound = roundNumber;
+            activeTimerId = scheduleTimer(() => {
+              activeTimerId = null;
+              if (capturedRound !== roundNumber) return;
+              const resolved = engineApi.resolveTurn(game);
+              game = resolved.state;
+              isResolving = false;
+              feedback = null;
+              lastEvent = {
+                type: 'matched',
+                animalId: matchedAnimalId,
+                isComplete: game.isComplete,
+              };
+              audioCue.playMatch(soundEnabled);
+              if (game.isComplete) {
+                audioCue.playWin(soundEnabled);
+                vibrate([20, 40, 30]);
+              } else {
+                vibrate([14]);
+              }
+              render();
+            }, MATCH_DELAY_MS);
+            return true;
+          }
+
+          feedback = { type: 'mismatch', indices: pairIndices };
+          lastEvent = { type: 'mismatch' };
+          audioCue.playMismatch(soundEnabled);
+          render();
+
+          clearActiveTimer();
+          const capturedRound = roundNumber;
+          activeTimerId = scheduleTimer(() => {
+            activeTimerId = null;
+            if (capturedRound !== roundNumber) return;
+            const resolved = engineApi.resolveTurn(game);
+            game = resolved.state;
+            isResolving = false;
+            feedback = null;
+            lastEvent = { type: 'mismatch-resolved' };
+            render();
+          }, MISMATCH_DELAY_MS);
+
+          return true;
+        }
+
+        function restart() {
+          if (!game) return false;
+          startFreshRound(game.gridId, game.playerMode);
+          render();
+          return true;
+        }
+
+        function changeGrid(nextGridId) {
+          const check = engineApi.validateGridId(nextGridId);
+          if (!check.valid || (game && check.gridId === game.gridId)) {
+            return false;
+          }
+          const mode = game ? game.playerMode : engineApi.DEFAULT_PLAYER_MODE;
+          startFreshRound(check.gridId, mode);
+          persistConfig();
+          render();
+          return true;
+        }
+
+        function changePlayerMode(nextMode) {
+          const check = engineApi.validatePlayerMode(nextMode);
+          if (!check.valid || (game && check.playerMode === game.playerMode)) {
+            return false;
+          }
+          const gridId = game ? game.gridId : engineApi.DEFAULT_GRID_ID;
+          startFreshRound(gridId, check.playerMode);
+          persistConfig();
+          render();
+          return true;
+        }
+
+        function toggleSound() {
+          soundEnabled = !soundEnabled;
+          persistConfig();
+          render();
+        }
+
+        return {
+          init,
+          handleCardTap,
+          restart,
+          changeGrid,
+          changePlayerMode,
+          toggleSound,
+        };
+      }
+
+      function mountBrowserApp() {
+        if (typeof document === 'undefined' || !document.getElementById('app')) {
+          return;
+        }
+
+        const engineApi = root.MemoryEngine;
+        const artApi = root.MemoryArt;
+
+        const elStatusDot = document.getElementById('status-dot');
+        const elStatusText = document.getElementById('status-text');
+        const elBtnSound = document.getElementById('btn-sound');
+        const elBtnRestart = document.getElementById('btn-restart');
+        const elGridPills = document.getElementById('grid-pills');
+        const elModePills = document.getElementById('mode-pills');
+        const elSoloBanner = document.getElementById('solo-banner');
+        const elHudMessage = document.getElementById('hud-message');
+        const elSoloPairsChip = document.getElementById('solo-pairs-chip');
+        const elPkScoreboard = document.getElementById('pk-scoreboard');
+        const elTeamRed = document.getElementById('team-red');
+        const elTeamBlue = document.getElementById('team-blue');
+        const elScoreRed = document.getElementById('score-red');
+        const elScoreBlue = document.getElementById('score-blue');
+        const elCardBoard = document.getElementById('card-board');
+        const elWinOverlay = document.getElementById('win-overlay');
+        const elWinStars = document.getElementById('win-stars');
+        const elWinTitle = document.getElementById('win-title');
+        const elWinSubtitle = document.getElementById('win-subtitle');
+        const elBtnPlayAgain = document.getElementById('btn-play-again');
+
+        let renderedRound = -1;
+
+        function getAnimalName(animalId) {
+          const meta = artApi.ANIMAL_BY_ID[animalId];
+          return meta ? meta.name : '动物';
+        }
+
+        function ensureBoardStructure(vm) {
+          const { game, roundNumber } = vm;
+          if (renderedRound === roundNumber) {
+            return;
+          }
+          renderedRound = roundNumber;
+          elCardBoard.setAttribute('data-grid', game.gridId);
+          elCardBoard.style.setProperty('--cols', String(game.cols));
+          elCardBoard.style.setProperty('--rows', String(game.rows));
+          elCardBoard.innerHTML = game.cards
+            .map((card, idx) => artApi.renderCardHtml(card, idx))
+            .join('');
+        }
+
+        function updateHudText(vm) {
+          const { game, lastEvent } = vm;
+          const remaining = game.totalPairs - game.matchedCount;
+
+          if (game.playerMode === 'pk') {
+            elStatusDot.className = `status-dot ${game.currentPlayer === 0 ? 'is-red' : 'is-blue'}`;
+            const turnLabel = game.currentPlayer === 0 ? '红队回合' : '蓝队回合';
+            elStatusText.textContent = game.isComplete
+              ? `游戏结束 · ${game.moves} 步`
+              : `${turnLabel} · 剩 ${remaining} 对`;
+          } else {
+            elStatusDot.className = 'status-dot';
+            elStatusText.textContent = `剩 ${remaining} 对 · ${game.moves} 步`;
+          }
+
+          const isPk = game.playerMode === 'pk';
+          elSoloBanner.classList.toggle('is-hidden', isPk);
+          elPkScoreboard.classList.toggle('is-hidden', !isPk);
+
+          if (!isPk) {
+            elSoloPairsChip.textContent = `${game.matchedCount} / ${game.totalPairs} 对`;
+            if (lastEvent.type === 'first-flip') {
+              elHudMessage.textContent = `翻到了${getAnimalName(lastEvent.animalId)}，再找它的好朋友！`;
+            } else if (lastEvent.type === 'match-pending' || lastEvent.type === 'matched') {
+              elHudMessage.textContent = `太棒啦！找到一对${getAnimalName(lastEvent.animalId)}！`;
+            } else if (lastEvent.type === 'mismatch') {
+              elHudMessage.textContent = '差一点点，记住它们的位置哦～';
+            } else {
+              elHudMessage.textContent = '翻开两张卡片，找找动物朋友吧！';
+            }
+          } else {
+            elScoreRed.textContent = `${game.scores[0]} 对`;
+            elScoreBlue.textContent = `${game.scores[1]} 对`;
+            elTeamRed.classList.toggle('is-turn', !game.isComplete && game.currentPlayer === 0);
+            elTeamBlue.classList.toggle('is-turn', !game.isComplete && game.currentPlayer === 1);
+          }
+        }
+
+        function renderDom(vm) {
+          const { game, feedback } = vm;
+
+          elBtnSound.textContent = vm.soundEnabled ? '🔊' : '🔇';
+          elBtnSound.classList.toggle('is-muted', !vm.soundEnabled);
+
+          elGridPills.querySelectorAll('[data-grid]').forEach((btn) => {
+            btn.classList.toggle('is-active', btn.getAttribute('data-grid') === game.gridId);
+          });
+          elModePills.querySelectorAll('[data-mode]').forEach((btn) => {
+            btn.classList.toggle('is-active', btn.getAttribute('data-mode') === game.playerMode);
+          });
+
+          updateHudText(vm);
+          ensureBoardStructure(vm);
+
+          const feedbackSet = new Set(feedback ? feedback.indices : []);
+          const isMatchFeedback = Boolean(feedback && feedback.type === 'match');
+          const isMismatchFeedback = Boolean(feedback && feedback.type === 'mismatch');
+
+          elCardBoard.querySelectorAll('.memory-card').forEach((cardEl) => {
+            const idx = Number(cardEl.getAttribute('data-index'));
+            const card = game.cards[idx];
+            if (!card) return;
+            const isFlipped = game.flippedIndices.includes(idx);
+            const isMatched = card.matched;
+
+            cardEl.classList.toggle('is-flipped', isFlipped);
+            cardEl.classList.toggle('is-matched', isMatched);
+            cardEl.classList.toggle('is-match-pop', isMatchFeedback && feedbackSet.has(idx));
+            cardEl.classList.toggle('is-mismatch', isMismatchFeedback && feedbackSet.has(idx));
+            cardEl.setAttribute('aria-pressed', isFlipped || isMatched ? 'true' : 'false');
+            cardEl.disabled = isMatched;
+          });
+
+          if (game.isComplete) {
+            if (game.playerMode === 'pk') {
+              if (game.winner === 0) {
+                elWinStars.textContent = '🔴 🏆';
+                elWinTitle.textContent = '红队获胜！';
+              } else if (game.winner === 1) {
+                elWinStars.textContent = '🔵 🏆';
+                elWinTitle.textContent = '蓝队获胜！';
+              } else {
+                elWinStars.textContent = '🤝 🎉';
+                elWinTitle.textContent = '平局啦！';
+              }
+              elWinSubtitle.textContent = `红队 ${game.scores[0]} 对 · 蓝队 ${game.scores[1]} 对（共 ${game.moves} 步）`;
+            } else {
+              elWinStars.textContent = '⭐⭐⭐';
+              elWinTitle.textContent = '太棒啦！全部配对成功！';
+              elWinSubtitle.textContent = `一共翻了 ${game.moves} 步，找到全部 ${game.totalPairs} 对小动物`;
+            }
+            elWinOverlay.classList.add('is-visible');
+          } else {
+            elWinOverlay.classList.remove('is-visible');
+          }
+        }
+
+        let safeStorage = null;
+        try {
+          safeStorage = root.localStorage;
+        } catch (_err) {
+          safeStorage = null;
+        }
+
+        const controller = createAppController({
+          engineApi,
+          artApi,
+          storage: safeStorage,
+          storageKey: STORAGE_KEY,
+          audioCue: createAudioCue(),
+          vibrate: (pattern) => {
+            try {
+              if (root.navigator && typeof root.navigator.vibrate === 'function') {
+                root.navigator.vibrate(pattern || 12);
+              }
+            } catch (_err) {
+              // Ignore unsupported vibration APIs
+            }
+          },
+          onRender: renderDom,
+        });
+
+        elCardBoard.addEventListener('click', (e) => {
+          const cardEl = e.target.closest('.memory-card[data-index]');
+          if (!cardEl) return;
+          controller.handleCardTap(Number(cardEl.getAttribute('data-index')));
+        });
+
+        elGridPills.addEventListener('click', (e) => {
+          const btn = e.target.closest('button[data-grid]');
+          if (!btn) return;
+          controller.changeGrid(btn.getAttribute('data-grid'));
+        });
+
+        elModePills.addEventListener('click', (e) => {
+          const btn = e.target.closest('button[data-mode]');
+          if (!btn) return;
+          controller.changePlayerMode(btn.getAttribute('data-mode'));
+        });
+
+        elBtnSound.addEventListener('click', () => controller.toggleSound());
+        elBtnRestart.addEventListener('click', () => controller.restart());
+        elBtnPlayAgain.addEventListener('click', () => controller.restart());
+
+        controller.init();
+      }
+
+      root.MemoryApp = Object.freeze({
+        MISMATCH_DELAY_MS,
+        MATCH_DELAY_MS,
+        STORAGE_KEY,
+        createAudioCue,
+        createAppController,
+      });
+
+      mountBrowserApp();
+    })(globalThis);
+  </script>
+</body>
+</html>

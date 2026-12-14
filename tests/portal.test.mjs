@@ -10,10 +10,20 @@ const PORTAL_INDEX = path.join(ROOT_DIR, 'index.html');
 const BUNNY_INDEX = path.join(ROOT_DIR, 'funny-bunny', 'index.html');
 const DICE_INDEX = path.join(ROOT_DIR, 'dice', 'index.html');
 
+const ORBIT_INDEX = path.join(ROOT_DIR, 'orbit-sling', 'index.html');
+const MEMORY_INDEX = path.join(ROOT_DIR, 'memory-match', 'index.html');
+const MISSING_INDEX = path.join(ROOT_DIR, 'whats-missing', 'index.html');
+const TRAIN_INDEX = path.join(ROOT_DIR, 'pattern-train', 'index.html');
+const README_PATH = path.join(ROOT_DIR, 'README.md');
+
 test('test_portal_and_subproject_entry_files_exist', () => {
   assert.ok(fs.existsSync(PORTAL_INDEX), 'good-idea/index.html must exist');
   assert.ok(fs.existsSync(BUNNY_INDEX), 'good-idea/funny-bunny/index.html must exist');
   assert.ok(fs.existsSync(DICE_INDEX), 'good-idea/dice/index.html must exist');
+  assert.ok(fs.existsSync(ORBIT_INDEX), 'good-idea/orbit-sling/index.html must exist');
+  assert.ok(fs.existsSync(MEMORY_INDEX), 'good-idea/memory-match/index.html must exist');
+  assert.ok(fs.existsSync(MISSING_INDEX), 'good-idea/whats-missing/index.html must exist');
+  assert.ok(fs.existsSync(TRAIN_INDEX), 'good-idea/pattern-train/index.html must exist');
 });
 
 test('test_portal_uses_relative_subproject_links_and_zero_external_urls', () => {
@@ -54,7 +64,6 @@ test('test_funny_bunny_subproject_is_standalone_single_file', () => {
 });
 
 test('test_portal_registers_orbit_sling_with_relative_link_and_zero_external_urls', () => {
-  const ORBIT_INDEX = path.join(ROOT_DIR, 'orbit-sling', 'index.html');
   assert.ok(fs.existsSync(ORBIT_INDEX), 'good-idea/orbit-sling/index.html must exist');
   const html = fs.readFileSync(PORTAL_INDEX, 'utf8');
   assert.ok(
@@ -67,4 +76,30 @@ test('test_portal_registers_orbit_sling_with_relative_link_and_zero_external_url
     'portal must not use root-relative /orbit-sling link'
   );
   assert.ok(html.includes('星轨跃迁'), 'portal must display Orbit Sling project title');
+});
+
+test('test_portal_registers_kids_games_and_updates_count_and_readme', () => {
+  const html = fs.readFileSync(PORTAL_INDEX, 'utf8');
+  const readme = fs.readFileSync(README_PATH, 'utf8');
+
+  assert.ok(html.includes('已上线 6 个小工具'), 'portal count-pill must reflect all 6 live tools');
+
+  const kidsGames = [
+    { slug: 'memory-match', title: '动物翻翻乐', file: MEMORY_INDEX },
+    { slug: 'whats-missing', title: '少了一个魔术盒', file: MISSING_INDEX },
+    { slug: 'pattern-train', title: '规律小火车', file: TRAIN_INDEX },
+  ];
+
+  for (const game of kidsGames) {
+    const relPattern = new RegExp(`href=["']\\./${game.slug}/["']`);
+    const rootPattern = new RegExp(`href=["']/${game.slug}`);
+    assert.ok(relPattern.test(html), `portal must link to ./${game.slug}/`);
+    assert.equal(rootPattern.test(html), false, `portal must not use root-relative /${game.slug}`);
+    assert.ok(html.includes(game.title), `portal must display ${game.title}`);
+    assert.ok(readme.includes(`${game.slug}/`), `README.md must document ${game.slug}/`);
+
+    const subHtml = fs.readFileSync(game.file, 'utf8');
+    const withoutXmlns = subHtml.replace(/xmlns="http:\/\/www\.w3\.org\/2000\/svg"/g, '');
+    assert.equal(/https?:\/\//i.test(withoutXmlns), false, `${game.slug}/index.html must contain zero external URLs`);
+  }
 });

@@ -1,0 +1,690 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT_DIR = path.resolve(__dirname, '..');
+const MEMORY_INDEX = path.join(ROOT_DIR, 'memory-match', 'index.html');
+
+function extractScriptById(html, id) {
+  const escapedId = id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const pattern = new RegExp(`<script[^>]*id=["']${escapedId}["'][^>]*>([\\s\\S]*?)<\\/script>`, 'i');
+  const match = html.match(pattern);
+  if (!match) {
+    throw new Error(`Missing <script id="${id}"> in memory-match/index.html`);
+  }
+  return match[1];
+}
+
+function plain(val) {
+  return JSON.parse(JSON.stringify(val));
+}
+
+function loadMemoryRuntime() {
+  const html = fs.readFileSync(MEMORY_INDEX, 'utf8');
+  const context = {
+    globalThis: null,
+    Math,
+    JSON,
+    Number,
+    Array,
+    Object,
+    String,
+    Boolean,
+    Error,
+    RangeError,
+    Set,
+    Map,
+    setTimeout,
+    clearTimeout,
+  };
+  context.globalThis = context;
+  vm.createContext(context);
+  vm.runInContext(extractScriptById(html, 'memory-engine'), context);
+  vm.runInContext(extractScriptById(html, 'memory-art'), context);
+  vm.runInContext(extractScriptById(html, 'app-ui'), context);
+  return { html, runtime: context };
+}
+
+function makeCycleRng(seq) {
+  let idx = 0;
+  return () => {
+    const val = seq[idx % seq.length];
+    idx += 1;
+    return val;
+  };
+}
+
+function findMismatchPair(cards) {
+  for (let i = 0; i < cards.length; i += 1) {
+    for (let j = i + 1; j < cards.length; j += 1) {
+      if (!cards[i].matched && !cards[j].matched && cards[i].animalId !== cards[j].animalId) {
+        return [i, j];
+      }
+    }
+  }
+  throw new Error('Expected at least one mismatch pair');
+}
+
+function findMatchingPair(cards) {
+  for (let i = 0; i < cards.length; i += 1) {
+    for (let j = i + 1; j < cards.length; j += 1) {
+      if (!cards[i].matched && !cards[j].matched && cards[i].animalId === cards[j].animalId) {
+        return [i, j];
+      }
+    }
+  }
+  throw new Error('Expected at least one matching pair');
+}
+
+function findThirdUnmatchedIndex(cards, excludedA, excludedB) {
+  for (let i = 0; i < cards.length; i += 1) {
+    if (i !== excludedA && i !== excludedB && !cards[i].matched) {
+      return i;
+    }
+  }
+  throw new Error('Expected third unmatched card');
+}
+
+test('test_memory_match_page_is_standalone_single_file_with_relative_home_link', () => {
+  assert.ok(fs.existsSync(MEMORY_INDEX), 'good-idea/memory-match/index.html must exist');
+  const html = fs.readFileSync(MEMORY_INDEX, 'utf8');
+  const withoutXmlns = html.replace(/xmlns="http:\/\/www\.w3\.org\/2000\/svg"/g, '');
+  assert.equal(/https?:\/\//i.test(withoutXmlns), false, 'memory-match/index.html must contain zero external URLs');
+  assert.equal(/<script[^>]+src=/i.test(html), false, 'memory-match/index.html must not load external scripts');
+  assert.equal(/<link[^>]+rel=["']stylesheet["']/i.test(html), false, 'memory-match/index.html must not load external CSS');
+  assert.ok(html.includes('viewport-fit=cover'), 'memory-match/index.html must declare mobile viewport-fit=cover');
+  assert.ok(/href=["']\.\.\/["']/.test(html), 'memory-match/index.html must include relative back link to ../');
+  assert.ok(html.includes('<title>动物翻翻乐 · Good Idea</title>'), 'must use expected title');
+  assert.ok(html.includes('100dvh'), 'must lock height to 100dvh');
+  assert.ok(html.includes('touch-action: manipulation'), 'must set touch-action: manipulation');
+  assert.ok(html.includes('prefers-reduced-motion'), 'must respect prefers-reduced-motion');
+  assert.ok(html.includes('id="btn-sound"'), 'must include #btn-sound');
+  assert.ok(html.includes('id="btn-restart"'), 'must include #btn-restart');
+  assert.ok(html.includes('2×3') && html.includes('3×4') && html.includes('4×4'), 'must render grid pills');
+  assert.ok(html.includes('单人闯关') && html.includes('亲子 PK'), 'must render player mode toggles');
+  assert.ok(html.includes('memory_match_config_v1'), 'must use independent storage key');
+});
+
+test('test_memory_engine_validates_grids_and_player_modes', () => {
+  const { runtime } = loadMemoryRuntime();
+  const { GRID_CONFIGS, validateGridId, validatePlayerMode } = runtime.MemoryEngine;
+
+  assert.deepEqual(plain(GRID_CONFIGS['2x3']), {
+    id: '2x3',
+    label: '2×3',
+    cols: 3,
+    rows: 2,
+    pairs: 3,
+    cards: 6,
+  });
+  assert.deepEqual(plain(GRID_CONFIGS['3x4']), {
+    id: '3x4',
+    label: '3×4',
+    cols: 3,
+    rows: 4,
+    pairs: 6,
+    cards: 12,
+  });
+  assert.deepEqual(plain(GRID_CONFIGS['4x4']), {
+    id: '4x4',
+    label: '4×4',
+    cols: 4,
+    rows: 4,
+    pairs: 8,
+    cards: 16,
+  });
+
+  for (const id of ['2x3', '3x4', '4x4']) {
+    const res = validateGridId(id);
+    assert.equal(res.valid, true);
+    assert.equal(res.gridId, id);
+  }
+  for (const bad of ['1x2', '5x4', '', null, undefined, 12]) {
+    assert.equal(validateGridId(bad).valid, false, `expected ${String(bad)} to be invalid gridId`);
+  }
+
+  for (const mode of ['solo', 'pk']) {
+    const res = validatePlayerMode(mode);
+    assert.equal(res.valid, true);
+    assert.equal(res.playerMode, mode);
+  }
+  for (const bad of ['2p', 'coop', '', null, undefined, 0]) {
+    assert.equal(validatePlayerMode(bad).valid, false, `expected ${String(bad)} to be invalid mode`);
+  }
+});
+
+test('test_memory_engine_create_deck_produces_exact_pairs_and_shuffles', () => {
+  const { runtime } = loadMemoryRuntime();
+  const { ANIMAL_IDS, createDeck } = runtime.MemoryEngine;
+
+  assert.equal(ANIMAL_IDS.length >= 8, true);
+
+  for (const pairCount of [3, 6, 8]) {
+    const deck = createDeck(pairCount, makeCycleRng([0.13, 0.71, 0.42, 0.89, 0.27]));
+    assert.equal(deck.length, pairCount * 2);
+
+    const counts = new Map();
+    const uids = new Set();
+    for (const card of deck) {
+      assert.equal(ANIMAL_IDS.includes(card.animalId), true);
+      assert.equal(card.matched, false);
+      assert.equal(uids.has(card.uid), false);
+      uids.add(card.uid);
+      counts.set(card.animalId, (counts.get(card.animalId) || 0) + 1);
+    }
+    assert.equal(counts.size, pairCount);
+    for (const count of counts.values()) {
+      assert.equal(count, 2);
+    }
+  }
+
+  const deckA = createDeck(6, makeCycleRng([0.11, 0.83, 0.37, 0.61]));
+  const deckB = createDeck(6, makeCycleRng([0.92, 0.04, 0.55, 0.29]));
+  assert.notDeepEqual(
+    deckA.map((c) => c.animalId),
+    deckB.map((c) => c.animalId),
+    'different RNG sequences should shuffle cards differently'
+  );
+
+  for (const bad of [0, -1, 9, 2.5, '4', null]) {
+    assert.throws(() => createDeck(bad));
+  }
+});
+
+test('test_memory_engine_flip_card_enforces_rules_and_rejects_invalid_taps', () => {
+  const { runtime } = loadMemoryRuntime();
+  const { createGameState, flipCard, resolveTurn } = runtime.MemoryEngine;
+
+  let state = createGameState({
+    gridId: '2x3',
+    playerMode: 'solo',
+    rng: makeCycleRng([0.17, 0.64, 0.31, 0.88]),
+  });
+
+  assert.equal(state.gridId, '2x3');
+  assert.equal(state.cols, 3);
+  assert.equal(state.rows, 2);
+  assert.equal(state.cards.length, 6);
+  assert.equal(state.totalPairs, 3);
+  assert.equal(state.matchedCount, 0);
+  assert.equal(state.moves, 0);
+  assert.equal(state.playerMode, 'solo');
+  assert.equal(state.currentPlayer, 0);
+  assert.deepEqual(plain(state.scores), [0, 0]);
+  assert.equal(state.isComplete, false);
+  assert.equal(state.winner, null);
+
+  for (const badIdx of [-1, 6, 99, 1.2, NaN, '0', null, undefined]) {
+    const res = flipCard(state, badIdx);
+    assert.equal(res.accepted, false);
+    assert.equal(res.needsResolve, false);
+    assert.equal(res.isMatch, null);
+  }
+
+  const [mA, mB] = findMatchingPair(state.cards);
+  const third = findThirdUnmatchedIndex(state.cards, mA, mB);
+
+  // First flip succeeds
+  const f1 = flipCard(state, mA);
+  assert.equal(f1.accepted, true);
+  assert.equal(f1.needsResolve, false);
+  assert.equal(f1.isMatch, null);
+  state = f1.state;
+  assert.deepEqual(plain(state.flippedIndices), [mA]);
+
+  // Re-flipping the same card is ignored
+  const sameTap = flipCard(state, mA);
+  assert.equal(sameTap.accepted, false);
+  assert.deepEqual(plain(sameTap.state.flippedIndices), [mA]);
+
+  // Second flip triggers resolve needed + detects match
+  const f2 = flipCard(state, mB);
+  assert.equal(f2.accepted, true);
+  assert.equal(f2.needsResolve, true);
+  assert.equal(f2.isMatch, true);
+  state = f2.state;
+  assert.deepEqual(plain(state.flippedIndices), [mA, mB]);
+
+  // Third flip while two cards are flipped is ignored
+  const f3 = flipCard(state, third);
+  assert.equal(f3.accepted, false);
+  assert.deepEqual(plain(f3.state.flippedIndices), [mA, mB]);
+
+  // Resolve match, then tapping matched card is ignored
+  state = resolveTurn(state).state;
+  assert.equal(state.cards[mA].matched, true);
+  assert.equal(state.cards[mB].matched, true);
+  assert.equal(flipCard(state, mA).accepted, false);
+  assert.equal(flipCard(state, mB).accepted, false);
+});
+
+test('test_memory_engine_resolve_turn_handles_solo_and_pk_scoring_turns_and_winners', () => {
+  const { runtime } = loadMemoryRuntime();
+  const { createGameState, flipCard, resolveTurn } = runtime.MemoryEngine;
+
+  // 1) Solo full game flow
+  let solo = createGameState({
+    gridId: '2x3',
+    playerMode: 'solo',
+    rng: makeCycleRng([0.23, 0.77, 0.41, 0.91]),
+  });
+
+  // Safe no-op when fewer than 2 flipped
+  assert.equal(resolveTurn(solo).resolved, false);
+
+  const [misA, misB] = findMismatchPair(solo.cards);
+  solo = flipCard(solo, misA).state;
+  solo = flipCard(solo, misB).state;
+  const misRes = resolveTurn(solo);
+  assert.equal(misRes.resolved, true);
+  assert.equal(misRes.isMatch, false);
+  solo = misRes.state;
+  assert.equal(solo.moves, 1);
+  assert.equal(solo.matchedCount, 0);
+  assert.deepEqual(plain(solo.flippedIndices), []);
+  assert.equal(solo.currentPlayer, 0);
+  assert.deepEqual(plain(solo.scores), [0, 0]);
+
+  while (!solo.isComplete) {
+    const [a, b] = findMatchingPair(solo.cards);
+    solo = flipCard(solo, a).state;
+    solo = flipCard(solo, b).state;
+    solo = resolveTurn(solo).state;
+  }
+  assert.equal(solo.matchedCount, 3);
+  assert.equal(solo.moves, 4);
+  assert.equal(solo.isComplete, true);
+  assert.equal(solo.winner, null);
+  assert.equal(flipCard(solo, 0).accepted, false, 'completed game rejects flips');
+
+  // 2) PK mode: match keeps turn + scores +1; mismatch switches turn; winner 1 wins
+  let pk = createGameState({
+    gridId: '2x3',
+    playerMode: 'pk',
+    rng: makeCycleRng([0.35, 0.12, 0.87, 0.49]),
+  });
+  assert.equal(pk.currentPlayer, 0);
+
+  // Player 0 mismatches -> turn switches to Player 1
+  const [pMisA, pMisB] = findMismatchPair(pk.cards);
+  pk = flipCard(pk, pMisA).state;
+  pk = flipCard(pk, pMisB).state;
+  pk = resolveTurn(pk).state;
+  assert.equal(pk.currentPlayer, 1);
+  assert.deepEqual(plain(pk.scores), [0, 0]);
+
+  // Player 1 matches first pair -> keeps turn, score [0, 1]
+  const [p1A, p1B] = findMatchingPair(pk.cards);
+  pk = flipCard(pk, p1A).state;
+  pk = flipCard(pk, p1B).state;
+  pk = resolveTurn(pk).state;
+  assert.equal(pk.currentPlayer, 1, 'PK mode rewards match with another turn');
+  assert.deepEqual(plain(pk.scores), [0, 1]);
+
+  // Player 1 matches remaining 2 pairs -> Player 1 wins 3-0
+  while (!pk.isComplete) {
+    const [a, b] = findMatchingPair(pk.cards);
+    pk = flipCard(pk, a).state;
+    pk = flipCard(pk, b).state;
+    pk = resolveTurn(pk).state;
+  }
+  assert.equal(pk.isComplete, true);
+  assert.deepEqual(plain(pk.scores), [0, 3]);
+  assert.equal(pk.winner, 1);
+
+  // 3) PK tie detection on 3x4 (6 pairs -> 3 vs 3)
+  let tieGame = createGameState({
+    gridId: '3x4',
+    playerMode: 'pk',
+    rng: makeCycleRng([0.52, 0.19, 0.74, 0.08]),
+  });
+  for (let i = 0; i < 3; i += 1) {
+    const [a, b] = findMatchingPair(tieGame.cards);
+    tieGame = flipCard(tieGame, a).state;
+    tieGame = flipCard(tieGame, b).state;
+    tieGame = resolveTurn(tieGame).state;
+  }
+  assert.deepEqual(plain(tieGame.scores), [3, 0]);
+  // Force turn switch via mismatch
+  const [tMisA, tMisB] = findMismatchPair(tieGame.cards);
+  tieGame = flipCard(tieGame, tMisA).state;
+  tieGame = flipCard(tieGame, tMisB).state;
+  tieGame = resolveTurn(tieGame).state;
+  assert.equal(tieGame.currentPlayer, 1);
+  // Player 1 scores remaining 3 pairs
+  while (!tieGame.isComplete) {
+    const [a, b] = findMatchingPair(tieGame.cards);
+    tieGame = flipCard(tieGame, a).state;
+    tieGame = flipCard(tieGame, b).state;
+    tieGame = resolveTurn(tieGame).state;
+  }
+  assert.deepEqual(plain(tieGame.scores), [3, 3]);
+  assert.equal(tieGame.winner, 'tie');
+});
+
+test('test_memory_engine_safe_storage_handles_corruption_and_valid_persistence', () => {
+  const { runtime } = loadMemoryRuntime();
+  const { STORAGE_KEY, safeLoadConfig, safeSaveConfig } = runtime.MemoryEngine;
+
+  assert.equal(STORAGE_KEY, 'memory_match_config_v1');
+
+  const store = new Map();
+  const storage = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, v),
+  };
+
+  // Missing -> defaults
+  assert.deepEqual(plain(safeLoadConfig(storage, STORAGE_KEY)), {
+    gridId: '3x4',
+    playerMode: 'solo',
+    soundEnabled: true,
+  });
+
+  // Corrupt JSON -> defaults
+  storage.setItem(STORAGE_KEY, '{not-valid-json');
+  assert.deepEqual(plain(safeLoadConfig(storage, STORAGE_KEY)), {
+    gridId: '3x4',
+    playerMode: 'solo',
+    soundEnabled: true,
+  });
+
+  // Invalid values inside JSON -> field-level fallbacks
+  storage.setItem(
+    STORAGE_KEY,
+    JSON.stringify({ gridId: '9x9', playerMode: 'cpu', soundEnabled: false })
+  );
+  assert.deepEqual(plain(safeLoadConfig(storage, STORAGE_KEY)), {
+    gridId: '3x4',
+    playerMode: 'solo',
+    soundEnabled: false,
+  });
+
+  // Save valid payload -> reloads intact
+  assert.equal(
+    safeSaveConfig(storage, STORAGE_KEY, {
+      gridId: '4x4',
+      playerMode: 'pk',
+      soundEnabled: false,
+    }),
+    true
+  );
+  assert.deepEqual(plain(safeLoadConfig(storage, STORAGE_KEY)), {
+    gridId: '4x4',
+    playerMode: 'pk',
+    soundEnabled: false,
+  });
+
+  // Broken storage throws safely on save
+  const brokenStorage = {
+    getItem: () => {
+      throw new Error('blocked');
+    },
+    setItem: () => {
+      throw new Error('quota exceeded');
+    },
+  };
+  assert.equal(safeSaveConfig(brokenStorage, STORAGE_KEY, { gridId: '2x3' }), false);
+  assert.deepEqual(plain(safeLoadConfig(brokenStorage, STORAGE_KEY)), {
+    gridId: '3x4',
+    playerMode: 'solo',
+    soundEnabled: true,
+  });
+});
+
+test('test_memory_art_renders_8_distinct_animals_and_card_back_svgs', () => {
+  const { runtime } = loadMemoryRuntime();
+  const { ANIMALS, ANIMAL_BY_ID, renderAnimalSvg, renderCardBackSvg, renderCardHtml } = runtime.MemoryArt;
+
+  const expectedIds = ['cat', 'dog', 'bunny', 'bear', 'frog', 'duck', 'pig', 'dino'];
+  assert.equal(ANIMALS.length >= 8, true);
+
+  const seenSvgs = new Set();
+  const seenColors = new Set();
+
+  for (const id of expectedIds) {
+    const meta = ANIMAL_BY_ID[id];
+    assert.ok(meta, `missing animal metadata for ${id}`);
+    assert.ok(typeof meta.name === 'string' && meta.name.length >= 2, `missing Chinese caption for ${id}`);
+    assert.ok(typeof meta.bgColor === 'string' && meta.bgColor.startsWith('#'), `missing bgColor for ${id}`);
+    assert.equal(seenColors.has(meta.bgColor), false, `duplicate bgColor for ${id}`);
+    seenColors.add(meta.bgColor);
+
+    const svg = renderAnimalSvg(id);
+    assert.ok(svg.includes('<svg') && svg.includes('</svg>'), `invalid SVG for ${id}`);
+    assert.ok(/<(path|circle|ellipse|polygon|rect)\b/i.test(svg), `empty SVG artwork for ${id}`);
+    assert.equal(seenSvgs.has(svg), false, `duplicate SVG artwork for ${id}`);
+    seenSvgs.add(svg);
+  }
+
+  assert.throws(() => renderAnimalSvg('unicorn'));
+
+  const backSvg = renderCardBackSvg();
+  assert.ok(backSvg.includes('<svg') && backSvg.includes('</svg>'));
+  assert.ok(/<(path|circle|polygon|rect)\b/i.test(backSvg));
+
+  const cardHtml = renderCardHtml({ uid: 'cat-0', animalId: 'cat', matched: false }, 2);
+  assert.ok(cardHtml.includes('data-index="2"'));
+  assert.ok(cardHtml.includes('data-animal="cat"'));
+  assert.ok(cardHtml.includes('小猫'));
+  assert.ok(cardHtml.includes('<svg'));
+});
+
+test('test_memory_app_controller_locks_during_timers_cancels_on_restart_and_persists_settings', () => {
+  const { runtime } = loadMemoryRuntime();
+  const { MemoryEngine, MemoryArt, MemoryApp } = runtime;
+
+  assert.equal(MemoryApp.MISMATCH_DELAY_MS, 850);
+
+  const store = new Map();
+  const storage = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, v),
+  };
+
+  const timers = [];
+  const cues = [];
+  let latestVm = null;
+
+  const controller = MemoryApp.createAppController({
+    engineApi: MemoryEngine,
+    artApi: MemoryArt,
+    storage,
+    storageKey: MemoryEngine.STORAGE_KEY,
+    audioCue: {
+      playFlip: (enabled) => cues.push({ type: 'flip', enabled }),
+      playMatch: (enabled) => cues.push({ type: 'match', enabled }),
+      playMismatch: (enabled) => cues.push({ type: 'mismatch', enabled }),
+      playWin: (enabled) => cues.push({ type: 'win', enabled }),
+    },
+    scheduleTimer: (fn, ms) => {
+      const id = timers.length + 1;
+      timers.push({ id, fn, ms, cancelled: false });
+      return id;
+    },
+    cancelTimer: (id) => {
+      const t = timers.find((item) => item.id === id);
+      if (t) t.cancelled = true;
+    },
+    rng: makeCycleRng([0.14, 0.79, 0.43, 0.62, 0.25]),
+    onRender: (vm) => {
+      latestVm = vm;
+    },
+  });
+
+  controller.init();
+  assert.equal(latestVm.game.gridId, '3x4');
+  assert.equal(latestVm.game.playerMode, 'solo');
+  assert.equal(latestVm.isResolving, false);
+  assert.equal(latestVm.soundEnabled, true);
+  const initialRound = latestVm.roundNumber;
+
+  // 1) Mismatch flow + rapid double-tap locking
+  const [misA, misB] = findMismatchPair(latestVm.game.cards);
+  const thirdIdx = findThirdUnmatchedIndex(latestVm.game.cards, misA, misB);
+
+  assert.equal(controller.handleCardTap(misA), true);
+  assert.equal(latestVm.isResolving, false);
+  assert.equal(controller.handleCardTap(misA), false, 're-tapping flipped card must be blocked');
+
+  assert.equal(controller.handleCardTap(misB), true);
+  assert.equal(latestVm.isResolving, true);
+  assert.equal(latestVm.feedback.type, 'mismatch');
+  assert.equal(
+    controller.handleCardTap(thirdIdx),
+    false,
+    'rapid 3rd tap during mismatch reveal must be locked'
+  );
+
+  const mismatchTimer = timers.find((t) => !t.cancelled && t.ms === MemoryApp.MISMATCH_DELAY_MS);
+  assert.ok(mismatchTimer, 'expected mismatch timer to be scheduled');
+  mismatchTimer.fn();
+  assert.equal(latestVm.isResolving, false);
+  assert.equal(latestVm.feedback, null);
+  assert.equal(latestVm.game.moves, 1);
+  assert.deepEqual(plain(latestVm.game.flippedIndices), []);
+
+  // 2) Match flow + rapid tap locking during match celebration
+  const [matA, matB] = findMatchingPair(latestVm.game.cards);
+  const matThird = findThirdUnmatchedIndex(latestVm.game.cards, matA, matB);
+
+  assert.equal(controller.handleCardTap(matA), true);
+  assert.equal(controller.handleCardTap(matB), true);
+  assert.equal(latestVm.isResolving, true);
+  assert.equal(latestVm.feedback.type, 'match');
+  assert.equal(controller.handleCardTap(matThird), false, 'tap during match celebration must be locked');
+
+  const matchTimer = timers.find((t) => !t.cancelled && t.ms === MemoryApp.MATCH_DELAY_MS);
+  assert.ok(matchTimer, 'expected match timer to be scheduled');
+  matchTimer.fn();
+  assert.equal(latestVm.isResolving, false);
+  assert.equal(latestVm.game.matchedCount, 1);
+  assert.ok(cues.some((c) => c.type === 'match' && c.enabled === true));
+
+  // 3) Restart cancels any pending mismatch timer cleanly
+  const [misC, misD] = findMismatchPair(latestVm.game.cards);
+  controller.handleCardTap(misC);
+  controller.handleCardTap(misD);
+  const pendingBeforeRestart = timers[timers.length - 1];
+  assert.equal(pendingBeforeRestart.cancelled, false);
+  assert.equal(latestVm.isResolving, true);
+
+  controller.restart();
+  assert.equal(pendingBeforeRestart.cancelled, true, 'restart must cancel active timer');
+  assert.equal(latestVm.isResolving, false);
+  assert.equal(latestVm.game.moves, 0);
+  assert.equal(latestVm.game.matchedCount, 0);
+  assert.equal(latestVm.roundNumber > initialRound, true);
+
+  // 4) Change grid & mode & toggle sound -> cancels pending timer & persists
+  const [misE, misF] = findMismatchPair(latestVm.game.cards);
+  controller.handleCardTap(misE);
+  controller.handleCardTap(misF);
+  const pendingBeforeGrid = timers[timers.length - 1];
+
+  assert.equal(controller.changeGrid('2x3'), true);
+  assert.equal(pendingBeforeGrid.cancelled, true);
+  assert.equal(latestVm.game.gridId, '2x3');
+  assert.equal(latestVm.game.cards.length, 6);
+
+  assert.equal(controller.changePlayerMode('pk'), true);
+  assert.equal(latestVm.game.playerMode, 'pk');
+
+  controller.toggleSound();
+  assert.equal(latestVm.soundEnabled, false);
+
+  const persisted = JSON.parse(store.get(MemoryEngine.STORAGE_KEY));
+  assert.deepEqual(persisted, {
+    gridId: '2x3',
+    playerMode: 'pk',
+    soundEnabled: false,
+  });
+
+  // 5) Complete entire 2x3 game in PK mode -> verifies turn switching, bonus turn, and winner
+  const [pkMisA, pkMisB] = findMismatchPair(latestVm.game.cards);
+  assert.equal(latestVm.game.currentPlayer, 0);
+  controller.handleCardTap(pkMisA);
+  controller.handleCardTap(pkMisB);
+  timers[timers.length - 1].fn();
+  assert.equal(latestVm.game.currentPlayer, 1, 'PK mismatch switches turn to player 1');
+
+  while (!latestVm.game.isComplete) {
+    const [a, b] = findMatchingPair(latestVm.game.cards);
+    assert.equal(controller.handleCardTap(a), true);
+    assert.equal(controller.handleCardTap(b), true);
+    const activeTimer = timers[timers.length - 1];
+    assert.equal(activeTimer.cancelled, false);
+    activeTimer.fn();
+  }
+  assert.equal(latestVm.game.isComplete, true);
+  assert.equal(latestVm.game.winner, 1);
+  assert.deepEqual(plain(latestVm.game.scores), [0, 3]);
+  assert.ok(cues.some((c) => c.type === 'win' && c.enabled === false));
+});
+
+test('test_memory_audio_cue_handles_muted_and_missing_or_throwing_audiocontext', () => {
+  const { runtime } = loadMemoryRuntime();
+  const { createAudioCue } = runtime.MemoryApp;
+
+  let created = 0;
+  const fakeOscs = [];
+  const cue = createAudioCue(() => {
+    created += 1;
+    return {
+      state: 'running',
+      currentTime: 0,
+      destination: {},
+      createOscillator: () => {
+        const osc = {
+          type: 'sine',
+          frequency: {
+            setValueAtTime: () => {},
+            exponentialRampToValueAtTime: () => {},
+          },
+          connect: () => {},
+          start: () => {},
+          stop: () => {},
+        };
+        fakeOscs.push(osc);
+        return osc;
+      },
+      createGain: () => ({
+        gain: {
+          setValueAtTime: () => {},
+          exponentialRampToValueAtTime: () => {},
+        },
+        connect: () => {},
+      }),
+    };
+  });
+
+  // Muted calls should not touch AudioContext
+  cue.playFlip(false);
+  cue.playMatch(false);
+  cue.playMismatch(false);
+  cue.playWin(false);
+  assert.equal(created, 0);
+
+  // Enabled calls should schedule oscillators cleanly
+  cue.playFlip(true);
+  cue.playMatch(true);
+  cue.playMismatch(true);
+  cue.playWin(true);
+  assert.equal(created, 1);
+  assert.equal(fakeOscs.length >= 6, true);
+
+  // Throwing factory must never throw out of cue methods
+  const brokenCue = createAudioCue(() => {
+    throw new Error('AudioContext blocked');
+  });
+  assert.doesNotThrow(() => {
+    brokenCue.playFlip(true);
+    brokenCue.playMatch(true);
+    brokenCue.playMismatch(true);
+    brokenCue.playWin(true);
+  });
+});

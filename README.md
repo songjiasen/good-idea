@@ -13,10 +13,19 @@ good-idea/
 │   └── index.html        # 经典掷骰子（访问 https://songjiasen.github.io/good-idea/dice/）
 ├── orbit-sling/
 │   └── index.html        # 《星轨跃迁》引力弹射（访问 https://songjiasen.github.io/good-idea/orbit-sling/）
+├── memory-match/
+│   └── index.html        # 《动物翻翻乐》记忆翻牌（访问 https://songjiasen.github.io/good-idea/memory-match/）
+├── whats-missing/
+│   └── index.html        # 《少了一个魔术盒》观察记忆（访问 https://songjiasen.github.io/good-idea/whats-missing/）
+├── pattern-train/
+│   └── index.html        # 《规律小火车》逻辑规律（访问 https://songjiasen.github.io/good-idea/pattern-train/）
 └── tests/
     ├── portal.test.mjs   # 导航页与子项目校验测试
     ├── dice.test.mjs     # 掷骰子引擎与页面校验测试
-    └── orbit-sling.test.mjs # 星轨跃迁物理引擎、关卡与页面校验测试
+    ├── orbit-sling.test.mjs # 星轨跃迁物理引擎、关卡与页面校验测试
+    ├── memory-match.test.mjs # 动物翻翻乐引擎、美术与控制器测试
+    ├── whats-missing.test.mjs # 少了一个魔术盒引擎、美术与控制器测试
+    └── pattern-train.test.mjs # 规律小火车引擎、美术与控制器测试
 ```
 
 ## 以后如何新增一个新项目
