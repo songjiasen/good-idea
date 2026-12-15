@@ -86,6 +86,19 @@ test('test_dice_supports_tablet_and_ipad_landscape_layout', () => {
   assert.match(afterPhoneLandscape, /data-count="4"[\s\S]*?max-width:\s*none/, 'phone landscape must un-wrap 4-6 dice into a single row to fit short height');
 });
 
+test('test_dice_help_modal_markup_and_theme_contrast', () => {
+  const html = fs.readFileSync(DICE_INDEX, 'utf8');
+  assert.ok(html.includes('id="btn-help"'), 'dice must include #btn-help button');
+  assert.ok(html.includes('id="modal-help"'), 'dice must include #modal-help dialog');
+  assert.ok(html.includes('id="btn-help-close"'), 'dice must include #btn-help-close button');
+  assert.match(html, /id="modal-help"[^>]*role="dialog"[^>]*aria-modal="true"/, '#modal-help must be an accessible dialog');
+  assert.match(html, /\.help-modal-panel[\s\S]*?overflow-y:\s*auto/, 'help modal panel must scroll on short viewports');
+  assert.match(html, /\.help-modal-panel[\s\S]*?background:\s*#ffffff[\s\S]*?color:\s*#1e293b/, 'help modal panel must explicitly lock light high-contrast text colors across all 3 themes');
+  assert.ok(html.includes('翡翠桌布') && html.includes('暖木象牙') && html.includes('暗夜鎏金'), 'dice help copy must match exact theme labels');
+  assert.ok(html.includes('豹子'), 'dice help copy must mention all-same bonus tag');
+  assert.match(html, /@media \(max-width:\s*400px\)[\s\S]*?\.icon-btn[\s\S]*?width:\s*36px/, 'dice must compact topbar buttons below 400px so status pill does not overlap #btn-sound');
+});
+
 test('test_dice_engine_validates_dice_counts_from_1_to_6', () => {
   const { runtime } = loadDiceRuntime();
   const { validateDiceCount } = runtime.DiceEngine;

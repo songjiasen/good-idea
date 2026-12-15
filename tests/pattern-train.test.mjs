@@ -172,6 +172,16 @@ test('test_pattern_train_supports_ipad_landscape_and_non_distorting_scenery', ()
   assert.ok(css.indexOf(phoneLandscapeMedia) > css.indexOf(shortMedia), 'phone landscape rule must override max-height: 660px');
 });
 
+test('test_pattern_train_help_modal_markup', () => {
+  const html = fs.readFileSync(TRAIN_INDEX, 'utf8');
+  assert.ok(html.includes('id="btn-help"'), 'pattern-train must include #btn-help button');
+  assert.ok(html.includes('id="modal-help"'), 'pattern-train must include #modal-help dialog');
+  assert.ok(html.includes('id="btn-help-close"'), 'pattern-train must include #btn-help-close button');
+  assert.match(html, /id="modal-help"[^>]*role="dialog"[^>]*aria-modal="true"/, '#modal-help must be an accessible dialog');
+  assert.match(html, /\.help-modal-panel[\s\S]*?overflow-y:\s*auto/, 'help modal panel must scroll on short viewports');
+  assert.ok(html.includes('形状、水果、动物、点数 4 大主题'), 'pattern-train help copy must match actual themes');
+});
+
 test('test_train_engine_validates_tiers_and_generates_unambiguous_puzzles_for_all_tiers', () => {
   const { runtime } = loadTrainRuntime();
   const { TIERS, DEFAULT_TIER, THEMES, validateTier, generatePuzzle } = runtime.TrainEngine;

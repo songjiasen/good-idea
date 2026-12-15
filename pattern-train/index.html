@@ -685,6 +685,93 @@
         font-size: 15px;
       }
     }
+
+    .help-btn {
+      font-size: 16px;
+      font-weight: 900;
+    }
+
+    .help-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.52);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .help-modal-backdrop.is-open {
+      display: flex;
+    }
+
+    .help-modal-panel {
+      width: 100%;
+      max-width: 440px;
+      max-height: min(84dvh, 540px);
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      background: #ffffff;
+      color: var(--text-main);
+      border: 2px solid #bae6fd;
+      border-radius: 24px;
+      padding: 20px;
+      box-shadow: 0 22px 48px rgba(14, 116, 144, 0.28);
+    }
+
+    .help-modal-title {
+      font-size: 18px;
+      font-weight: 900;
+      color: #0f172a;
+      margin-bottom: 6px;
+    }
+
+    .help-modal-desc {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+      line-height: 1.5;
+    }
+
+    .help-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .help-item {
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: #1e293b;
+    }
+
+    .help-item strong {
+      color: #0369a1;
+    }
+
+    .help-close-btn {
+      width: 100%;
+      border: none;
+      border-radius: 14px;
+      padding: 12px 16px;
+      background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 100%);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .help-close-btn:active {
+      transform: scale(0.98);
+    }
   </style>
 </head>
 <body>
@@ -697,6 +784,7 @@
       <div class="top-actions">
         <button id="btn-sound" class="icon-btn" type="button" aria-label="音效开关" title="音效开关">🔊</button>
         <button id="btn-next" class="icon-btn" type="button" aria-label="换一列" title="换一列">🔄</button>
+        <button id="btn-help" class="icon-btn help-btn" type="button" aria-label="游戏说明" title="游戏说明">?</button>
       </div>
     </header>
 
@@ -812,6 +900,19 @@
       </div>
     </section>
   </main>
+
+  <div id="modal-help" class="help-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="help-title">
+    <div class="help-modal-panel">
+      <h2 id="help-title" class="help-modal-title">《规律小火车》玩法说明</h2>
+      <p class="help-modal-desc">观察车厢排列顺序，把缺掉的那节车厢补上去。</p>
+      <ul class="help-list">
+        <li class="help-item"><strong>找出缺失车厢</strong>：观察列车从车厢到车头的排列规律，从下方 3 节备选车厢里选出缺少的那一节。</li>
+        <li class="help-item"><strong>鸣笛开动</strong>：选对后车厢会自动接上，小火车鸣笛开出并奖励 <code>⭐ 1</code> 颗星星；选错可继续再试。</li>
+        <li class="help-item"><strong>三种难度</strong>：<code>AB 简单</code>（红黄交替等）、<code>AAB 进阶</code>（双节重复规律）、<code>ABC 挑战</code>（三元素循环或 1-2-3-4 递增），涵盖形状、水果、动物、点数 4 大主题。</li>
+      </ul>
+      <button id="btn-help-close" class="help-close-btn" type="button">我知道了</button>
+    </div>
+  </div>
 
   <script id="train-engine">
     (function (root) {
@@ -1579,6 +1680,9 @@
         const elTrainConsist = document.getElementById('train-consist');
         const elChoiceGrid = document.getElementById('choice-grid');
         const elTierBar = document.getElementById('tier-bar');
+        const elBtnHelp = document.getElementById('btn-help');
+        const elModalHelp = document.getElementById('modal-help');
+        const elBtnHelpClose = document.getElementById('btn-help-close');
 
         let lastPuzzleSignature = '';
         let lastTrainRenderKey = '';
@@ -1716,6 +1820,26 @@
 
         elBtnSound.addEventListener('click', () => controller.toggleSound());
         elBtnNext.addEventListener('click', () => controller.nextTrain());
+
+        function setHelpOpen(open) {
+          if (elModalHelp) {
+            elModalHelp.classList.toggle('is-open', open);
+          }
+        }
+        if (elBtnHelp && elModalHelp && elBtnHelpClose) {
+          elBtnHelp.addEventListener('click', () => setHelpOpen(true));
+          elBtnHelpClose.addEventListener('click', () => setHelpOpen(false));
+          elModalHelp.addEventListener('click', (e) => {
+            if (e.target === elModalHelp) setHelpOpen(false);
+          });
+          if (typeof document.addEventListener === 'function') {
+            document.addEventListener('keydown', (e) => {
+              if (e.key === 'Escape' && elModalHelp.classList.contains('is-open')) {
+                setHelpOpen(false);
+              }
+            });
+          }
+        }
 
         controller.init();
       }

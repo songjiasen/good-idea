@@ -109,6 +109,16 @@ test('test_listen_qa_supports_tablet_and_ipad_landscape_layout', () => {
   assert.ok(css.indexOf(phoneLandscapeMedia) > css.indexOf(shortMedia), 'phone landscape rule must override max-height: 670px');
 });
 
+test('test_listen_qa_help_modal_markup_and_dom_toggle', () => {
+  const html = fs.readFileSync(GAME_INDEX, 'utf8');
+  assert.ok(html.includes('id="btn-help"'), 'listen-qa must include #btn-help button');
+  assert.ok(html.includes('id="modal-help"'), 'listen-qa must include #modal-help dialog');
+  assert.ok(html.includes('id="btn-help-close"'), 'listen-qa must include #btn-help-close button');
+  assert.match(html, /id="modal-help"[^>]*role="dialog"[^>]*aria-modal="true"/, '#modal-help must be an accessible dialog');
+  assert.match(html, /\.help-modal-panel[\s\S]*?overflow-y:\s*auto/, 'help modal panel must scroll on short viewports');
+  assert.ok(html.includes('每句共 3–4 题'), 'listen-qa help copy must accurately match 3/3/4 story bank counts');
+});
+
 test('test_listen_engine_validates_tiers_and_story_bank_integrity', () => {
   const { runtime } = loadListenRuntime();
   const { TIERS, STORY_BANK, validateTier, getStoriesByTier } = runtime.ListenEngine;
@@ -587,4 +597,13 @@ test('test_listen_browser_mount_binds_all_elements_and_flips_cleanly', () => {
   domMap.get('btn-flip-quiz').dispatchClick();
   assert.equal(pageFlipper.classList.contains('is-flipped'), true);
   assert.equal(optionNodes.length, 3);
+
+  // Help modal open & close
+  const modalHelp = domMap.get('modal-help');
+  assert.ok(modalHelp, 'must declare #modal-help dialog');
+  assert.equal(modalHelp.classList.contains('is-open'), false);
+  domMap.get('btn-help').dispatchClick();
+  assert.equal(modalHelp.classList.contains('is-open'), true);
+  domMap.get('btn-help-close').dispatchClick();
+  assert.equal(modalHelp.classList.contains('is-open'), false);
 });

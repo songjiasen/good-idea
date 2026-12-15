@@ -353,8 +353,8 @@
       display: none;
       align-items: center;
       justify-content: center;
-      padding: 20px;
-      z-index: 40;
+      padding: 16px;
+      z-index: 50;
     }
 
     .modal-backdrop.is-open {
@@ -364,11 +364,45 @@
     .modal-panel {
       width: 100%;
       max-width: 360px;
+      max-height: min(84dvh, 540px);
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
       background: #ffffff;
       border-radius: 22px;
       padding: 20px;
       box-shadow: 0 20px 44px rgba(0, 0, 0, 0.24);
       color: #1e293b;
+    }
+
+    .modal-panel.help-modal-panel {
+      max-width: 440px;
+    }
+
+    .help-btn {
+      font-size: 16px;
+      font-weight: 900;
+    }
+
+    .help-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .help-item {
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: #334155;
+    }
+
+    .help-item strong {
+      color: #14532d;
     }
 
     .modal-title {
@@ -619,6 +653,34 @@
       .modal-panel {
         max-width: 420px;
       }
+
+      .modal-panel.help-modal-panel {
+        max-width: 440px;
+      }
+    }
+
+    @media (max-width: 420px) {
+      .status-pill {
+        padding: 6px 10px;
+        font-size: 12.5px;
+        gap: 5px;
+        white-space: nowrap;
+      }
+
+      .round-tag {
+        font-size: 11px;
+        padding: 2px 6px;
+      }
+
+      .top-actions {
+        gap: 5px;
+      }
+
+      .icon-btn {
+        width: 34px;
+        height: 34px;
+        font-size: 15px;
+      }
     }
   </style>
 </head>
@@ -635,6 +697,7 @@
         <button id="btn-sound" class="icon-btn" type="button" aria-label="音效开关" title="音效开关">🔊</button>
         <button id="btn-reshuffle" class="icon-btn" type="button" aria-label="重新洗牌" title="重新洗牌">🔀</button>
         <button id="btn-settings" class="icon-btn" type="button" aria-label="牌堆设置" title="牌堆设置">⚙️</button>
+        <button id="btn-help" class="icon-btn help-btn" type="button" aria-label="游戏说明" title="游戏说明">?</button>
       </div>
     </header>
 
@@ -687,6 +750,23 @@
       <div class="modal-actions">
         <button id="btn-settings-cancel" class="btn btn-secondary" type="button">取消</button>
         <button id="btn-settings-save" class="btn btn-primary" type="button">保存并重洗</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 游戏说明弹窗 -->
+  <div id="modal-help" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="help-title">
+    <div class="modal-panel help-modal-panel">
+      <h2 id="help-title" class="modal-title">《兔子陷阱》抽牌说明</h2>
+      <p class="modal-desc">代替实体桌游卡牌的桌面抽牌工具，点开即用。</p>
+      <ul class="help-list">
+        <li class="help-item"><strong>点击抽牌</strong>：轻触中央牌堆即可翻开一张牌，代替实体桌游卡牌使用。</li>
+        <li class="help-item"><strong>牌面含义</strong>：<code>1步 / 2步 / 3步</code> 卡表示兔兔向前走对应步数；<code>萝卜卡牌</code> 表示转动中间的大萝卜。</li>
+        <li class="help-item"><strong>自动重洗</strong>：默认共 48 张（18 张 1 步、12 张 2 步、6 张 3 步、12 张萝卜），抽完后再次点击会自动洗好新一轮。</li>
+        <li class="help-item"><strong>顶部按钮</strong>：<code>🔊</code> 开关音效、<code>🔀</code> 手动提前重洗、<code>⚙️</code> 自定义四种牌的数量。</li>
+      </ul>
+      <div class="modal-actions">
+        <button id="btn-help-close" class="btn btn-primary" type="button">我知道了</button>
       </div>
     </div>
   </div>
@@ -1126,6 +1206,7 @@
         let toastMessage = '';
         let showReshuffleModal = false;
         let showSettingsModal = false;
+        let showHelpModal = false;
         let draftCounts = null;
         let settingsError = '';
 
@@ -1155,6 +1236,7 @@
             toastMessage,
             showReshuffleModal,
             showSettingsModal,
+            showHelpModal,
             draftCounts: draftCounts ? cloneCounts(draftCounts) : null,
             settingsError,
           };
@@ -1192,7 +1274,7 @@
         }
 
         function handleCardTap() {
-          if (isFlipping || showReshuffleModal || showSettingsModal) {
+          if (isFlipping || showReshuffleModal || showSettingsModal || showHelpModal) {
             return false;
           }
           const result = deckApi.drawNextCard(game, rng);
@@ -1224,6 +1306,8 @@
         }
 
         function openReshuffleConfirm() {
+          showSettingsModal = false;
+          showHelpModal = false;
           showReshuffleModal = true;
           render();
         }
@@ -1248,6 +1332,8 @@
         function openSettings() {
           draftCounts = cloneCounts(game.counts);
           settingsError = '';
+          showReshuffleModal = false;
+          showHelpModal = false;
           showSettingsModal = true;
           render();
         }
@@ -1255,6 +1341,20 @@
         function closeSettings() {
           showSettingsModal = false;
           settingsError = '';
+          render();
+        }
+
+        function openHelp() {
+          showReshuffleModal = false;
+          showSettingsModal = false;
+          settingsError = '';
+          showHelpModal = true;
+          render();
+        }
+
+        function closeHelp() {
+          if (!showHelpModal) return;
+          showHelpModal = false;
           render();
         }
 
@@ -1301,6 +1401,8 @@
           confirmReshuffle,
           openSettings,
           closeSettings,
+          openHelp,
+          closeHelp,
           adjustDraftCount,
           resetDraftDefaults,
           saveSettings,
@@ -1338,6 +1440,9 @@
         const elBtnResetDefaults = document.getElementById('btn-reset-defaults');
         const elBtnSettingsCancel = document.getElementById('btn-settings-cancel');
         const elBtnSettingsSave = document.getElementById('btn-settings-save');
+        const elBtnHelp = document.getElementById('btn-help');
+        const elModalHelp = document.getElementById('modal-help');
+        const elBtnHelpClose = document.getElementById('btn-help-close');
 
         let lastRenderedCardSignature = '';
 
@@ -1409,6 +1514,9 @@
 
           elModalReshuffle.classList.toggle('is-open', vm.showReshuffleModal);
           elModalSettings.classList.toggle('is-open', vm.showSettingsModal);
+          if (elModalHelp) {
+            elModalHelp.classList.toggle('is-open', vm.showHelpModal);
+          }
 
           if (vm.showSettingsModal && vm.draftCounts) {
             const rows = deckApi.CARD_TYPES.map((type) => {
@@ -1471,6 +1579,18 @@
         elModalSettings.addEventListener('click', (e) => {
           if (e.target === elModalSettings) controller.closeSettings();
         });
+        if (elBtnHelp && elModalHelp && elBtnHelpClose) {
+          elBtnHelp.addEventListener('click', () => controller.openHelp());
+          elBtnHelpClose.addEventListener('click', () => controller.closeHelp());
+          elModalHelp.addEventListener('click', (e) => {
+            if (e.target === elModalHelp) controller.closeHelp();
+          });
+        }
+        if (typeof document.addEventListener === 'function') {
+          document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') controller.closeHelp();
+          });
+        }
         elSettingList.addEventListener('click', (e) => {
           const btn = e.target.closest('button[data-adjust]');
           if (!btn) return;

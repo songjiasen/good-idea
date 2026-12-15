@@ -127,8 +127,13 @@
       font-weight: 800;
       white-space: nowrap;
       overflow: hidden;
-      text-overflow: ellipsis;
       font-variant-numeric: tabular-nums;
+    }
+
+    #status-text {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .status-dot {
@@ -319,6 +324,7 @@
       flex: 1;
       min-height: 0;
       display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
       padding: 2px 0;
@@ -326,7 +332,8 @@
 
     .board-grid {
       width: 100%;
-      height: 100%;
+      flex: 1 1 0%;
+      min-height: 0;
       display: grid;
       grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr));
       grid-template-rows: repeat(var(--rows, 4), minmax(0, 1fr));
@@ -354,6 +361,8 @@
       display: block;
       width: 100%;
       height: 100%;
+      min-width: 0;
+      min-height: 0;
       border: none;
       background: transparent;
       padding: 0;
@@ -636,6 +645,198 @@
       }
     }
 
+    @media (orientation: landscape) and (max-height: 539px) {
+      .app-shell {
+        max-width: 920px;
+        padding:
+          max(6px, env(safe-area-inset-top))
+          max(12px, env(safe-area-inset-right))
+          max(6px, env(safe-area-inset-bottom))
+          max(12px, env(safe-area-inset-left));
+        gap: 5px;
+      }
+
+      .topbar {
+        gap: 6px;
+      }
+
+      .home-link,
+      .icon-btn {
+        width: 32px;
+        height: 32px;
+        font-size: 14.5px;
+      }
+
+      .status-pill {
+        padding: 4px 10px;
+        font-size: 12px;
+      }
+
+      .seg-btn {
+        padding: 4px 10px;
+        font-size: 11.5px;
+      }
+
+      .hud-strip {
+        min-height: 32px;
+      }
+
+      .solo-banner {
+        height: 32px;
+        font-size: 12px;
+        padding: 0 12px;
+        border-radius: 12px;
+      }
+
+      .solo-pairs-chip {
+        padding: 2px 8px;
+        font-size: 11px;
+      }
+
+      .pk-scoreboard {
+        height: 32px;
+        gap: 8px;
+      }
+
+      .team-card {
+        font-size: 12px;
+        padding: 0 10px;
+        border-radius: 12px;
+      }
+
+      .team-score {
+        font-size: 13px;
+      }
+
+      .pk-vs {
+        font-size: 11px;
+        padding: 2px 6px;
+      }
+
+      .board-grid {
+        gap: 7px;
+      }
+
+      .board-grid[data-grid="2x3"] {
+        max-width: 580px;
+        max-height: 300px;
+        gap: 10px;
+      }
+
+      .board-grid[data-grid="3x4"] {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-template-rows: repeat(3, minmax(0, 1fr));
+        max-width: 720px;
+        max-height: 360px;
+        gap: 7px;
+      }
+
+      .board-grid[data-grid="4x4"] {
+        max-width: 680px;
+        max-height: 360px;
+        gap: 6px;
+      }
+
+      .card-inner {
+        border-radius: 13px;
+      }
+
+      .board-grid[data-grid="4x4"] .card-inner {
+        border-radius: 11px;
+      }
+
+      .card-cover {
+        border-width: 2.5px;
+        padding: 5px;
+      }
+
+      .card-reveal {
+        border-width: 2.5px;
+        padding: 4px 3px;
+        gap: 2px;
+      }
+
+      .animal-art {
+        width: 80%;
+        height: 72%;
+        max-width: 86px;
+        max-height: 86px;
+      }
+
+      .card-label,
+      .board-grid[data-grid="2x3"] .card-label,
+      .board-grid[data-grid="4x4"] .card-label {
+        font-size: clamp(10.5px, 1.8vw, 13px);
+      }
+
+      .match-badge {
+        width: 15px;
+        height: 15px;
+        font-size: 9px;
+        top: 3px;
+        right: 3px;
+      }
+
+      .win-overlay {
+        padding: 8px;
+      }
+
+      .win-card {
+        max-width: 340px;
+        padding: 14px 18px;
+        gap: 6px;
+        border-radius: 20px;
+      }
+
+      .win-stars {
+        font-size: 26px;
+        letter-spacing: 4px;
+      }
+
+      .win-title {
+        font-size: 18px;
+      }
+
+      .win-subtitle {
+        font-size: 12.5px;
+      }
+
+      .btn-play-again {
+        margin-top: 2px;
+        padding: 9px 16px;
+        font-size: 14px;
+      }
+    }
+
+    @media (orientation: landscape) and (max-height: 539px) and (min-width: 560px) {
+      .board-grid[data-grid="3x4"] {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        grid-template-rows: repeat(2, minmax(0, 1fr));
+        max-width: 820px;
+        max-height: 290px;
+        gap: 8px;
+      }
+
+      .board-grid[data-grid="4x4"] {
+        grid-template-columns: repeat(8, minmax(0, 1fr));
+        grid-template-rows: repeat(2, minmax(0, 1fr));
+        max-width: 860px;
+        max-height: 280px;
+        gap: 6px;
+      }
+    }
+
+    @media (orientation: landscape) and (max-width: 767px) and (min-height: 540px) {
+      .app-shell {
+        max-width: 720px;
+      }
+
+      .board-grid[data-grid="3x4"] {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-template-rows: repeat(3, minmax(0, 1fr));
+      }
+    }
+
     @media (min-width: 600px) and (min-height: 620px) {
       .app-shell {
         max-width: 620px;
@@ -671,22 +872,22 @@
       }
 
       .board-grid[data-grid="2x3"] {
-        max-width: min(100%, 760px);
-        max-height: min(100%, 520px);
+        max-width: 760px;
+        max-height: 520px;
         gap: 16px;
       }
 
       .board-grid[data-grid="3x4"] {
         grid-template-columns: repeat(4, minmax(0, 1fr));
         grid-template-rows: repeat(3, minmax(0, 1fr));
-        max-width: min(100%, 860px);
-        max-height: min(100%, 600px);
+        max-width: 860px;
+        max-height: 600px;
         gap: 14px;
       }
 
       .board-grid[data-grid="4x4"] {
-        max-width: min(100%, 720px);
-        max-height: min(100%, 640px);
+        max-width: 720px;
+        max-height: 640px;
         gap: 11px;
       }
 
@@ -712,6 +913,153 @@
         padding: 28px 24px 24px;
       }
     }
+
+    .help-btn {
+      font-size: 16px;
+      font-weight: 900;
+    }
+
+    .help-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(59, 47, 47, 0.48);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .help-modal-backdrop.is-open {
+      display: flex;
+    }
+
+    .help-modal-panel {
+      width: 100%;
+      max-width: 440px;
+      max-height: min(84dvh, 540px);
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      background: #ffffff;
+      color: var(--text-main);
+      border: 2px solid #fde68a;
+      border-radius: 24px;
+      padding: 20px;
+      box-shadow: 0 22px 48px rgba(120, 82, 34, 0.28);
+    }
+
+    .help-modal-title {
+      font-size: 18px;
+      font-weight: 900;
+      color: var(--text-main);
+      margin-bottom: 6px;
+    }
+
+    .help-modal-desc {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+      line-height: 1.5;
+    }
+
+    .help-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .help-item {
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: #4b3d33;
+    }
+
+    .help-item strong {
+      color: #065f46;
+    }
+
+    .help-close-btn {
+      width: 100%;
+      border: none;
+      border-radius: 14px;
+      padding: 12px 16px;
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .help-close-btn:active {
+      transform: scale(0.98);
+    }
+
+    @media (orientation: landscape) and (max-height: 539px) {
+      .help-modal-panel {
+        padding: 14px 16px;
+        border-radius: 18px;
+      }
+
+      .help-modal-title {
+        font-size: 16px;
+        margin-bottom: 4px;
+      }
+
+      .help-modal-desc {
+        font-size: 12px;
+        margin-bottom: 8px;
+      }
+
+      .help-list {
+        gap: 6px;
+        margin-bottom: 10px;
+      }
+
+      .help-item {
+        padding: 7px 10px;
+        font-size: 12px;
+        line-height: 1.4;
+      }
+
+      .help-close-btn {
+        padding: 9px 14px;
+        font-size: 14px;
+      }
+    }
+
+    @media (max-width: 400px) {
+      .topbar {
+        gap: 6px;
+      }
+
+      .top-left {
+        gap: 5px;
+      }
+
+      .home-link,
+      .icon-btn {
+        width: 35px;
+        height: 35px;
+        font-size: 15px;
+      }
+
+      .top-actions {
+        gap: 5px;
+      }
+
+      .status-pill {
+        padding: 6px 10px;
+        gap: 5px;
+        font-size: 12px;
+      }
+    }
   </style>
 </head>
 <body>
@@ -727,6 +1075,7 @@
       <div class="top-actions">
         <button id="btn-sound" class="icon-btn" type="button" aria-label="音效开关" title="音效开关">🔊</button>
         <button id="btn-restart" class="icon-btn" type="button" aria-label="重新开始" title="重新开始">🔄</button>
+        <button id="btn-help" class="icon-btn help-btn" type="button" aria-label="游戏说明" title="游戏说明">?</button>
       </div>
     </header>
 
@@ -779,6 +1128,20 @@
       </div>
     </section>
   </main>
+
+  <div id="modal-help" class="help-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="help-title">
+    <div class="help-modal-panel">
+      <h2 id="help-title" class="help-modal-title">《动物翻翻乐》玩法说明</h2>
+      <p class="help-modal-desc">翻开卡片记住动物位置，找到全部配对小动物。</p>
+      <ul class="help-list">
+        <li class="help-item"><strong>配对规则</strong>：每次翻开 2 张卡片，若动物相同就配对成功并保持翻开；不同则会合回背面，请记住位置。</li>
+        <li class="help-item"><strong>棋盘大小</strong>：支持 <code>2×3</code>（3 对）、<code>3×4</code>（6 对）、<code>4×4</code>（8 对）三种难度（iPad 横屏下 <code>3×4</code> 会自动排成 4 列 3 行）。</li>
+        <li class="help-item"><strong>单人 vs 亲子 PK</strong>：「单人闯关」记录总步数；「亲子 PK」由红队和蓝队轮流翻牌——配对成功得分并继续连翻，翻错则换另一队。</li>
+        <li class="help-item"><strong>快捷操作</strong>：右上角 <code>🔄</code> 可随时重开一局，<code>🔊</code> 控制翻牌音效。</li>
+      </ul>
+      <button id="btn-help-close" class="help-close-btn" type="button">我知道了</button>
+    </div>
+  </div>
 
   <script id="memory-engine">
     (function (root) {
@@ -1685,6 +2048,9 @@
         const elWinTitle = document.getElementById('win-title');
         const elWinSubtitle = document.getElementById('win-subtitle');
         const elBtnPlayAgain = document.getElementById('btn-play-again');
+        const elBtnHelp = document.getElementById('btn-help');
+        const elModalHelp = document.getElementById('modal-help');
+        const elBtnHelpClose = document.getElementById('btn-help-close');
 
         let renderedRound = -1;
 
@@ -1850,6 +2216,26 @@
         elBtnSound.addEventListener('click', () => controller.toggleSound());
         elBtnRestart.addEventListener('click', () => controller.restart());
         elBtnPlayAgain.addEventListener('click', () => controller.restart());
+
+        function setHelpOpen(open) {
+          if (elModalHelp) {
+            elModalHelp.classList.toggle('is-open', open);
+          }
+        }
+        if (elBtnHelp && elModalHelp && elBtnHelpClose) {
+          elBtnHelp.addEventListener('click', () => setHelpOpen(true));
+          elBtnHelpClose.addEventListener('click', () => setHelpOpen(false));
+          elModalHelp.addEventListener('click', (e) => {
+            if (e.target === elModalHelp) setHelpOpen(false);
+          });
+          if (typeof document.addEventListener === 'function') {
+            document.addEventListener('keydown', (e) => {
+              if (e.key === 'Escape' && elModalHelp.classList.contains('is-open')) {
+                setHelpOpen(false);
+              }
+            });
+          }
+        }
 
         controller.init();
       }

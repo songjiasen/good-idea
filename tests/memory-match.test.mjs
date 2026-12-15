@@ -146,6 +146,49 @@ test('test_memory_match_supports_tablet_and_ipad_landscape_grid_reflow', () => {
   );
   assert.match(afterIpad, /\.animal-art[\s\S]*?max-width:\s*124px/, 'iPad landscape must raise .animal-art cap to 124px');
   assert.match(afterIpad, /\.win-card[\s\S]*?max-width:\s*400px/, 'iPad landscape must widen .win-card to 400px');
+  assert.doesNotMatch(
+    afterIpad,
+    /max-height:\s*min\(\s*100%/,
+    'iPad landscape .board-grid max-height must avoid % inside min() inside flex container for WebKit reliability'
+  );
+});
+
+test('test_memory_match_supports_short_and_mobile_landscape_layout', () => {
+  const html = fs.readFileSync(MEMORY_INDEX, 'utf8');
+  const styleMatch = html.match(/<style>([\s\S]*?)<\/style>/);
+  assert.ok(styleMatch, 'memory-match/index.html must contain inline style block');
+  const css = styleMatch[1];
+
+  assert.match(
+    css,
+    /\.stage\s*\{[^}]*flex-direction:\s*column[\s\S]*?\.board-grid\s*\{[^}]*flex:\s*1\s+1\s+0%/,
+    '.stage column flex + .board-grid flex: 1 1 0% provides definite track height without nested % collapse'
+  );
+
+  const shortLandscapeMedia = '@media (orientation: landscape) and (max-height: 539px)';
+  assert.ok(css.includes(shortLandscapeMedia), 'memory-match must handle short/mobile landscape heights < 540px');
+  const splitMedia = '@media (min-width: 600px) and (min-height: 620px)';
+  assert.ok(css.indexOf(shortLandscapeMedia) < css.indexOf(splitMedia), 'short landscape rules must precede tablet split breakpoint');
+
+  const shortBlock = css.slice(css.indexOf(shortLandscapeMedia), css.indexOf(splitMedia));
+  assert.match(shortBlock, /\.app-shell\s*\{[^}]*max-width:\s*920px/, 'short landscape must widen .app-shell beyond portrait 480px');
+  assert.match(shortBlock, /\.home-link,\s*\.icon-btn\s*\{[^}]*width:\s*32px/, 'short landscape must compact topbar buttons');
+  assert.match(
+    shortBlock,
+    /\.board-grid\[data-grid="3x4"\][\s\S]*?grid-template-columns:\s*repeat\(6,\s*minmax\(0,\s*1fr\)\)[\s\S]*?grid-template-rows:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/,
+    'short wide landscape must reflow 3x4 to 6 cols x 2 rows so cards stay readable'
+  );
+  assert.match(
+    shortBlock,
+    /\.board-grid\[data-grid="4x4"\][\s\S]*?grid-template-columns:\s*repeat\(8,\s*minmax\(0,\s*1fr\)\)[\s\S]*?grid-template-rows:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/,
+    'short wide landscape must reflow 4x4 to 8 cols x 2 rows so animal art is not crushed'
+  );
+  assert.match(shortBlock, /\.win-card\s*\{[^}]*padding:\s*14px\s+18px/, 'short landscape must compact win-card to avoid clipping');
+  assert.match(
+    css.slice(css.lastIndexOf('.help-close-btn:active')),
+    /@media\s*\(orientation:\s*landscape\)\s*and\s*\(max-height:\s*539px\)[\s\S]*?\.help-modal-panel/,
+    'short landscape help modal compaction must cascade after base help styles'
+  );
 });
 
 test('test_memory_engine_validates_grids_and_player_modes', () => {
@@ -896,4 +939,82 @@ test('test_memory_browser_mount_toggles_is_flipped_and_is_matched_on_card_clicks
   assert.equal(cardNodes[0].classList.contains('is-matched'), true);
   assert.equal(cardNodes[matchIdx].classList.contains('is-matched'), true);
   assert.equal(cardNodes[0].disabled, true);
+});
+
+test('test_memory_match_help_modal_markup_and_dom_toggle', () => {
+  const html = fs.readFileSync(MEMORY_INDEX, 'utf8');
+  assert.ok(html.includes('id="btn-help"'), 'memory-match must include #btn-help button');
+  assert.ok(html.includes('id="modal-help"'), 'memory-match must include #modal-help dialog');
+  assert.ok(html.includes('id="btn-help-close"'), 'memory-match must include #btn-help-close button');
+  assert.match(html, /id="modal-help"[^>]*role="dialog"[^>]*aria-modal="true"/, '#modal-help must be an accessible dialog');
+  assert.match(html, /\.help-modal-panel[\s\S]*?overflow-y:\s*auto/, 'help modal panel must scroll on short viewports');
+  assert.match(
+    html,
+    /#status-text\s*\{[^}]*min-width:\s*0[^}]*overflow:\s*hidden[^}]*text-overflow:\s*ellipsis/,
+    'memory-match #status-text child inside inline-flex pill must handle ellipsis cleanly'
+  );
+  assert.match(
+    html,
+    /@media\s*\(max-width:\s*400px\)\s*\{[\s\S]*?\.home-link,\s*\.icon-btn\s*\{[\s\S]*?width:\s*3[456]px/,
+    'memory-match must compact topbar buttons on narrow <=400px phones so PK status fits'
+  );
+  assert.ok(html.includes('配对成功得分并继续连翻，翻错则换另一队'), 'memory-match help copy must explain PK turn rule');
+
+  // Verify mount works safely with minimal mock document (no document.addEventListener) and toggles modal
+  const domMap = new Map();
+  for (const m of html.matchAll(/id="([^"]+)"/g)) {
+    const id = m[1];
+    const classes = new Set();
+    const listeners = new Map();
+    const styles = new Map();
+    const node = {
+      id,
+      _innerHTML: '',
+      children: [],
+      classList: {
+        add: (...c) => c.forEach((x) => classes.add(x)),
+        remove: (...c) => c.forEach((x) => classes.delete(x)),
+        toggle: (c, force) => {
+          if (force === undefined) {
+            if (classes.has(c)) classes.delete(c);
+            else classes.add(c);
+          } else if (force) classes.add(c);
+          else classes.delete(c);
+        },
+        contains: (c) => classes.has(c),
+      },
+      style: { setProperty: (k, v) => styles.set(k, v) },
+      setAttribute: () => {},
+      getAttribute: () => null,
+      querySelectorAll: () => [],
+      addEventListener: (ev, fn) => {
+        if (!listeners.has(ev)) listeners.set(ev, []);
+        listeners.get(ev).push(fn);
+      },
+      dispatchClick: () => {
+        for (const fn of listeners.get('click') || []) fn({ target: node });
+      },
+    };
+    domMap.set(id, node);
+  }
+  const context = {
+    globalThis: null, Math, JSON, Number, Array, Object, String, Boolean, Error, RangeError, Set, Map,
+    localStorage: { getItem: () => null, setItem: () => {} },
+    navigator: { vibrate: () => {} },
+    document: { getElementById: (id) => domMap.get(id) || null },
+    setTimeout: () => 1,
+    clearTimeout: () => {},
+  };
+  context.globalThis = context;
+  vm.createContext(context);
+  vm.runInContext(extractScriptById(html, 'memory-engine'), context);
+  vm.runInContext(extractScriptById(html, 'memory-art'), context);
+  vm.runInContext(extractScriptById(html, 'app-ui'), context);
+
+  const modal = domMap.get('modal-help');
+  assert.equal(modal.classList.contains('is-open'), false);
+  domMap.get('btn-help').dispatchClick();
+  assert.equal(modal.classList.contains('is-open'), true);
+  domMap.get('btn-help-close').dispatchClick();
+  assert.equal(modal.classList.contains('is-open'), false);
 });

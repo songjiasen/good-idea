@@ -152,3 +152,16 @@ test('test_funny_bunny_supports_tablet_and_ipad_landscape_layout', () => {
   assert.match(afterPhoneLandscape, /\.card-caption[\s\S]*?flex-wrap:\s*nowrap/, 'phone landscape must keep card caption on a single line');
   assert.match(afterPhoneLandscape, /\.card-sub-text[\s\S]*?white-space:\s*nowrap/, 'phone landscape must prevent sub-text wrapping');
 });
+
+test('test_funny_bunny_help_modal_markup_and_controller', () => {
+  const html = fs.readFileSync(BUNNY_INDEX, 'utf8');
+  assert.ok(html.includes('id="btn-help"'), 'funny-bunny must include #btn-help button');
+  assert.ok(html.includes('id="modal-help"'), 'funny-bunny must include #modal-help dialog');
+  assert.ok(html.includes('id="btn-help-close"'), 'funny-bunny must include #btn-help-close button');
+  assert.match(html, /id="modal-help"[^>]*role="dialog"[^>]*aria-modal="true"/, '#modal-help must be an accessible modal dialog');
+  assert.match(html, /@media \(max-width:\s*420px\)[\s\S]*?\.icon-btn[\s\S]*?width:\s*34px/, 'narrow screens must shrink topbar icon buttons to fit 4 buttons');
+  assert.match(html, /@media \(max-width:\s*420px\)[\s\S]*?\.status-pill[\s\S]*?white-space:\s*nowrap/, 'narrow screens must keep funny-bunny status pill on a single line');
+  assert.match(html, /\.modal-panel[\s\S]*?overflow-y:\s*auto/, 'modal panel must allow scrolling on short landscape viewports');
+  assert.ok(html.includes('1步 / 2步 / 3步') && html.includes('萝卜卡牌'), 'funny-bunny help copy must describe card types');
+  assert.ok(html.includes('openHelp') && html.includes('closeHelp'), 'FunnyBunnyApp controller must expose openHelp and closeHelp');
+});

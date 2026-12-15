@@ -638,3 +638,61 @@ test('test_missing_app_audio_cue_handles_missing_or_broken_audio_context', () =>
     throwingCue.playWin(false);
   });
 });
+
+test('test_whats_missing_help_modal_pauses_and_resumes_memorize_countdown', () => {
+  const { html, runtime } = loadMissingRuntime();
+  assert.ok(html.includes('id="btn-help"'), 'whats-missing must include #btn-help button');
+  assert.ok(html.includes('id="modal-help"'), 'whats-missing must include #modal-help dialog');
+  assert.ok(html.includes('id="btn-help-close"'), 'whats-missing must include #btn-help-close button');
+  assert.match(html, /id="modal-help"[^>]*role="dialog"[^>]*aria-modal="true"/, '#modal-help must be an accessible dialog');
+  assert.match(html, /\.help-modal-panel[\s\S]*?overflow-y:\s*auto/, 'help modal panel must scroll on short viewports');
+  assert.match(
+    html,
+    /@media\s*\(max-width:\s*420px\)\s*\{[\s\S]*?\.home-link,\s*\.icon-btn\s*\{[\s\S]*?width:\s*3[456]px/,
+    'whats-missing must compact topbar buttons on narrow <=420px phones to prevent status-pill clipping'
+  );
+  assert.match(
+    html,
+    /#status-round\s*\{[^}]*text-overflow:\s*ellipsis[\s\S]*?\.best-badge\s*\{[^}]*flex-shrink:\s*0/,
+    'whats-missing #status-round must truncate cleanly without clipping .best-badge'
+  );
+  assert.ok(html.includes('我记住啦！🪄'), 'whats-missing help copy must match exact ready button text');
+
+  const { MissingEngine, MissingArt, MissingApp } = runtime;
+  const timers = createFakeTimers();
+  const storage = createMemoryStorage();
+  let latestVm = null;
+  const controller = MissingApp.createAppController({
+    engineApi: MissingEngine,
+    artApi: MissingArt,
+    storage,
+    scheduleTimer: timers.scheduleTimer,
+    cancelTimer: timers.cancelTimer,
+    rng: () => 0.25,
+    onRender: (vm) => { latestVm = vm; },
+  });
+
+  controller.init();
+  assert.equal(latestVm.game.phase, 'memorize');
+  assert.equal(latestVm.memorizeRemainingSec, 5);
+  assert.equal(timers.activeTimers().length, 1);
+
+  // Tick 1 second -> 4s remaining
+  timers.fireNext(MissingApp.COUNTDOWN_STEP_MS);
+  assert.equal(latestVm.memorizeRemainingSec, 4);
+
+  // Opening help pauses memorize countdown timer
+  controller.openHelp();
+  assert.equal(latestVm.showHelpModal, true);
+  assert.equal(timers.activeTimers().length, 0, 'memorize countdown timer must pause while help modal is open');
+
+  // Closing help resumes countdown from preserved remaining seconds
+  controller.closeHelp();
+  assert.equal(latestVm.showHelpModal, false);
+  assert.equal(latestVm.memorizeRemainingSec, 4);
+  assert.equal(timers.activeTimers().length, 1, 'memorize countdown timer must resume when help modal closes');
+  timers.fireNext(MissingApp.COUNTDOWN_STEP_MS);
+  assert.equal(latestVm.memorizeRemainingSec, 3);
+
+  controller.dispose();
+});

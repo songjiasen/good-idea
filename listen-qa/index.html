@@ -867,6 +867,93 @@
         font-size: 17px;
       }
     }
+
+    .help-btn {
+      font-size: 16px;
+      font-weight: 900;
+    }
+
+    .help-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(45, 36, 30, 0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .help-modal-backdrop.is-open {
+      display: flex;
+    }
+
+    .help-modal-panel {
+      width: 100%;
+      max-width: 440px;
+      max-height: min(84dvh, 540px);
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      background: #fffdf9;
+      color: var(--text-main);
+      border: 2px solid #fde68a;
+      border-radius: 24px;
+      padding: 20px;
+      box-shadow: 0 22px 48px rgba(120, 53, 15, 0.24);
+    }
+
+    .help-modal-title {
+      font-size: 18px;
+      font-weight: 900;
+      color: #9a3412;
+      margin-bottom: 6px;
+    }
+
+    .help-modal-desc {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+      line-height: 1.5;
+    }
+
+    .help-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .help-item {
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: #fff7ed;
+      border: 1px solid #fed7aa;
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: #431407;
+    }
+
+    .help-item strong {
+      color: #c2410c;
+    }
+
+    .help-close-btn {
+      width: 100%;
+      border: none;
+      border-radius: 14px;
+      padding: 12px 16px;
+      background: linear-gradient(135deg, #fb923c 0%, #f97316 100%);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .help-close-btn:active {
+      transform: scale(0.98);
+    }
   </style>
 </head>
 <body>
@@ -879,6 +966,7 @@
       <div class="top-actions">
         <button id="btn-sound" class="icon-btn" type="button" aria-label="音效开关" title="音效开关">🔊</button>
         <button id="btn-next" class="icon-btn" type="button" aria-label="换一句" title="换一句">🔄</button>
+        <button id="btn-help" class="icon-btn help-btn" type="button" aria-label="游戏说明" title="游戏说明">?</button>
       </div>
     </header>
 
@@ -956,6 +1044,19 @@
       </div>
     </section>
   </main>
+
+  <div id="modal-help" class="help-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="help-title">
+    <div class="help-modal-panel">
+      <h2 id="help-title" class="help-modal-title">《听句答一答》玩法说明</h2>
+      <p class="help-modal-desc">先听故事句子记住细节，再翻页回答对应问题。</p>
+      <ul class="help-list">
+        <li class="help-item"><strong>亲子共读听句</strong>：第 1 页先由大人朗读句子（支持点击 <code>🗣️ 读一遍</code> 用语音播报），让宝宝记住「谁、和谁、去哪、干什么」等细节。</li>
+        <li class="help-item"><strong>翻页答题</strong>：记好后点「我听完啦 · 翻页答题 →」，逐题口头回答再点卡片核对答案；忘了可以点 <code>👂 再听一遍</code> 偷看回听。</li>
+        <li class="help-item"><strong>难度与星星</strong>：「3要素 · 简单」「4要素 · 进阶」「5要素 · 挑战」对应句子里的关键信息量（每句共 3–4 题），全部答完获得 <code>⭐ 1</code> 颗星星（一次全对得 3 颗小星星评价）。</li>
+      </ul>
+      <button id="btn-help-close" class="help-close-btn" type="button">我知道了</button>
+    </div>
+  </div>
 
   <script id="listen-engine">
     (function (root) {
@@ -2662,6 +2763,9 @@
         const elSummaryRecap = document.getElementById('summary-recap');
         const elSummaryStat = document.getElementById('summary-stat');
         const elBtnNextStory = document.getElementById('btn-next-story');
+        const elBtnHelp = document.getElementById('btn-help');
+        const elModalHelp = document.getElementById('modal-help');
+        const elBtnHelpClose = document.getElementById('btn-help-close');
 
         elEarHero.innerHTML = artApi.renderEarHeroSvg();
 
@@ -2778,6 +2882,26 @@
           if (!btn || btn.disabled) return;
           controller.selectOption(btn.getAttribute('data-option-id'));
         });
+
+        function setHelpOpen(open) {
+          if (elModalHelp) {
+            elModalHelp.classList.toggle('is-open', open);
+          }
+        }
+        if (elBtnHelp && elModalHelp && elBtnHelpClose) {
+          elBtnHelp.addEventListener('click', () => setHelpOpen(true));
+          elBtnHelpClose.addEventListener('click', () => setHelpOpen(false));
+          elModalHelp.addEventListener('click', (e) => {
+            if (e.target === elModalHelp) setHelpOpen(false);
+          });
+          if (typeof document.addEventListener === 'function') {
+            document.addEventListener('keydown', (e) => {
+              if (e.key === 'Escape' && elModalHelp.classList.contains('is-open')) {
+                setHelpOpen(false);
+              }
+            });
+          }
+        }
 
         controller.init();
       }

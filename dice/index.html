@@ -795,6 +795,120 @@
         padding: 9px 14px;
       }
     }
+
+    .help-btn {
+      font-size: 16px;
+      font-weight: 900;
+    }
+
+    .help-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.56);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .help-modal-backdrop.is-open {
+      display: flex;
+    }
+
+    .help-modal-panel {
+      width: 100%;
+      max-width: 440px;
+      max-height: min(84dvh, 540px);
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      background: #ffffff;
+      color: #1e293b;
+      border-radius: 24px;
+      padding: 20px;
+      box-shadow: 0 22px 48px rgba(0, 0, 0, 0.34);
+    }
+
+    .help-modal-title {
+      font-size: 18px;
+      font-weight: 900;
+      color: #0f172a;
+      margin-bottom: 6px;
+    }
+
+    .help-modal-desc {
+      font-size: 13px;
+      color: #64748b;
+      margin-bottom: 14px;
+      line-height: 1.5;
+    }
+
+    .help-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .help-item {
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: #334155;
+    }
+
+    .help-item strong {
+      color: #0f172a;
+    }
+
+    .help-close-btn {
+      width: 100%;
+      border: none;
+      border-radius: 14px;
+      padding: 12px 16px;
+      background: var(--seg-active-bg);
+      color: var(--seg-active-text);
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .help-close-btn:active {
+      transform: scale(0.98);
+    }
+
+    @media (max-width: 400px) {
+      .top-left {
+        gap: 6px;
+      }
+
+      .home-link,
+      .icon-btn {
+        width: 36px;
+        height: 36px;
+        font-size: 16px;
+      }
+
+      .top-actions {
+        gap: 6px;
+      }
+
+      .status-pill {
+        padding: 6px 10px;
+        font-size: 12.5px;
+        gap: 6px;
+      }
+
+      .theme-badge {
+        font-size: 11px;
+        padding: 2px 6px;
+      }
+    }
   </style>
 </head>
 <body data-theme="felt">
@@ -810,6 +924,7 @@
       <div class="top-actions">
         <button id="btn-sound" class="icon-btn" type="button" aria-label="音效开关" title="音效开关">🔊</button>
         <button id="btn-theme" class="icon-btn" type="button" aria-label="切换桌布主题" title="切换桌布主题">🎨</button>
+        <button id="btn-help" class="icon-btn help-btn" type="button" aria-label="游戏说明" title="游戏说明">?</button>
       </div>
     </header>
 
@@ -852,6 +967,20 @@
       </div>
     </footer>
   </main>
+
+  <div id="modal-help" class="help-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="help-title">
+    <div class="help-modal-panel">
+      <h2 id="help-title" class="help-modal-title">《经典掷骰子》玩法说明</h2>
+      <p class="help-modal-desc">支持 1–6 颗 3D 骰子，桌游配对与点数计算都能用。</p>
+      <ul class="help-list">
+        <li class="help-item"><strong>点击掷骰</strong>：轻触桌面托盘任意位置即可掷出全部骰子，动画结束后显示点数。</li>
+        <li class="help-item"><strong>多颗统计</strong>：下方可切换 1–6 颗骰子；2 颗及以上会计算总点数，若全部点数相同还会提示「豹子！」。</li>
+        <li class="help-item"><strong>最近记录</strong>：底部保留最近 8 次掷骰结果，方便桌游或口算核对。</li>
+        <li class="help-item"><strong>切换桌布</strong>：点击右上角 <code>🎨</code> 可在「翡翠桌布 / 暖木象牙 / 暗夜鎏金」三套主题间切换。</li>
+      </ul>
+      <button id="btn-help-close" class="help-close-btn" type="button">我知道了</button>
+    </div>
+  </div>
 
   <script id="dice-engine">
     (function (root) {
@@ -1312,6 +1441,9 @@
         const elResultBanner = document.getElementById('result-banner');
         const elCountPills = document.getElementById('count-pills');
         const elHistoryChips = document.getElementById('history-chips');
+        const elBtnHelp = document.getElementById('btn-help');
+        const elModalHelp = document.getElementById('modal-help');
+        const elBtnHelpClose = document.getElementById('btn-help-close');
 
         let renderedDiceCount = 0;
         let lastRollCount = -1;
@@ -1430,6 +1562,26 @@
           if (!btn) return;
           controller.changeDiceCount(Number(btn.getAttribute('data-count')));
         });
+
+        function setHelpOpen(open) {
+          if (elModalHelp) {
+            elModalHelp.classList.toggle('is-open', open);
+          }
+        }
+        if (elBtnHelp && elModalHelp && elBtnHelpClose) {
+          elBtnHelp.addEventListener('click', () => setHelpOpen(true));
+          elBtnHelpClose.addEventListener('click', () => setHelpOpen(false));
+          elModalHelp.addEventListener('click', (e) => {
+            if (e.target === elModalHelp) setHelpOpen(false);
+          });
+          if (typeof document.addEventListener === 'function') {
+            document.addEventListener('keydown', (e) => {
+              if (e.key === 'Escape' && elModalHelp.classList.contains('is-open')) {
+                setHelpOpen(false);
+              }
+            });
+          }
+        }
 
         controller.init();
       }
