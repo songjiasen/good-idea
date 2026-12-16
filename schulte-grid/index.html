@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="format-detection" content="telephone=no">
+  <title>舒尔特方格 · Good Idea</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #153a37;
+      --muted: #43615d;
+      --accent: #0f766e;
+      --border: #c7e8de;
+      --shadow: 0 4px 12px rgba(15, 118, 110, 0.12);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(ellipse at 12% 0%, #fef3c7, transparent 50%),
+        linear-gradient(160deg, #fffbeb, #ecfdf5 50%, #dbeafe);
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button { font: inherit; color: inherit; cursor: pointer; }
+    button:disabled { cursor: default; }
+
+    :focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 480px;
+      min-height: 100vh;
+      min-height: 100dvh;
+      margin: auto;
+      padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+        max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .topbar h1 {
+      margin: 0;
+      font-size: clamp(20px, 5vw, 28px);
+      font-weight: 850;
+      text-align: center;
+    }
+
+    .icon-btn {
+      display: grid;
+      place-items: center;
+      flex: 0 0 44px;
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      border: 1px solid var(--border);
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: var(--shadow);
+      text-decoration: none;
+      color: var(--ink);
+      font-size: 20px;
+      font-weight: 800;
+    }
+
+    .stage-card {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 12px 10px;
+      border: 2px solid #fff;
+      border-radius: 26px;
+      background:
+        radial-gradient(circle at 86% 12%, #fff7d8, transparent 37%),
+        linear-gradient(160deg, #f5fffb, #c7f2e5 65%, #d9f5ff);
+      box-shadow: 0 14px 32px rgba(15, 118, 110, 0.14), inset 0 2px 0 #fff;
+    }
+
+    .stats {
+      width: min(100%, 540px);
+      margin: 0;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      text-align: center;
+    }
+
+    .stats > div {
+      min-width: 0;
+      padding: 5px 2px;
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      background: #fff;
+      box-shadow: var(--shadow);
+    }
+
+    .stats dt { color: var(--muted); font-size: 12px; font-weight: 700; }
+
+    .stats dd {
+      margin: 2px 0 0;
+      font-variant-numeric: tabular-nums;
+      font-size: clamp(14px, 4vw, 19px);
+      font-weight: 800;
+      overflow-wrap: anywhere;
+    }
+
+    .prompt {
+      margin: 0;
+      min-height: 1.5em;
+      text-align: center;
+      line-height: 1.5;
+      font-size: clamp(14px, 3.8vw, 17px);
+      font-weight: 800;
+      color: var(--accent);
+    }
+
+    .board {
+      --board-limit: 410px;
+      width: min(100%, var(--board-limit), max(300px, calc(100dvh - var(--board-reserve, 332px)
+        - env(safe-area-inset-top) - env(safe-area-inset-bottom))));
+      aspect-ratio: 1;
+      container-type: inline-size;
+      display: grid;
+      grid-template: repeat(var(--size), minmax(0, 1fr)) / repeat(var(--size), minmax(0, 1fr));
+      gap: clamp(4px, 1vw, 7px);
+    }
+
+    .tile {
+      display: grid;
+      place-items: center;
+      padding: 0;
+      border: 1px solid #a7d9cb;
+      border-radius: clamp(9px, 2vw, 17px);
+      background: linear-gradient(#fff, #f4fffa);
+      box-shadow: 0 3px 0 #a7d9cb;
+      font-size: 25px;
+      font-size: clamp(18px, calc(60cqw / var(--size)), 38px);
+      font-weight: 850;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      transition: background-color 120ms, transform 120ms;
+      user-select: none;
+    }
+
+    .tile:disabled {
+      opacity: 1;
+      background: #effcf6;
+      box-shadow: none;
+    }
+
+    .board[data-state="ready"] .tile::before {
+      content: "";
+      width: 18%;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: #c0e5da;
+    }
+
+    .tile:not(:disabled):not(.is-found):active { transform: translateY(2px); }
+
+    .tile.is-found {
+      color: #236056;
+      background: #d9f7e9;
+      box-shadow: none;
+      cursor: default;
+    }
+
+    .tile.is-wrong {
+      color: #9b242a;
+      border-color: #f29994;
+      box-shadow: 0 3px 0 #f29994;
+      background: #fff0eb;
+    }
+
+    .controls {
+      width: min(100%, 540px);
+      align-self: center;
+      display: grid;
+      gap: 8px;
+    }
+
+    .sizes {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 4px;
+      padding: 4px;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      background: #ffffffd9;
+      box-shadow: var(--shadow);
+    }
+
+    .size-btn {
+      min-height: 44px;
+      padding: 4px 2px;
+      background: transparent;
+      border: 0;
+      border-radius: 13px;
+      font-weight: 800;
+    }
+
+    .size-btn[aria-pressed="true"] { color: var(--accent); background: #d1fae5; }
+    .size-btn:disabled:not([aria-pressed="true"]) { color: var(--muted); }
+
+    .primary-btn {
+      min-height: 46px;
+      padding: 8px 16px;
+      border: 0;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #0f766e, #146545);
+      color: #fff;
+      box-shadow: var(--shadow);
+      font-weight: 800;
+    }
+
+    .primary-btn:active, .icon-btn:active { transform: translateY(1px); }
+
+    dialog {
+      width: min(calc(100% - 32px), 430px);
+      max-height: calc(100dvh - 32px);
+      padding: 22px;
+      border: 2px solid #fff;
+      border-radius: 24px;
+      background: #f3fffa;
+      color: var(--ink);
+      box-shadow: 0 20px 55px #0c413544;
+    }
+
+    dialog::backdrop { background: #102e2c9c; }
+    dialog h2 { margin: 0 0 10px; font-size: 21px; }
+    dialog p { margin: 0 0 12px; line-height: 1.6; }
+    dialog .primary-btn { width: 100%; }
+
+    @media (min-width: 600px) and (min-height: 620px) {
+      .app-shell { max-width: 620px; }
+      .board { --board-limit: 490px; }
+    }
+
+    @media (orientation: landscape) and (min-width: 768px) and (min-height: 540px) {
+      .app-shell { max-width: 900px; }
+      .board { --board-limit: 620px; }
+    }
+
+    @media (max-width: 359px) {
+      .stage-card { padding-inline: 4px; }
+    }
+
+    @media (orientation: landscape) and (max-height: 799px) {
+      .app-shell { gap: 8px; }
+
+      .stage-card {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-content: center;
+        justify-items: center;
+        gap: 8px;
+      }
+
+      .board {
+        --board-reserve: 238px;
+        grid-column: 1 / -1;
+      }
+
+      .controls {
+        grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .tile { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar">
+      <a class="icon-btn" href="../" aria-label="返回合集首页">←</a>
+      <h1>舒尔特方格</h1>
+      <button type="button" class="icon-btn" id="help" aria-label="玩法说明" aria-haspopup="dialog">?</button>
+    </header>
+
+    <section class="stage-card" aria-label="游戏区">
+      <dl class="stats">
+        <div><dt>用时</dt><dd id="time">0.0 秒</dd></div>
+        <div><dt>误点</dt><dd id="errors">0 次</dd></div>
+        <div><dt>最快用时</dt><dd id="best">—</dd></div>
+      </dl>
+      <p class="prompt" id="prompt" role="status"></p>
+      <div class="board" id="board" role="group" aria-label="数字方格"></div>
+    </section>
+
+    <section class="controls" aria-label="游戏设置">
+      <div class="sizes" role="group" aria-label="方格大小">
+        <button type="button" class="size-btn" data-size="3" aria-pressed="true">3×3</button>
+        <button type="button" class="size-btn" data-size="4" aria-pressed="false">4×4</button>
+        <button type="button" class="size-btn" data-size="5" aria-pressed="false">5×5</button>
+        <button type="button" class="size-btn" data-size="6" aria-pressed="false">6×6</button>
+      </div>
+      <button type="button" class="primary-btn" id="action">开始挑战</button>
+    </section>
+  </main>
+
+  <dialog id="modal-help" aria-labelledby="help-title">
+    <h2 id="help-title">舒尔特方格玩法</h2>
+    <p>选好方格大小，点「开始挑战」后，从 1 开始按顺序点完所有数字。点错会记一次误点，继续找当前数字就可以。</p>
+    <p>每种方格分别记录最快用时。挑战中可以点「结束本局」重新选方格。</p>
+    <form method="dialog">
+      <button class="primary-btn" autofocus>我知道了</button>
+    </form>
+  </dialog>
+
+  <script>
+    (() => {
+      const storageKey = 'schulte_grid_best_v1';
+      const board = document.querySelector('#board');
+      const prompt = document.querySelector('#prompt');
+      const time = document.querySelector('#time');
+      const errors = document.querySelector('#errors');
+      const best = document.querySelector('#best');
+      const action = document.querySelector('#action');
+      const sizes = document.querySelectorAll('.size-btn');
+      const help = document.querySelector('#modal-help');
+
+      const records = {};
+      try {
+        const saved = JSON.parse(localStorage.getItem(storageKey));
+        for (const button of sizes) {
+          const size = button.dataset.size;
+          if (Number.isSafeInteger(saved?.[size]) && saved[size] > 0) {
+            records[size] = saved[size];
+          }
+        }
+      } catch {
+        // The game can still keep records in memory when storage is unavailable.
+      }
+
+      let size = 3;
+      let state = 'ready';
+      let next = 1;
+      let mistakes = 0;
+      let startedAt;
+      let timer;
+      let wrongTile;
+
+      function shuffle(numbers) {
+        for (let i = numbers.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [numbers[i], numbers[j]] = [numbers[j], numbers[i]];
+        }
+        return numbers;
+      }
+
+      function formatTime(tenths) {
+        return `${(tenths / 10).toFixed(1)} 秒`;
+      }
+
+      function updateTime() {
+        const tenths = Math.floor((performance.now() - startedAt) / 100);
+        time.textContent = formatTime(tenths);
+        return tenths;
+      }
+
+      function updateBest() {
+        best.textContent = records[size] ? formatTime(records[size]) : '—';
+      }
+
+      function renderBoard(playing) {
+        const numbers = Array.from({ length: size * size }, (_, i) => i + 1);
+        board.style.setProperty('--size', size);
+        board.setAttribute('aria-label', `${size}×${size} 数字方格`);
+        board.dataset.state = state;
+        board.replaceChildren(...(playing ? shuffle(numbers) : numbers).map(number => {
+          const tile = document.createElement('button');
+          tile.type = 'button';
+          tile.className = 'tile';
+          if (playing) {
+            tile.textContent = number;
+            tile.dataset.number = number;
+          } else {
+            tile.disabled = true;
+            tile.setAttribute('aria-hidden', 'true');
+          }
+          return tile;
+        }));
+      }
+
+      function setSizeButtons(playing) {
+        for (const button of sizes) {
+          button.disabled = playing;
+          button.setAttribute('aria-pressed', Number(button.dataset.size) === size);
+        }
+      }
+
+      function resetRound() {
+        clearInterval(timer);
+        state = 'ready';
+        next = 1;
+        mistakes = 0;
+        wrongTile = null;
+        time.textContent = formatTime(0);
+        errors.textContent = '0 次';
+        prompt.textContent = `从 1 数到 ${size * size}，按顺序点数字`;
+        action.textContent = '开始挑战';
+        setSizeButtons(false);
+        updateBest();
+        renderBoard(false);
+      }
+
+      function startRound(keyboard) {
+        resetRound();
+        state = 'playing';
+        setSizeButtons(true);
+        renderBoard(true);
+        prompt.textContent = '请找数字 1';
+        action.textContent = '结束本局';
+        if (keyboard) board.firstElementChild.focus({ preventScroll: true });
+        startedAt = performance.now();
+        timer = setInterval(updateTime, 50);
+      }
+
+      function finishRound() {
+        clearInterval(timer);
+        const elapsed = Math.max(1, updateTime());
+        time.textContent = formatTime(elapsed);
+        const isRecord = !records[size] || elapsed < records[size];
+        if (isRecord) {
+          records[size] = elapsed;
+          try {
+            localStorage.setItem(storageKey, JSON.stringify(records));
+          } catch {
+            // The record remains available for the rest of this visit.
+          }
+          updateBest();
+        }
+
+        state = 'finished';
+        board.dataset.state = state;
+        setSizeButtons(false);
+        action.textContent = '再玩一局';
+        const result = isRecord ? '刷新纪录' : '挑战完成';
+        prompt.textContent = `${result}！${formatTime(elapsed)} · 误点 ${mistakes} 次`;
+        action.focus({ preventScroll: true });
+      }
+
+      board.addEventListener('click', event => {
+        const tile = event.target.closest('.tile');
+        if (state !== 'playing' || !tile || tile.classList.contains('is-found')) return;
+
+        wrongTile?.classList.remove('is-wrong');
+        wrongTile = null;
+        if (Number(tile.dataset.number) !== next) {
+          mistakes++;
+          errors.textContent = `${mistakes} 次`;
+          tile.classList.add('is-wrong');
+          wrongTile = tile;
+          prompt.textContent = `误点 ${mistakes} 次，继续找 ${next}`;
+          return;
+        }
+
+        tile.classList.add('is-found');
+        tile.setAttribute('aria-disabled', 'true');
+        tile.tabIndex = -1;
+        if (next === size * size) {
+          finishRound();
+        } else {
+          next++;
+          prompt.textContent = `请找数字 ${next}`;
+        }
+      });
+
+      for (const button of sizes) {
+        button.addEventListener('click', () => {
+          const selected = Number(button.dataset.size);
+          if (selected === size && state === 'ready') return;
+          size = selected;
+          resetRound();
+        });
+      }
+
+      action.addEventListener('click', event => {
+        if (state === 'playing') resetRound();
+        else startRound(event.detail === 0);
+      });
+
+      document.querySelector('#help').addEventListener('click', () => help.showModal());
+      resetRound();
+    })();
+  </script>
+</body>
+</html>

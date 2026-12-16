@@ -161,6 +161,32 @@
       display: block;
     }
 
+    .schulte-thumb {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      align-content: center;
+      gap: 2px;
+      padding: 5px;
+      background: linear-gradient(150deg, #fff7d8, #a7f3d0);
+    }
+
+    .schulte-thumb span {
+      display: grid;
+      place-items: center;
+      aspect-ratio: 1;
+      border-radius: 4px;
+      background: #fff;
+      box-shadow: 0 1px 0 #a7d9cb;
+      color: #134e4a;
+      font-size: 10px;
+      font-weight: 800;
+    }
+
+    .schulte-thumb span:nth-child(7) {
+      background: #0f766e;
+      color: #fff;
+    }
+
     .card-meta {
       flex: 1;
       min-width: 0;
@@ -330,7 +356,7 @@
           </svg>
           GOOD IDEA
         </span>
-        <span class="count-pill">已上线 6 个小工具</span>
+        <span class="count-pill">已上线 7 个小工具</span>
       </div>
       <h1 class="hero-title">奇思妙想小工具</h1>
       <p class="hero-desc">平时灵光一现做出来的轻量网页工具合集，全部纯本地运行，微信和手机浏览器都能点开即用。</p>
@@ -660,6 +686,28 @@
         </div>
         <div class="card-foot">
           <span>点击翻开故事</span>
+          <span class="card-arrow" aria-hidden="true">→</span>
+        </div>
+      </a>
+
+      <a class="project-card" href="./schulte-grid/">
+        <div class="card-head">
+          <div class="card-thumb schulte-thumb" aria-hidden="true">
+            <span>6</span><span>4</span><span>8</span>
+            <span>2</span><span>9</span><span>5</span>
+            <span>1</span><span>7</span><span>3</span>
+          </div>
+          <div class="card-meta">
+            <div class="card-tags">
+              <span class="tag-primary">益智小游戏</span>
+              <span class="tag-muted">数字搜索</span>
+            </div>
+            <h2 class="card-title">《舒尔特方格》</h2>
+            <p class="card-desc">从 1 开始按顺序点数字，挑战 3×3 到 6×6 的方格，刷新最快用时。</p>
+          </div>
+        </div>
+        <div class="card-foot">
+          <span>点击开始挑战</span>
           <span class="card-arrow" aria-hidden="true">→</span>
         </div>
       </a>

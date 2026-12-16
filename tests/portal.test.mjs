@@ -15,6 +15,7 @@ const MEMORY_INDEX = path.join(ROOT_DIR, 'memory-match', 'index.html');
 const MISSING_INDEX = path.join(ROOT_DIR, 'whats-missing', 'index.html');
 const TRAIN_INDEX = path.join(ROOT_DIR, 'pattern-train', 'index.html');
 const LISTEN_INDEX = path.join(ROOT_DIR, 'listen-qa', 'index.html');
+const SCHULTE_INDEX = path.join(ROOT_DIR, 'schulte-grid', 'index.html');
 const README_PATH = path.join(ROOT_DIR, 'README.md');
 
 test('test_portal_and_subproject_entry_files_exist', () => {
@@ -26,6 +27,7 @@ test('test_portal_and_subproject_entry_files_exist', () => {
   assert.ok(fs.existsSync(MISSING_INDEX), 'good-idea/whats-missing/index.html must exist');
   assert.ok(fs.existsSync(TRAIN_INDEX), 'good-idea/pattern-train/index.html must exist');
   assert.ok(fs.existsSync(LISTEN_INDEX), 'good-idea/listen-qa/index.html must exist');
+  assert.ok(fs.existsSync(SCHULTE_INDEX), 'good-idea/schulte-grid/index.html must exist');
 });
 
 test('test_portal_uses_relative_subproject_links_and_zero_external_urls', () => {
@@ -89,13 +91,16 @@ test('test_portal_registers_kids_games_and_updates_count_and_readme', () => {
   const html = fs.readFileSync(PORTAL_INDEX, 'utf8');
   const readme = fs.readFileSync(README_PATH, 'utf8');
 
-  assert.ok(html.includes('已上线 6 个小工具'), 'portal count-pill must reflect the 6 active tools');
+  const activeCards = html.replace(/<!--[\s\S]*?-->/g, '').match(/<a class="project-card"/g);
+  assert.equal(activeCards.length, 7, 'portal must show seven active tools');
+  assert.ok(html.includes(`已上线 ${activeCards.length} 个小工具`), 'portal count-pill must match the active tool count');
 
   const kidsGames = [
     { slug: 'memory-match', title: '动物翻翻乐', file: MEMORY_INDEX },
     { slug: 'whats-missing', title: '少了一个魔术盒', file: MISSING_INDEX },
     { slug: 'pattern-train', title: '规律小火车', file: TRAIN_INDEX },
     { slug: 'listen-qa', title: '听句答一答', file: LISTEN_INDEX },
+    { slug: 'schulte-grid', title: '舒尔特方格', file: SCHULTE_INDEX },
   ];
 
   for (const game of kidsGames) {
