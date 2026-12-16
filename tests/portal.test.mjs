@@ -92,7 +92,7 @@ test('test_portal_registers_kids_games_and_updates_count_and_readme', () => {
   const readme = fs.readFileSync(README_PATH, 'utf8');
 
   const activeCards = html.replace(/<!--[\s\S]*?-->/g, '').match(/<a class="project-card"/g);
-  assert.equal(activeCards.length, 13, 'portal must list all active tools');
+  assert.equal(activeCards.length, 14, 'portal must list all active tools');
   assert.ok(html.includes(`已上线 ${activeCards.length} 个小工具`), 'portal count-pill must match the active tool count');
 
   const kidsGames = [
@@ -107,6 +107,7 @@ test('test_portal_registers_kids_games_and_updates_count_and_readme', () => {
     { slug: 'mouse-maze', title: '小鼠走迷宫', file: path.join(ROOT_DIR, 'mouse-maze', 'index.html') },
     { slug: 'little-coder', title: '小小程序员', file: path.join(ROOT_DIR, 'little-coder', 'index.html') },
     { slug: 'mini-market', title: '小小超市', file: path.join(ROOT_DIR, 'mini-market', 'index.html') },
+    { slug: 'traffic', title: '交通大营救', file: path.join(ROOT_DIR, 'traffic', 'index.html') },
   ];
 
   for (const game of kidsGames) {

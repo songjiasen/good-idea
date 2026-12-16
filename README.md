@@ -35,6 +35,8 @@ good-idea/
 │   └── index.html        # 《小小程序员》编程思维
 ├── mini-market/
 │   └── index.html        # 《小小超市》生活数学
+├── traffic/
+│   └── index.html        # 《交通大营救》逻辑推理
 └── tests/
     ├── portal.test.mjs   # 导航页与子项目校验测试
     ├── dice.test.mjs     # 掷骰子引擎与页面校验测试
