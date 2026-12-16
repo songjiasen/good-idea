@@ -7,36 +7,141 @@
 <style>
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent }
 body { margin:0; color:#173e42; background:radial-gradient(ellipse at top left,#fff3c6,transparent 54%),linear-gradient(150deg,#fffef4,#dcf8ef,#dbeafe); font:700 16px -apple-system,"PingFang SC",sans-serif; touch-action:manipulation; user-select:none; -webkit-user-select:none }
-main { max-width:940px; margin:auto; min-height:100dvh; padding:max(10px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:10px }
-header,nav,footer { display:flex; align-items:center; gap:8px; justify-content:center; flex-wrap:wrap }
-header { justify-content:space-between }
-h1 { font-size:clamp(20px,3vw,27px); margin:0 auto 0 0 }
-button,a,select { color:inherit; font:inherit; text-decoration:none; background:white; border:1px solid #c0e4dc; border-radius:16px; padding:9px 14px; min-height:44px; box-shadow:0 3px 6px #07544a10; cursor:pointer }
-header button,a { display:grid; place-items:center; border-radius:50%; width:44px; padding:0; font-size:21px }
-button:active { transform:scale(.96) }
-button:disabled { opacity:.55; cursor:default }
-.primary,[aria-pressed=true] { background:#09796c; border-color:#08685d; color:white }
-section { flex:1; background:linear-gradient(145deg,#ffffffd9,#ecfffaad); border:2px solid white; box-shadow:0 12px 32px #107c681c; border-radius:26px; display:flex; flex-direction:column; justify-content:center; align-items:center; padding:10px; gap:10px }
-#status { color:#08665f; text-align:center; font-size:clamp(15px,2.2vw,20px); line-height:1.5 }
-#board { display:grid; gap:5px; width:min(100%,calc(100dvh - 260px),630px); aspect-ratio:1; container-type:inline-size }
-#board button { min-height:0; min-width:0; padding:0; border-radius:12px; line-height:1 }
+main {
+  width:min(100%,680px);
+  margin:auto;
+  height:100dvh;
+  padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right))
+          max(14px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+  display:grid;
+  grid-template-rows:auto minmax(230px,1fr) auto;
+  gap:12px;
+}
+header, .program, .actions { display:flex; align-items:center; gap:10px }
+header { grid-column:1/-1 }
+h1 { font-size:clamp(18px,4vw,27px); margin:0 auto 0 0 }
+button,a,select {
+  color:inherit;
+  font:inherit;
+  background:white;
+  border:1px solid #bfdfd9;
+  border-radius:16px;
+  padding:8px 12px;
+  min-height:44px;
+  box-shadow:0 3px 6px #07544a10;
+  cursor:pointer;
+}
+header button,a { display:grid; place-items:center; border-radius:50%; width:44px; padding:0; font-size:21px; text-decoration:none }
+button:active:enabled { transform:translateY(2px) }
+button:disabled { opacity:.52; cursor:default }
+.primary { background:#09796c; border-color:#08685d; color:white }
+section,footer {
+  min-width:0;
+  background:linear-gradient(145deg,#ffffffeb,#ecfffad9);
+  border:2px solid white;
+  box-shadow:0 12px 32px #107c681c;
+  border-radius:26px;
+  padding:14px;
+}
+section { display:grid; grid-template-rows:auto 1fr; gap:10px }
+#status { color:#08665f; text-align:center; font-size:clamp(15px,2vw,20px); line-height:1.5 }
+.map { container-type:size; display:grid; place-items:center }
+#board { display:grid; width:min(100cqw,100cqh); aspect-ratio:1; gap:4px; container-type:inline-size }
+#board div { display:grid; place-items:center; font-size:calc(65cqw / var(--n)); background:#d5f6e5; border-radius:15% }
+#board .visited { background:#ffe79f }
+footer { display:grid; gap:14px; align-content:center }
+.program { justify-content:space-between; color:#33635e }
+#count { font-variant-numeric:tabular-nums }
+#code {
+  display:flex;
+  min-width:0;
+  overflow-x:auto;
+  gap:5px;
+  padding:6px;
+  min-height:58px;
+  align-items:center;
+  border-radius:18px;
+  border:1px solid #cce5de;
+  background:#e5f4f0;
+  color:#456c65;
+}
+#code:empty::before { content:'点方向键添加指令'; margin:auto; font-size:15px }
+#code button { flex:none; padding:0; width:44px; font-size:24px; border-radius:12px }
+#code .active { background:#ffd785; color:#794509 }
+.pad {
+  display:grid;
+  grid-template-areas:". up ." "left down right";
+  grid-template-columns:repeat(3,1fr);
+  gap:10px;
+  width:min(100%,390px);
+  justify-self:center;
+}
+.pad button {
+  display:grid;
+  place-items:center;
+  min-height:clamp(64px,9dvh,94px);
+  border-radius:20px;
+  color:#076b60;
+  background:linear-gradient(white,#e3faf1);
+  border:2px solid #a1ddca;
+  box-shadow:0 4px #96cdbc;
+  touch-action:manipulation;
+}
+.pad button:active:enabled { background:#b7f2de; box-shadow:0 1px #96cdbc }
+.pad button::before {
+  content:"";
+  width:clamp(32px,5dvh,48px);
+  aspect-ratio:1;
+  background:currentColor;
+  clip-path:polygon(50% 0,100% 50%,82% 68%,62% 48%,62% 100%,38% 100%,38% 48%,18% 68%,0 50%);
+  transform:rotate(var(--turn));
+}
+.actions { margin-top:5px }
+.actions button { flex:1; padding:8px 3px; min-height:54px }
+#clear { color:#955334 }
+#run { flex:1.7; font-size:20px; box-shadow:0 4px #055b51 }
 dialog { width:min(400px,92vw); border:0; padding:24px; border-radius:24px; color:inherit; text-align:center; line-height:1.7 }
 dialog::backdrop { background:#11353680 }
 dialog h2 { margin:0 }
-@media(max-width:540px),(max-height:650px) {
-  main { gap:6px; padding:6px }
-  section { padding:7px }
-  button,select { font-size:14px; padding:7px 9px }
-  nav,footer { gap:5px }
-  #board { gap:3px }
+@media (orientation:landscape) and (min-width:740px) {
+  main {
+    width:min(100%,1220px);
+    grid-template-columns:minmax(0,1.35fr) minmax(330px,1fr);
+    grid-template-rows:auto minmax(0,1fr);
+    gap:clamp(12px,2vw,26px);
+    padding-inline:3vw;
+  }
+  footer { padding:clamp(14px,2vw,28px); gap:clamp(12px,2.4dvh,24px) }
+  .program { font-size:20px }
+  #code { flex-wrap:wrap; height:clamp(115px,18dvh,162px); overflow-y:auto; align-content:start }
+  #code:empty { align-content:center }
+  .pad { grid-template-areas:". up ." "left . right" ". down ."; gap:6px }
+  .pad button { min-height:clamp(62px,10.5dvh,105px) }
+  .actions button { min-height:clamp(56px,8dvh,76px); font-size:18px }
+  #run { font-size:23px }
 }
-#board { width:min(100%,calc(100dvh - 316px),600px); gap:3px }
-#board div { display:grid; place-items:center; font-size:calc(65cqw / var(--n)); background:#d5f6e5; border-radius:15% }
-#board .visited { background:#ffe79f }
-#code { display:flex; max-width:min(86vw,760px); overflow-x:auto; gap:3px; min-height:44px; align-items:center }
-#code button { flex:none; padding:4px; width:36px }
-#code .active { background:#ffd785 }
-footer button { min-width:42px }
+@media (max-height:600px) and (orientation:landscape) {
+  .pad { grid-template-areas:". up ." "left down right" }
+  #code { height:106px }
+}
+@media (max-width:480px), (max-height:700px) {
+  main { gap:8px; padding-block:max(6px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-bottom)) }
+  header,footer,section { gap:8px }
+  footer,section { padding:10px }
+  select { padding:4px; font-size:14px }
+}
+@media (max-height:740px) and (orientation:portrait) {
+  .program { display:none }
+  .pad button { min-height:56px }
+  .actions button { min-height:46px }
+}
+@media (max-height:480px) and (orientation:landscape) {
+  main { width:100%; grid-template-columns:1fr 1fr; grid-template-rows:auto minmax(260px,1fr) }
+  .program { display:none }
+  .pad button,.actions button { min-height:44px; padding:3px }
+  .pad button::before { width:30px }
+  #code { flex-wrap:nowrap; height:58px; min-height:54px; padding:4px }
+}
 </style>
 </head>
 <body>
@@ -44,15 +149,28 @@ footer button { min-width:42px }
 <header>
 <a href="../" aria-label="返回合集首页">←</a>
 <h1>小小程序员</h1>
-<button id="restart" aria-label="重新开始">↻</button>
+<select aria-label="选择关卡"></select>
 <button id="help" aria-label="玩法说明">?</button>
 </header>
-<nav><select aria-label="选择关卡"></select><button id="clear">清空</button><button id="run" class="primary">▶ 运行</button></nav>
 <section>
-<div id="status" role="status"></div>
-<div id="board"></div>
+  <div id="status" role="status"></div>
+  <div class="map"><div id="board"></div></div>
 </section>
-<footer><button>←</button><button>↑</button><button>↓</button><button>→</button><button id="undo">撤销</button></footer>
+<footer>
+  <div class="program">我的指令 <span id="count"></span></div>
+  <div id="code" role="group" aria-label="指令序列"></div>
+  <div class="pad" role="group" aria-label="方向键">
+    <button aria-label="向左" style="grid-area:left;--turn:-90deg"></button>
+    <button aria-label="向上" style="grid-area:up;--turn:0deg"></button>
+    <button aria-label="向下" style="grid-area:down;--turn:180deg"></button>
+    <button aria-label="向右" style="grid-area:right;--turn:90deg"></button>
+  </div>
+  <div class="actions">
+    <button id="clear">清空</button>
+    <button id="undo">撤销</button>
+    <button id="run" class="primary">▶ 运行</button>
+  </div>
+</footer>
 </main>
 <dialog><h2></h2><p></p><form method="dialog"><button class="primary"></button></form></dialog>
 <script>
@@ -68,14 +186,12 @@ function show(title, text, label = '我知道了', done = null) {
   modal.onclose = done;
   modal.showModal();
 }
-$('#help').onclick = () => show('小小程序员玩法', '点箭头写指令，点运行从起点逐步执行。遇到树或走出边界会停下。点指令可以删除那一步，修改后再次运行。');
-$('#restart').onclick = () => start();
+$('#help').onclick = () => show('小小程序员玩法', '点箭头写指令，点运行从起点逐步执行。遇到树或走出边界会停下。运行时点停止可以保留指令。点某一步可以删除它，撤销会删掉最后一步。');
+
 const levels = $('select');
 for(let i=1;i<=100;i++) levels.add(new Option('第 '+i+' 关',i));
 const arrows = ['←','↑','↓','→'];
-const line = document.createElement('div');
-line.id='code';
-board.after(line);
+const line = $('#code');
 let size, walls, robot, code, timer, running;
 function start() {
   clearTimeout(timer);
@@ -116,34 +232,53 @@ function edit() {
   for(const cell of board.children) cell.className='';
   draw();
   message.textContent='让机器人走到奖杯所在的格子';
-  line.textContent=code.length?'':'点箭头添加指令';
+  line.replaceChildren();
+  $('#count').textContent = code.length + ' 步';
+  updateControls();
   code.forEach((d,i)=>{
     const item=document.createElement('button');
     item.textContent=arrows[d];
+    item.setAttribute('aria-label', '删除第 ' + (i+1) + ' 步 ' + arrows[d]);
     item.onclick=()=>{ if(!running){code.splice(i,1); edit();} };
     line.append(item);
   });
-  line.scrollLeft=line.scrollWidth;
+  line.scrollLeft = line.scrollWidth;
+  line.scrollTop = line.scrollHeight;
 }
-document.querySelectorAll('footer button').forEach((key,i)=>{
+function updateControls() {
+  $('#clear').disabled = $('#undo').disabled = running || !code.length;
+  $('#run').disabled = !code.length;
+  $('#run').textContent = running ? '■ 停止' : '▶ 运行';
+  document.querySelectorAll('.pad button').forEach(key => key.disabled = running);
+}
+document.querySelectorAll('.pad button').forEach((key,i)=>{
   key.onclick=()=>{
-    if(running)return;
-    if(i===4) code.pop();
-    else code.push(i);
+    code.push(i);
     edit();
   };
 });
-$('#clear').onclick=()=>{if(!running)start();};
+$('#undo').onclick=()=>{
+  code.pop();
+  edit();
+};
+$('#clear').onclick=start;
 levels.onchange=start;
 $('#run').onclick=()=>{
-  if(running || !code.length)return;
+  if (running) {
+    clearTimeout(timer);
+    running=false;
+    edit();
+    return;
+  }
   edit();
   running=true;
+  updateControls();
   let pc=0;
   function step() {
     if(modal.open) {timer=setTimeout(step,300);return;}
     if(pc===code.length) {
       running=false;
+      updateControls();
       message.textContent='再加几步就到啦！';
       return;
     }
@@ -151,10 +286,12 @@ $('#run').onclick=()=>{
     const dest=robot+[-1,-size,size,1][d];
     const item=line.children[pc++];
     item.className='active';
-    line.scrollLeft=item.offsetLeft-line.firstChild.offsetLeft;
+    line.scrollLeft = item.offsetLeft-line.firstChild.offsetLeft;
+    line.scrollTop = item.offsetTop-line.firstChild.offsetTop;
     if(dest<0 || dest>=size*size || Math.abs(dest%size-robot%size)>1 || walls.has(dest)){
       message.textContent=`第 ${pc} 步走不通，改改指令吧`;
       running=false;
+      updateControls();
       return;
     }
     board.children[robot].className='visited';
@@ -163,6 +300,7 @@ $('#run').onclick=()=>{
     message.textContent=`正在执行第 ${pc} 步`;
     if(robot===size*size-1) {
       running=false;
+      updateControls();
       const last=levels.value==='100';
       show('到达终点！',`机器人执行了 ${pc} 步。`,last?'从头挑战':'下一关',()=>{
         levels.selectedIndex=(levels.selectedIndex+1)%100;
