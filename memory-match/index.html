@@ -249,13 +249,14 @@
       width: 100%;
       height: 44px;
       display: grid;
-      grid-template-columns: 1fr auto 1fr;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
       align-items: center;
       gap: 8px;
     }
 
     .team-card {
       height: 100%;
+      min-width: 0;
       padding: 0 12px;
       border-radius: 16px;
       background: rgba(255, 255, 255, 0.86);
@@ -264,6 +265,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 4px;
       font-size: 13px;
       font-weight: 800;
       transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
@@ -287,6 +289,8 @@
       display: inline-flex;
       align-items: center;
       gap: 5px;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
 
     .team-badge {
@@ -307,6 +311,7 @@
     .team-score {
       font-size: 15px;
       font-variant-numeric: tabular-nums;
+      white-space: nowrap;
     }
 
     .pk-vs {
@@ -341,19 +346,19 @@
       align-content: center;
     }
 
-    .board-grid[data-grid="2x3"] {
-      max-height: 340px;
-      gap: 12px;
-    }
-
-    .board-grid[data-grid="3x4"] {
-      max-height: 560px;
-      gap: 9px;
-    }
-
     .board-grid[data-grid="4x4"] {
       max-height: 520px;
       gap: 7px;
+    }
+
+    .board-grid[data-grid="4x5"] {
+      max-height: 540px;
+      gap: 6px;
+    }
+
+    .board-grid[data-grid="4x6"] {
+      max-height: 560px;
+      gap: 5px;
     }
 
     .memory-card {
@@ -396,6 +401,14 @@
 
     .board-grid[data-grid="4x4"] .card-inner {
       border-radius: 14px;
+    }
+
+    .board-grid[data-grid="4x5"] .card-inner {
+      border-radius: 12px;
+    }
+
+    .board-grid[data-grid="4x6"] .card-inner {
+      border-radius: 11px;
     }
 
     .memory-card:not(.is-flipped):not(.is-matched):active {
@@ -491,12 +504,30 @@
       flex-shrink: 0;
     }
 
-    .board-grid[data-grid="2x3"] .card-label {
-      font-size: clamp(13px, 3.8vw, 17px);
-    }
-
     .board-grid[data-grid="4x4"] .card-label {
       font-size: clamp(10px, 2.7vw, 13px);
+    }
+
+    .board-grid[data-grid="4x5"] .card-label {
+      font-size: clamp(9.5px, 2.4vw, 12px);
+    }
+
+    .board-grid[data-grid="4x6"] .card-label {
+      font-size: clamp(9px, 2.2vw, 11.5px);
+    }
+
+    .board-grid[data-grid="4x6"] .card-reveal {
+      padding: 4px 3px;
+      gap: 1px;
+    }
+
+    .solo-banner.is-penalty {
+      border-color: #fda4af;
+      background: #fff1f2;
+    }
+
+    .solo-banner.is-penalty .solo-prompt {
+      color: #be123c;
     }
 
     .match-badge {
@@ -717,31 +748,31 @@
         gap: 7px;
       }
 
-      .board-grid[data-grid="2x3"] {
-        max-width: 580px;
-        max-height: 300px;
-        gap: 10px;
-      }
-
-      .board-grid[data-grid="3x4"] {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        grid-template-rows: repeat(3, minmax(0, 1fr));
-        max-width: 720px;
-        max-height: 360px;
-        gap: 7px;
-      }
-
       .board-grid[data-grid="4x4"] {
         max-width: 680px;
         max-height: 360px;
         gap: 6px;
       }
 
+      .board-grid[data-grid="4x5"] {
+        max-width: 720px;
+        max-height: 360px;
+        gap: 5px;
+      }
+
+      .board-grid[data-grid="4x6"] {
+        max-width: 720px;
+        max-height: 360px;
+        gap: 5px;
+      }
+
       .card-inner {
         border-radius: 13px;
       }
 
-      .board-grid[data-grid="4x4"] .card-inner {
+      .board-grid[data-grid="4x4"] .card-inner,
+      .board-grid[data-grid="4x5"] .card-inner,
+      .board-grid[data-grid="4x6"] .card-inner {
         border-radius: 11px;
       }
 
@@ -764,8 +795,9 @@
       }
 
       .card-label,
-      .board-grid[data-grid="2x3"] .card-label,
-      .board-grid[data-grid="4x4"] .card-label {
+      .board-grid[data-grid="4x4"] .card-label,
+      .board-grid[data-grid="4x5"] .card-label,
+      .board-grid[data-grid="4x6"] .card-label {
         font-size: clamp(10.5px, 1.8vw, 13px);
       }
 
@@ -809,20 +841,28 @@
     }
 
     @media (orientation: landscape) and (max-height: 539px) and (min-width: 560px) {
-      .board-grid[data-grid="3x4"] {
-        grid-template-columns: repeat(6, minmax(0, 1fr));
-        grid-template-rows: repeat(2, minmax(0, 1fr));
-        max-width: 820px;
-        max-height: 290px;
-        gap: 8px;
-      }
-
       .board-grid[data-grid="4x4"] {
         grid-template-columns: repeat(8, minmax(0, 1fr));
         grid-template-rows: repeat(2, minmax(0, 1fr));
         max-width: 860px;
         max-height: 280px;
         gap: 6px;
+      }
+
+      .board-grid[data-grid="4x5"] {
+        grid-template-columns: repeat(10, minmax(0, 1fr));
+        grid-template-rows: repeat(2, minmax(0, 1fr));
+        max-width: 900px;
+        max-height: 260px;
+        gap: 5px;
+      }
+
+      .board-grid[data-grid="4x6"] {
+        grid-template-columns: repeat(8, minmax(0, 1fr));
+        grid-template-rows: repeat(3, minmax(0, 1fr));
+        max-width: 840px;
+        max-height: 310px;
+        gap: 5px;
       }
     }
 
@@ -831,9 +871,14 @@
         max-width: 720px;
       }
 
-      .board-grid[data-grid="3x4"] {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        grid-template-rows: repeat(3, minmax(0, 1fr));
+      .board-grid[data-grid="4x5"] {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        grid-template-rows: repeat(4, minmax(0, 1fr));
+      }
+
+      .board-grid[data-grid="4x6"] {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        grid-template-rows: repeat(4, minmax(0, 1fr));
       }
     }
 
@@ -871,24 +916,26 @@
         padding: 0 16px;
       }
 
-      .board-grid[data-grid="2x3"] {
-        max-width: 760px;
-        max-height: 520px;
-        gap: 16px;
-      }
-
-      .board-grid[data-grid="3x4"] {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        grid-template-rows: repeat(3, minmax(0, 1fr));
-        max-width: 860px;
-        max-height: 600px;
-        gap: 14px;
-      }
-
       .board-grid[data-grid="4x4"] {
         max-width: 720px;
         max-height: 640px;
         gap: 11px;
+      }
+
+      .board-grid[data-grid="4x5"] {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        grid-template-rows: repeat(4, minmax(0, 1fr));
+        max-width: 820px;
+        max-height: 620px;
+        gap: 10px;
+      }
+
+      .board-grid[data-grid="4x6"] {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        grid-template-rows: repeat(4, minmax(0, 1fr));
+        max-width: 880px;
+        max-height: 600px;
+        gap: 9px;
       }
 
       .animal-art {
@@ -900,12 +947,13 @@
         font-size: clamp(13px, 1.8vw, 18px);
       }
 
-      .board-grid[data-grid="2x3"] .card-label {
-        font-size: clamp(16px, 2.2vw, 22px);
-      }
-
       .board-grid[data-grid="4x4"] .card-label {
         font-size: clamp(12px, 1.6vw, 16px);
+      }
+
+      .board-grid[data-grid="4x5"] .card-label,
+      .board-grid[data-grid="4x6"] .card-label {
+        font-size: clamp(11.5px, 1.5vw, 15px);
       }
 
       .win-card {
@@ -1059,6 +1107,21 @@
         gap: 5px;
         font-size: 12px;
       }
+
+      .pk-scoreboard {
+        gap: 6px;
+        height: 40px;
+      }
+
+      .team-card {
+        padding: 0 8px;
+        font-size: 12px;
+        border-radius: 13px;
+      }
+
+      .team-score {
+        font-size: 12.5px;
+      }
     }
   </style>
 </head>
@@ -1069,7 +1132,7 @@
         <a class="home-link" href="../" aria-label="返回合集首页" title="返回合集首页">←</a>
         <div id="status-pill" class="status-pill">
           <span id="status-dot" class="status-dot" aria-hidden="true"></span>
-          <span id="status-text">剩 6 对 · 0 步</span>
+          <span id="status-text">剩 8 对 · 0 分</span>
         </div>
       </div>
       <div class="top-actions">
@@ -1081,9 +1144,9 @@
 
     <section class="controls-bar" aria-label="游戏设置">
       <div id="grid-pills" class="pill-group" role="group" aria-label="棋盘大小">
-        <button class="seg-btn" type="button" data-grid="2x3">2×3</button>
-        <button class="seg-btn is-active" type="button" data-grid="3x4">3×4</button>
-        <button class="seg-btn" type="button" data-grid="4x4">4×4</button>
+        <button class="seg-btn is-active" type="button" data-grid="4x4">4×4</button>
+        <button class="seg-btn" type="button" data-grid="4x5">4×5</button>
+        <button class="seg-btn" type="button" data-grid="4x6">4×6</button>
       </div>
       <div id="mode-pills" class="pill-group" role="group" aria-label="游玩模式">
         <button class="seg-btn is-mode is-active" type="button" data-mode="solo">单人闯关</button>
@@ -1093,24 +1156,24 @@
 
     <section class="hud-strip" aria-live="polite">
       <div id="solo-banner" class="solo-banner">
-        <span id="hud-message" class="solo-prompt">翻开两张卡片，找找动物朋友吧！</span>
-        <span id="solo-pairs-chip" class="solo-pairs-chip">0 / 6 对</span>
+        <span id="hud-message" class="solo-prompt">翻开两张卡片，连对越高加分越多！</span>
+        <span id="solo-pairs-chip" class="solo-pairs-chip">0 / 8 对 · 最高 0</span>
       </div>
       <div id="pk-scoreboard" class="pk-scoreboard is-hidden">
         <div id="team-red" class="team-card is-red is-turn">
           <span class="team-name"><span class="team-badge red" aria-hidden="true"></span>红队</span>
-          <span id="score-red" class="team-score">0 对</span>
+          <span id="score-red" class="team-score">0 分 (0对)</span>
         </div>
         <span class="pk-vs">VS</span>
         <div id="team-blue" class="team-card is-blue">
           <span class="team-name"><span class="team-badge blue" aria-hidden="true"></span>蓝队</span>
-          <span id="score-blue" class="team-score">0 对</span>
+          <span id="score-blue" class="team-score">0 分 (0对)</span>
         </div>
       </div>
     </section>
 
     <section class="stage">
-      <div id="card-board" class="board-grid" data-grid="3x4" style="--cols:3;--rows:4;">
+      <div id="card-board" class="board-grid" data-grid="4x4" style="--cols:4;--rows:4;">
         <noscript>
           <div style="grid-column:1 / -1;padding:20px;text-align:center;color:#78695e;font-size:14px;line-height:1.6;">
             当前环境禁用了脚本<br>请启用脚本后开始动物翻翻乐
@@ -1134,9 +1197,9 @@
       <h2 id="help-title" class="help-modal-title">《动物翻翻乐》玩法说明</h2>
       <p class="help-modal-desc">翻开卡片记住动物位置，找到全部配对小动物。</p>
       <ul class="help-list">
-        <li class="help-item"><strong>配对规则</strong>：每次翻开 2 张卡片，若动物相同就配对成功并保持翻开；不同则会合回背面，请记住位置。</li>
-        <li class="help-item"><strong>棋盘大小</strong>：支持 <code>2×3</code>（3 对）、<code>3×4</code>（6 对）、<code>4×4</code>（8 对）三种难度（iPad 横屏下 <code>3×4</code> 会自动排成 4 列 3 行）。</li>
-        <li class="help-item"><strong>单人 vs 亲子 PK</strong>：「单人闯关」记录总步数；「亲子 PK」由红队和蓝队轮流翻牌——配对成功得分并继续连翻，翻错则换另一队。</li>
+        <li class="help-item"><strong>配对与连击计分</strong>：每次翻开 2 张卡片，动物相同即可配对得分；连续配对会触发连击加成（每次 +10），<strong>翻错则会扣分并清零连击</strong>。</li>
+        <li class="help-item"><strong>棋盘大小</strong>：支持 <code>4×4</code>（8 对，+20/-5）、<code>4×5</code>（10 对，+25/-8）、<code>4×6</code>（12 对，+30/-10）三种难度，图库共 12 种小动物（iPad 横屏自动重排为横版棋盘）。</li>
+        <li class="help-item"><strong>单人 vs 亲子 PK</strong>：「单人闯关」按总步数评 1～3 星，完赛结算刷新最高分；「亲子 PK」由红蓝两队轮流翻牌——配对成功得分并继续连翻，翻错则换另一队，最终高分队获胜。</li>
         <li class="help-item"><strong>快捷操作</strong>：右上角 <code>🔄</code> 可随时重开一局，<code>🔊</code> 控制翻牌音效。</li>
       </ul>
       <button id="btn-help-close" class="help-close-btn" type="button">我知道了</button>
@@ -1148,15 +1211,61 @@
       'use strict';
 
       const STORAGE_KEY = 'memory_match_config_v1';
-      const DEFAULT_GRID_ID = '3x4';
+      const DEFAULT_GRID_ID = '4x4';
       const DEFAULT_PLAYER_MODE = 'solo';
-      const ANIMAL_IDS = Object.freeze(['cat', 'dog', 'bunny', 'bear', 'frog', 'duck', 'pig', 'dino']);
+      const ANIMAL_IDS = Object.freeze([
+        'cat',
+        'dog',
+        'bunny',
+        'bear',
+        'frog',
+        'duck',
+        'pig',
+        'dino',
+        'panda',
+        'fox',
+        'lion',
+        'owl',
+      ]);
       const PLAYER_MODES = Object.freeze(['solo', 'pk']);
 
       const GRID_CONFIGS = Object.freeze({
-        '2x3': Object.freeze({ id: '2x3', label: '2×3', cols: 3, rows: 2, pairs: 3, cards: 6 }),
-        '3x4': Object.freeze({ id: '3x4', label: '3×4', cols: 3, rows: 4, pairs: 6, cards: 12 }),
-        '4x4': Object.freeze({ id: '4x4', label: '4×4', cols: 4, rows: 4, pairs: 8, cards: 16 }),
+        '4x4': Object.freeze({
+          id: '4x4',
+          label: '4×4',
+          cols: 4,
+          rows: 4,
+          pairs: 8,
+          cards: 16,
+          basePoints: 20,
+          mismatchPenalty: 5,
+          threeStarMoves: 14,
+          twoStarMoves: 18,
+        }),
+        '4x5': Object.freeze({
+          id: '4x5',
+          label: '4×5',
+          cols: 4,
+          rows: 5,
+          pairs: 10,
+          cards: 20,
+          basePoints: 25,
+          mismatchPenalty: 8,
+          threeStarMoves: 17,
+          twoStarMoves: 23,
+        }),
+        '4x6': Object.freeze({
+          id: '4x6',
+          label: '4×6',
+          cols: 4,
+          rows: 6,
+          pairs: 12,
+          cards: 24,
+          basePoints: 30,
+          mismatchPenalty: 10,
+          threeStarMoves: 20,
+          twoStarMoves: 27,
+        }),
       });
 
       function defaultRng() {
@@ -1168,11 +1277,15 @@
         return Math.random();
       }
 
+      function normalizeBestScore(val) {
+        return typeof val === 'number' && Number.isInteger(val) && val >= 0 ? val : 0;
+      }
+
       function validateGridId(gridId) {
         if (typeof gridId !== 'string' || !Object.prototype.hasOwnProperty.call(GRID_CONFIGS, gridId)) {
           return {
             valid: false,
-            reason: '棋盘尺寸必须为 2x3、3x4 或 4x4',
+            reason: '棋盘尺寸必须为 4x4、4x5 或 4x6',
           };
         }
         return {
@@ -1238,6 +1351,7 @@
 
         const modeCheck = validatePlayerMode(options.playerMode ?? DEFAULT_PLAYER_MODE);
         const safePlayerMode = modeCheck.valid ? modeCheck.playerMode : DEFAULT_PLAYER_MODE;
+        const bestScore = normalizeBestScore(options.bestScore);
 
         const rng = typeof options.rng === 'function' ? options.rng : defaultRng;
         const cards = createDeck(config.pairs, rng);
@@ -1251,9 +1365,17 @@
           matchedCount: 0,
           totalPairs: config.pairs,
           moves: 0,
+          score: 0,
+          combo: 0,
+          mistakes: 0,
+          bestScore,
+          isNewRecord: false,
+          starRating: null,
           playerMode: safePlayerMode,
           currentPlayer: 0,
           scores: [0, 0],
+          pairCounts: [0, 0],
+          teamCombos: [0, 0],
           isComplete: false,
           winner: null,
         };
@@ -1306,15 +1428,23 @@
         };
       }
 
+      function computeStarRating(config, moves) {
+        if (moves <= config.threeStarMoves) return 3;
+        if (moves <= config.twoStarMoves) return 2;
+        return 1;
+      }
+
       function resolveTurn(state) {
         if (!state || !Array.isArray(state.flippedIndices) || state.flippedIndices.length !== 2) {
           return {
             resolved: false,
             isMatch: false,
+            pointsDelta: 0,
             state,
           };
         }
 
+        const config = GRID_CONFIGS[state.gridId] || GRID_CONFIGS[DEFAULT_GRID_ID];
         const [idxA, idxB] = state.flippedIndices;
         const cardA = state.cards[idxA];
         const cardB = state.cards[idxB];
@@ -1326,25 +1456,68 @@
             idx === idxA || idx === idxB ? { ...card, matched: true } : card
           );
           const nextMatchedCount = state.matchedCount + 1;
-          const nextScores = state.scores.slice();
-          if (state.playerMode === 'pk') {
-            nextScores[state.currentPlayer] += 1;
-          }
           const isComplete = nextMatchedCount === state.totalPairs;
-          let winner = null;
-          if (isComplete && state.playerMode === 'pk') {
-            if (nextScores[0] > nextScores[1]) {
-              winner = 0;
-            } else if (nextScores[1] > nextScores[0]) {
-              winner = 1;
-            } else {
-              winner = 'tie';
+
+          if (state.playerMode === 'pk') {
+            const p = state.currentPlayer;
+            const nextPairCounts = (state.pairCounts || [0, 0]).slice();
+            nextPairCounts[p] += 1;
+            const nextTeamCombos = (state.teamCombos || [0, 0]).slice();
+            nextTeamCombos[p] += 1;
+            const pointsDelta = config.basePoints + (nextTeamCombos[p] - 1) * 10;
+            const nextScores = state.scores.slice();
+            nextScores[p] += pointsDelta;
+
+            let winner = null;
+            if (isComplete) {
+              if (nextScores[0] > nextScores[1]) {
+                winner = 0;
+              } else if (nextScores[1] > nextScores[0]) {
+                winner = 1;
+              } else {
+                winner = 'tie';
+              }
+            }
+
+            return {
+              resolved: true,
+              isMatch: true,
+              pointsDelta,
+              matchedAnimalId: cardA.animalId,
+              matchedPairIndices: [idxA, idxB],
+              state: {
+                ...state,
+                cards: nextCards,
+                flippedIndices: [],
+                matchedCount: nextMatchedCount,
+                moves: nextMoves,
+                scores: nextScores,
+                pairCounts: nextPairCounts,
+                teamCombos: nextTeamCombos,
+                isComplete,
+                winner,
+              },
+            };
+          }
+
+          const nextCombo = (state.combo || 0) + 1;
+          const pointsDelta = config.basePoints + (nextCombo - 1) * 10;
+          const nextScore = (state.score || 0) + pointsDelta;
+          let nextBestScore = normalizeBestScore(state.bestScore);
+          let isNewRecord = false;
+          let starRating = null;
+          if (isComplete) {
+            starRating = computeStarRating(config, nextMoves);
+            if (nextScore > nextBestScore) {
+              nextBestScore = nextScore;
+              isNewRecord = true;
             }
           }
 
           return {
             resolved: true,
             isMatch: true,
+            pointsDelta,
             matchedAnimalId: cardA.animalId,
             matchedPairIndices: [idxA, idxB],
             state: {
@@ -1353,27 +1526,66 @@
               flippedIndices: [],
               matchedCount: nextMatchedCount,
               moves: nextMoves,
-              scores: nextScores,
+              score: nextScore,
+              combo: nextCombo,
+              bestScore: nextBestScore,
+              isNewRecord,
+              starRating,
               isComplete,
-              winner,
+              winner: null,
             },
           };
         }
 
-        const nextPlayer =
-          state.playerMode === 'pk' ? (state.currentPlayer === 0 ? 1 : 0) : state.currentPlayer;
+        const penalty = config.mismatchPenalty;
+        if (state.playerMode === 'pk') {
+          const p = state.currentPlayer;
+          const nextScores = state.scores.slice();
+          nextScores[p] = Math.max(0, nextScores[p] - penalty);
+          const nextTeamCombos = (state.teamCombos || [0, 0]).slice();
+          nextTeamCombos[p] = 0;
+          const nextPlayer = p === 0 ? 1 : 0;
 
+          return {
+            resolved: true,
+            isMatch: false,
+            pointsDelta: -penalty,
+            mismatchPairIndices: [idxA, idxB],
+            state: {
+              ...state,
+              flippedIndices: [],
+              moves: nextMoves,
+              mistakes: (state.mistakes || 0) + 1,
+              scores: nextScores,
+              teamCombos: nextTeamCombos,
+              currentPlayer: nextPlayer,
+            },
+          };
+        }
+
+        const nextScore = Math.max(0, (state.score || 0) - penalty);
         return {
           resolved: true,
           isMatch: false,
+          pointsDelta: -penalty,
           mismatchPairIndices: [idxA, idxB],
           state: {
             ...state,
             flippedIndices: [],
             moves: nextMoves,
-            currentPlayer: nextPlayer,
+            score: nextScore,
+            combo: 0,
+            mistakes: (state.mistakes || 0) + 1,
           },
         };
+      }
+
+      function migrateGridId(rawGridId) {
+        if (rawGridId === '2x3' || rawGridId === '3x4') {
+          return DEFAULT_GRID_ID;
+        }
+        const check = validateGridId(rawGridId);
+        return check.valid ? check.gridId : DEFAULT_GRID_ID;
       }
 
       function safeLoadConfig(storage, key) {
@@ -1381,6 +1593,7 @@
           gridId: DEFAULT_GRID_ID,
           playerMode: DEFAULT_PLAYER_MODE,
           soundEnabled: true,
+          bestScore: 0,
         };
         if (!storage || typeof storage.getItem !== 'function') {
           return fallback;
@@ -1390,13 +1603,13 @@
           if (!raw) return fallback;
           const parsed = JSON.parse(raw);
           if (!parsed || typeof parsed !== 'object') return fallback;
-          const gridCheck = validateGridId(parsed.gridId);
           const modeCheck = validatePlayerMode(parsed.playerMode);
           return {
-            gridId: gridCheck.valid ? gridCheck.gridId : fallback.gridId,
+            gridId: migrateGridId(parsed.gridId),
             playerMode: modeCheck.valid ? modeCheck.playerMode : fallback.playerMode,
             soundEnabled:
               typeof parsed.soundEnabled === 'boolean' ? parsed.soundEnabled : fallback.soundEnabled,
+            bestScore: normalizeBestScore(parsed.bestScore),
           };
         } catch (_err) {
           return fallback;
@@ -1415,6 +1628,7 @@
             playerMode: modeCheck.valid ? modeCheck.playerMode : DEFAULT_PLAYER_MODE,
             soundEnabled:
               payload && typeof payload.soundEnabled === 'boolean' ? payload.soundEnabled : true,
+            bestScore: normalizeBestScore(payload && payload.bestScore),
           };
           storage.setItem(key, JSON.stringify(safePayload));
           return true;
@@ -1504,6 +1718,34 @@
           bgColor: '#ccfbf1',
           borderColor: '#14b8a6',
           accentColor: '#0f766e',
+        }),
+        Object.freeze({
+          id: 'panda',
+          name: '熊猫',
+          bgColor: '#f1f5f9',
+          borderColor: '#64748b',
+          accentColor: '#334155',
+        }),
+        Object.freeze({
+          id: 'fox',
+          name: '狐狸',
+          bgColor: '#fed7aa',
+          borderColor: '#f97316',
+          accentColor: '#c2410c',
+        }),
+        Object.freeze({
+          id: 'lion',
+          name: '狮子',
+          bgColor: '#fef3c7',
+          borderColor: '#d97706',
+          accentColor: '#92400e',
+        }),
+        Object.freeze({
+          id: 'owl',
+          name: '猫头鹰',
+          bgColor: '#ede9fe',
+          borderColor: '#8b5cf6',
+          accentColor: '#6d28d9',
         }),
       ]);
 
@@ -1643,6 +1885,67 @@
           <ellipse cx="29" cy="58" rx="4.8" ry="3" fill="#fda4af" opacity="0.85"/>
           <ellipse cx="71" cy="58" rx="4.8" ry="3" fill="#fda4af" opacity="0.85"/>
           <path d="M39 62 Q50 70 61 62" fill="none" stroke="#134e4a" stroke-width="2.8" stroke-linecap="round"/>
+        `,
+        panda: `
+          <circle cx="50" cy="54" r="35" fill="#e2e8f0" opacity="0.5"/>
+          <circle cx="25" cy="29" r="11" fill="#1e293b"/>
+          <circle cx="75" cy="29" r="11" fill="#1e293b"/>
+          <ellipse cx="50" cy="55" rx="31" ry="27" fill="#ffffff" stroke="#334155" stroke-width="3"/>
+          <ellipse cx="36" cy="50" rx="9" ry="11" transform="rotate(18 36 50)" fill="#1e293b"/>
+          <ellipse cx="64" cy="50" rx="9" ry="11" transform="rotate(-18 64 50)" fill="#1e293b"/>
+          <circle cx="37" cy="49" r="3" fill="#ffffff"/>
+          <circle cx="63" cy="49" r="3" fill="#ffffff"/>
+          <circle cx="38" cy="49" r="1.4" fill="#0f172a"/>
+          <circle cx="62" cy="49" r="1.4" fill="#0f172a"/>
+          <ellipse cx="27" cy="61" rx="4.5" ry="2.8" fill="#fda4af" opacity="0.85"/>
+          <ellipse cx="73" cy="61" rx="4.5" ry="2.8" fill="#fda4af" opacity="0.85"/>
+          <ellipse cx="50" cy="59" rx="5.5" ry="3.8" fill="#1e293b"/>
+          <path d="M44 66 Q50 71 56 66" fill="none" stroke="#334155" stroke-width="2.5" stroke-linecap="round"/>
+        `,
+        fox: `
+          <circle cx="50" cy="54" r="35" fill="#fdba74" opacity="0.45"/>
+          <polygon points="18,46 21,14 43,30" fill="#ea580c" stroke="#4a3728" stroke-width="3" stroke-linejoin="round"/>
+          <polygon points="82,46 79,14 57,30" fill="#ea580c" stroke="#4a3728" stroke-width="3" stroke-linejoin="round"/>
+          <polygon points="23,40 24,22 37,31" fill="#1e293b"/>
+          <polygon points="77,40 76,22 63,31" fill="#1e293b"/>
+          <path d="M18 52 C18 35 34 28 50 28 C66 28 82 35 82 52 C82 70 64 81 50 82 C36 81 18 70 18 52 Z" fill="#f97316" stroke="#4a3728" stroke-width="3"/>
+          <path d="M20 56 C27 52 38 58 50 79 C62 58 73 52 80 56 C76 72 62 81 50 82 C38 81 24 72 20 56 Z" fill="#fffbeb"/>
+          <circle cx="37" cy="50" r="4.2" fill="#1e293b"/>
+          <circle cx="63" cy="50" r="4.2" fill="#1e293b"/>
+          <circle cx="35.6" cy="48.6" r="1.5" fill="#ffffff"/>
+          <circle cx="61.6" cy="48.6" r="1.5" fill="#ffffff"/>
+          <ellipse cx="50" cy="64" rx="5.2" ry="3.8" fill="#1e293b"/>
+          <path d="M44 70 Q50 74 56 70" fill="none" stroke="#4a3728" stroke-width="2.4" stroke-linecap="round"/>
+        `,
+        lion: `
+          <circle cx="50" cy="54" r="37" fill="#f59e0b" stroke="#92400e" stroke-width="3" stroke-dasharray="11 4"/>
+          <circle cx="50" cy="54" r="32" fill="#d97706"/>
+          <circle cx="29" cy="33" r="8" fill="#fbbf24" stroke="#78350f" stroke-width="2.6"/>
+          <circle cx="71" cy="33" r="8" fill="#fbbf24" stroke="#78350f" stroke-width="2.6"/>
+          <ellipse cx="50" cy="56" rx="25" ry="23" fill="#fde047" stroke="#78350f" stroke-width="2.8"/>
+          <circle cx="39" cy="51" r="4.2" fill="#3b2f2f"/>
+          <circle cx="61" cy="51" r="4.2" fill="#3b2f2f"/>
+          <circle cx="37.6" cy="49.6" r="1.5" fill="#ffffff"/>
+          <circle cx="59.6" cy="49.6" r="1.5" fill="#ffffff"/>
+          <ellipse cx="31" cy="59" rx="4" ry="2.5" fill="#fb7185" opacity="0.7"/>
+          <ellipse cx="69" cy="59" rx="4" ry="2.5" fill="#fb7185" opacity="0.7"/>
+          <polygon points="45,58 55,58 50,64" fill="#9a3412"/>
+          <path d="M43 67 Q46.5 71 50 66 Q53.5 71 57 67" fill="none" stroke="#78350f" stroke-width="2.4" stroke-linecap="round"/>
+        `,
+        owl: `
+          <circle cx="50" cy="55" r="35" fill="#ddd6fe" opacity="0.5"/>
+          <polygon points="24,33 21,17 37,27" fill="#7c3aed" stroke="#4c1d95" stroke-width="2.6" stroke-linejoin="round"/>
+          <polygon points="76,33 79,17 63,27" fill="#7c3aed" stroke="#4c1d95" stroke-width="2.6" stroke-linejoin="round"/>
+          <ellipse cx="50" cy="57" rx="30" ry="28" fill="#8b5cf6" stroke="#4c1d95" stroke-width="3"/>
+          <ellipse cx="50" cy="68" rx="18" ry="14" fill="#ede9fe"/>
+          <circle cx="37" cy="48" r="11" fill="#ffffff" stroke="#4c1d95" stroke-width="2.4"/>
+          <circle cx="63" cy="48" r="11" fill="#ffffff" stroke="#4c1d95" stroke-width="2.4"/>
+          <circle cx="38" cy="48" r="5" fill="#1e293b"/>
+          <circle cx="62" cy="48" r="5" fill="#1e293b"/>
+          <circle cx="36.5" cy="46.5" r="1.8" fill="#ffffff"/>
+          <circle cx="60.5" cy="46.5" r="1.8" fill="#ffffff"/>
+          <polygon points="46,54 54,54 50,62" fill="#f59e0b" stroke="#b45309" stroke-width="1.8" stroke-linejoin="round"/>
+          <path d="M41 68 Q45 71 49 68 M51 68 Q55 71 59 68" fill="none" stroke="#7c3aed" stroke-width="2.2" stroke-linecap="round"/>
         `,
       });
 
@@ -1838,6 +2141,7 @@
         } = deps;
 
         let soundEnabled = true;
+        let bestScore = 0;
         let game = null;
         let isResolving = false;
         let activeTimerId = null;
@@ -1858,6 +2162,7 @@
             gridId: game.gridId,
             playerMode: game.playerMode,
             soundEnabled,
+            bestScore,
           });
         }
 
@@ -1865,6 +2170,7 @@
           return {
             game,
             soundEnabled,
+            bestScore,
             isResolving,
             feedback,
             lastEvent,
@@ -1885,6 +2191,7 @@
           game = engineApi.createGameState({
             gridId,
             playerMode,
+            bestScore,
             rng,
           });
         }
@@ -1892,6 +2199,7 @@
         function init() {
           const loaded = engineApi.safeLoadConfig(storage, storageKey);
           soundEnabled = loaded.soundEnabled;
+          bestScore = loaded.bestScore || 0;
           startFreshRound(loaded.gridId, loaded.playerMode);
           render();
         }
@@ -1938,8 +2246,14 @@
               lastEvent = {
                 type: 'matched',
                 animalId: matchedAnimalId,
+                pointsDelta: resolved.pointsDelta,
+                combo: game.combo,
                 isComplete: game.isComplete,
               };
+              if (game.playerMode === 'solo' && game.isComplete && game.isNewRecord) {
+                bestScore = game.bestScore;
+                persistConfig();
+              }
               audioCue.playMatch(soundEnabled);
               if (game.isComplete) {
                 audioCue.playWin(soundEnabled);
@@ -1966,7 +2280,10 @@
             game = resolved.state;
             isResolving = false;
             feedback = null;
-            lastEvent = { type: 'mismatch-resolved' };
+            lastEvent = {
+              type: 'mismatch-resolved',
+              pointsDelta: resolved.pointsDelta,
+            };
             render();
           }, MISMATCH_DELAY_MS);
 
@@ -2076,6 +2393,7 @@
         function updateHudText(vm) {
           const { game, lastEvent } = vm;
           const remaining = game.totalPairs - game.matchedCount;
+          const gridCfg = engineApi.GRID_CONFIGS[game.gridId] || engineApi.GRID_CONFIGS[engineApi.DEFAULT_GRID_ID];
 
           if (game.playerMode === 'pk') {
             elStatusDot.className = `status-dot ${game.currentPlayer === 0 ? 'is-red' : 'is-blue'}`;
@@ -2085,7 +2403,9 @@
               : `${turnLabel} · 剩 ${remaining} 对`;
           } else {
             elStatusDot.className = 'status-dot';
-            elStatusText.textContent = `剩 ${remaining} 对 · ${game.moves} 步`;
+            elStatusText.textContent = game.isComplete
+              ? `完成 · ${game.score} 分`
+              : `剩 ${remaining} 对 · ${game.score} 分`;
           }
 
           const isPk = game.playerMode === 'pk';
@@ -2093,19 +2413,27 @@
           elPkScoreboard.classList.toggle('is-hidden', !isPk);
 
           if (!isPk) {
-            elSoloPairsChip.textContent = `${game.matchedCount} / ${game.totalPairs} 对`;
+            elSoloBanner.classList.toggle(
+              'is-penalty',
+              lastEvent.type === 'mismatch' || lastEvent.type === 'mismatch-resolved'
+            );
+            elSoloPairsChip.textContent = `${game.matchedCount} / ${game.totalPairs} 对 · 最高 ${vm.bestScore}`;
             if (lastEvent.type === 'first-flip') {
               elHudMessage.textContent = `翻到了${getAnimalName(lastEvent.animalId)}，再找它的好朋友！`;
-            } else if (lastEvent.type === 'match-pending' || lastEvent.type === 'matched') {
+            } else if (lastEvent.type === 'match-pending') {
               elHudMessage.textContent = `太棒啦！找到一对${getAnimalName(lastEvent.animalId)}！`;
-            } else if (lastEvent.type === 'mismatch') {
-              elHudMessage.textContent = '差一点点，记住它们的位置哦～';
+            } else if (lastEvent.type === 'matched') {
+              const comboPrefix = game.combo >= 2 ? `连续配对 ×${game.combo}！` : '配对成功！';
+              elHudMessage.textContent = `${comboPrefix}+${lastEvent.pointsDelta || gridCfg.basePoints} 分`;
+            } else if (lastEvent.type === 'mismatch' || lastEvent.type === 'mismatch-resolved') {
+              elHudMessage.textContent = `翻错扣 ${gridCfg.mismatchPenalty} 分，连击清零！记住位置哦`;
             } else {
-              elHudMessage.textContent = '翻开两张卡片，找找动物朋友吧！';
+              elHudMessage.textContent = '翻开两张卡片，连对越高加分越多！';
             }
           } else {
-            elScoreRed.textContent = `${game.scores[0]} 对`;
-            elScoreBlue.textContent = `${game.scores[1]} 对`;
+            const pairCounts = game.pairCounts || [0, 0];
+            elScoreRed.textContent = `${game.scores[0]} 分 (${pairCounts[0]}对)`;
+            elScoreBlue.textContent = `${game.scores[1]} 分 (${pairCounts[1]}对)`;
             elTeamRed.classList.toggle('is-turn', !game.isComplete && game.currentPlayer === 0);
             elTeamBlue.classList.toggle('is-turn', !game.isComplete && game.currentPlayer === 1);
           }
@@ -2148,6 +2476,7 @@
 
           if (game.isComplete) {
             if (game.playerMode === 'pk') {
+              const pairCounts = game.pairCounts || [0, 0];
               if (game.winner === 0) {
                 elWinStars.textContent = '🔴 🏆';
                 elWinTitle.textContent = '红队获胜！';
@@ -2158,11 +2487,12 @@
                 elWinStars.textContent = '🤝 🎉';
                 elWinTitle.textContent = '平局啦！';
               }
-              elWinSubtitle.textContent = `红队 ${game.scores[0]} 对 · 蓝队 ${game.scores[1]} 对（共 ${game.moves} 步）`;
+              elWinSubtitle.textContent = `红队 ${game.scores[0]} 分(${pairCounts[0]}对) · 蓝队 ${game.scores[1]} 分(${pairCounts[1]}对)`;
             } else {
-              elWinStars.textContent = '⭐⭐⭐';
-              elWinTitle.textContent = '太棒啦！全部配对成功！';
-              elWinSubtitle.textContent = `一共翻了 ${game.moves} 步，找到全部 ${game.totalPairs} 对小动物`;
+              const starsCount = game.starRating || 1;
+              elWinStars.textContent = '⭐'.repeat(starsCount);
+              elWinTitle.textContent = game.isNewRecord ? '🎉 新纪录！太棒啦！' : '全部配对完成！';
+              elWinSubtitle.textContent = `得分 ${game.score} 分 · ${game.moves} 步（失误 ${game.mistakes} 次）`;
             }
             elWinOverlay.classList.add('is-visible');
           } else {

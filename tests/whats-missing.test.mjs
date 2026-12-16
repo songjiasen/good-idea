@@ -101,9 +101,13 @@ test('test_whats_missing_page_is_standalone_single_file_with_required_ui_shell',
   assert.ok(/href=["']\.\.\/["']/.test(html), 'must include relative home link ../');
   assert.ok(html.includes('id="btn-sound"'), 'must include sound toggle button #btn-sound');
   assert.ok(html.includes('id="btn-restart"'), 'must include restart button #btn-restart');
-  assert.ok(html.includes('4个 · 简单'), 'must include 4-item difficulty pill');
-  assert.ok(html.includes('5个 · 标准'), 'must include 5-item difficulty pill');
-  assert.ok(html.includes('6个 · 挑战'), 'must include 6-item difficulty pill');
+  assert.ok(html.includes('6个 · 简单'), 'must include 6-item easy difficulty pill');
+  assert.ok(html.includes('8个 · 进阶'), 'must include 8-item medium difficulty pill');
+  assert.ok(html.includes('10个 · 挑战'), 'must include 10-item hard difficulty pill');
+  assert.equal(/<button[^>]*data-count=["']4["']/.test(html), false, 'must retire legacy 4-item difficulty button');
+  assert.ok(html.includes('data-choice-count="4"'), 'must style 4-choice grid');
+  assert.ok(html.includes('data-choice-count="6"'), 'must style 6-choice grid');
+  assert.ok(html.includes('data-count="10"'), 'must style 10-item stage layout');
   assert.ok(html.includes('whats_missing_config_v1'), 'must use independent localStorage key whats_missing_config_v1');
 });
 
@@ -132,23 +136,52 @@ test('test_whats_missing_supports_tablet_and_ipad_landscape_layout', () => {
 
   const phoneLandscapeMedia = '@media (orientation: landscape) and (max-height: 500px)';
   assert.ok(css.includes(phoneLandscapeMedia), 'whats-missing must compact layout for ultra-short phone landscape (844x390)');
+  const afterPhoneLandscape = css.slice(css.indexOf(phoneLandscapeMedia), css.indexOf(splitMedia));
+  assert.match(afterPhoneLandscape, /\.items-stage\[data-count="10"\][\s\S]*?flex-wrap:\s*wrap/, 'phone landscape 7-10 items stage must wrap across 2 rows without horizontal overflow');
 
   assert.match(afterIpad, /\.item-art[\s\S]*?clamp\(54px,\s*8\.5dvh,\s*96px\)/, 'iPad landscape item-art floor must allow internal card breathing room at 660px');
   const shortIpadMedia = '@media (orientation: landscape) and (min-width: 768px) and (min-height: 540px) and (max-height: 645px)';
   assert.ok(css.includes(shortIpadMedia), 'whats-missing must guard 540-645px iPad Safari multi-bar landscape heights');
+  const afterShortIpad = css.slice(css.indexOf(shortIpadMedia));
+  assert.match(afterShortIpad, /\.items-stage\[data-count="7"\][\s\S]*?\.item-art/, '540-645px iPad multi-bar landscape must shrink data-count 7/8 item-art inside fixed height');
+  assert.match(afterShortIpad, /\.items-stage\[data-count="8"\][\s\S]*?\.item-label/, '540-645px iPad multi-bar landscape must compact data-count 7/8 item-label');
 });
 
-test('test_missing_engine_validates_item_counts_4_5_6', () => {
+test('test_missing_engine_validates_item_counts_6_8_10', () => {
   const { runtime } = loadMissingRuntime();
-  const { validateItemCount, VALID_ITEM_COUNTS, DEFAULT_ITEM_COUNT } = runtime.MissingEngine;
+  const { validateItemCount, VALID_ITEM_COUNTS, DEFAULT_ITEM_COUNT, DIFFICULTY_CONFIGS } = runtime.MissingEngine;
 
-  assert.deepEqual(plain(VALID_ITEM_COUNTS), [4, 5, 6]);
-  assert.equal(DEFAULT_ITEM_COUNT, 5);
+  assert.deepEqual(plain(VALID_ITEM_COUNTS), [6, 8, 10]);
+  assert.equal(DEFAULT_ITEM_COUNT, 6);
+  assert.deepEqual(plain(DIFFICULTY_CONFIGS[6]), {
+    itemCount: 6,
+    label: '6个 · 简单',
+    memorizeSec: 5,
+    choiceCount: 3,
+    basePoints: 30,
+    wrongPenalty: 15,
+  });
+  assert.deepEqual(plain(DIFFICULTY_CONFIGS[8]), {
+    itemCount: 8,
+    label: '8个 · 进阶',
+    memorizeSec: 4,
+    choiceCount: 4,
+    basePoints: 50,
+    wrongPenalty: 20,
+  });
+  assert.deepEqual(plain(DIFFICULTY_CONFIGS[10]), {
+    itemCount: 10,
+    label: '10个 · 挑战',
+    memorizeSec: 4,
+    choiceCount: 6,
+    basePoints: 80,
+    wrongPenalty: 25,
+  });
 
-  for (const n of [4, 5, 6]) {
+  for (const n of [6, 8, 10]) {
     assert.deepEqual(plain(validateItemCount(n)), { valid: true, count: n });
   }
-  for (const bad of [0, 1, 2, 3, 7, -4, 4.5, NaN, '5', null, undefined, {}]) {
+  for (const bad of [0, 1, 2, 3, 4, 5, 7, 9, 11, -6, 6.5, NaN, '6', null, undefined, {}]) {
     const res = validateItemCount(bad);
     assert.equal(res.valid, false, `expected ${String(bad)} to be rejected`);
   }
@@ -156,9 +189,9 @@ test('test_missing_engine_validates_item_counts_4_5_6', () => {
 
 test('test_missing_engine_create_round_guarantees_valid_subsets_and_distractors', () => {
   const { runtime } = loadMissingRuntime();
-  const { createRound, ITEM_IDS } = runtime.MissingEngine;
+  const { createRound, ITEM_IDS, DIFFICULTY_CONFIGS } = runtime.MissingEngine;
 
-  assert.equal(ITEM_IDS.length, 10);
+  assert.equal(ITEM_IDS.length, 16);
 
   let seed = 1337;
   const pseudoRng = () => {
@@ -169,14 +202,21 @@ test('test_missing_engine_create_round_guarantees_valid_subsets_and_distractors'
   const rngVariants = [() => 0, () => 0.999999, pseudoRng];
 
   for (const rng of rngVariants) {
-    for (const itemCount of [4, 5, 6]) {
-      const round = createRound({ itemCount, roundNumber: 2, streak: 3, bestStreak: 5, roundsSolved: 4 }, rng);
+    for (const itemCount of [6, 8, 10]) {
+      const cfg = DIFFICULTY_CONFIGS[itemCount];
+      const round = createRound(
+        { itemCount, roundNumber: 2, streak: 3, bestStreak: 5, roundsSolved: 4, score: 100, bestScore: 150 },
+        rng
+      );
 
       assert.equal(round.itemCount, itemCount);
+      assert.equal(round.memorizeSec, cfg.memorizeSec);
       assert.equal(round.roundNumber, 2);
       assert.equal(round.streak, 3);
       assert.equal(round.bestStreak, 5);
       assert.equal(round.roundsSolved, 4);
+      assert.equal(round.score, 100);
+      assert.equal(round.bestScore, 150);
       assert.equal(round.phase, 'memorize');
       assert.deepEqual(plain(round.wrongGuesses), []);
       assert.equal(round.hadMistakeThisRound, false);
@@ -192,18 +232,18 @@ test('test_missing_engine_create_round_guarantees_valid_subsets_and_distractors'
       assert.ok(round.shownItems.includes(round.missingItemId), 'missingItemId must be in shownItems');
       assert.equal(round.remainingItems.includes(round.missingItemId), false, 'missingItemId must NOT be in remainingItems');
 
-      // remainingItems has itemCount - 1 unique items, matching shownItems minus missingItemId
+      // remainingItems has itemCount - 1 unique items
       assert.equal(round.remainingItems.length, itemCount - 1);
       assert.equal(new Set(round.remainingItems).size, itemCount - 1);
       const expectedRemaining = new Set(round.shownItems.filter((id) => id !== round.missingItemId));
       assert.deepEqual(new Set(round.remainingItems), expectedRemaining);
 
-      // choices has length 3, unique, contains missingItemId and 2 distractors NOT in shownItems
-      assert.equal(round.choices.length, 3);
-      assert.equal(new Set(round.choices).size, 3);
+      // choices has length cfg.choiceCount (3/4/6), unique, contains missingItemId and distractors NOT in shownItems
+      assert.equal(round.choices.length, cfg.choiceCount);
+      assert.equal(new Set(round.choices).size, cfg.choiceCount);
       assert.ok(round.choices.includes(round.missingItemId), 'choices must contain missingItemId');
       const distractors = round.choices.filter((id) => id !== round.missingItemId);
-      assert.equal(distractors.length, 2);
+      assert.equal(distractors.length, cfg.choiceCount - 1);
       for (const distractor of distractors) {
         assert.equal(round.shownItems.includes(distractor), false, `distractor ${distractor} must NOT be in shownItems`);
       }
@@ -215,89 +255,109 @@ test('test_missing_engine_phase_transitions_and_guess_scoring', () => {
   const { runtime } = loadMissingRuntime();
   const { createRound, startCurtain, openCurtain, submitGuess, nextRound, setItemCount } = runtime.MissingEngine;
 
-  let round = createRound({ itemCount: 5, roundNumber: 1, streak: 2, bestStreak: 2, roundsSolved: 2 }, () => 0.3);
-  const wrongChoice = round.choices.find((id) => id !== round.missingItemId);
-  assert.ok(wrongChoice);
+  // 1) Verify strict < 0 net points after even 1 mistake across all 3 tiers [6, 8, 10]
+  const expectedMistakeMath = [
+    [6, 15, 9, -6],
+    [8, 20, 15, -5],
+    [10, 25, 24, -1],
+  ];
+  for (const [count, penalty, payout, expectedNet] of expectedMistakeMath) {
+    let r = createRound({ itemCount: count, score: 100, bestScore: 100 }, () => 0.3);
+    r = openCurtain(startCurtain(r));
+    const wrongId = r.choices.find((id) => id !== r.missingItemId);
+    const wrongRes = submitGuess(r, wrongId);
+    assert.equal(wrongRes.pointsDelta, -penalty);
+    assert.equal(wrongRes.state.score, 100 - penalty);
+    const rightRes = submitGuess(wrongRes.state, wrongRes.state.missingItemId);
+    assert.equal(rightRes.pointsDelta, payout);
+    assert.equal(rightRes.state.score - 100, expectedNet);
+    assert.ok(rightRes.state.score < 100, `1 mistake on ${count} items must yield net < 0`);
+    assert.equal(rightRes.state.lastRoundStars, 2, '1 mistake yields 2 stars');
+  }
+
+  // 2) Floor at 0 on penalty + 2+ mistakes yields 1 star + guard checks
+  let round = createRound({ itemCount: 8, roundNumber: 1, streak: 2, bestStreak: 2, roundsSolved: 2, score: 10, bestScore: 50 }, () => 0.3);
+  const wrongChoices = round.choices.filter((id) => id !== round.missingItemId);
+  assert.ok(wrongChoices.length >= 2);
 
   // Guard: guess rejected in memorize phase
   const earlyGuess = submitGuess(round, round.missingItemId);
   assert.equal(earlyGuess.accepted, false);
   assert.equal(earlyGuess.state.phase, 'memorize');
-
-  // Guard: openCurtain is no-op before curtain
   assert.equal(openCurtain(round).phase, 'memorize');
 
-  // memorize -> curtain
   round = startCurtain(round);
   assert.equal(round.phase, 'curtain');
-  // startCurtain is no-op once already in curtain
   assert.equal(startCurtain(round).phase, 'curtain');
-
-  // curtain -> guess
   round = openCurtain(round);
   assert.equal(round.phase, 'guess');
 
-  // Wrong guess stays in 'guess', marks hadMistakeThisRound, records wrongGuesses
-  const firstWrong = submitGuess(round, wrongChoice);
+  // First wrong guess drops score 10 -> 0 (never negative) and resets streak to 0
+  const firstWrong = submitGuess(round, wrongChoices[0]);
   assert.equal(firstWrong.accepted, true);
   assert.equal(firstWrong.correct, false);
   assert.equal(firstWrong.duplicate, false);
   round = firstWrong.state;
-  assert.equal(round.phase, 'guess');
+  assert.equal(round.score, 0);
+  assert.equal(round.streak, 0);
   assert.equal(round.hadMistakeThisRound, true);
-  assert.deepEqual(plain(round.wrongGuesses), [wrongChoice]);
+  assert.deepEqual(plain(round.wrongGuesses), [wrongChoices[0]]);
 
   // Duplicate wrong guess is ignored
-  const dupWrong = submitGuess(round, wrongChoice);
+  const dupWrong = submitGuess(round, wrongChoices[0]);
   assert.equal(dupWrong.accepted, false);
   assert.equal(dupWrong.duplicate, true);
-  assert.deepEqual(plain(dupWrong.state.wrongGuesses), [wrongChoice]);
+
+  // Second wrong guess stays at 0 floor
+  round = submitGuess(round, wrongChoices[1]).state;
+  assert.equal(round.score, 0);
 
   // Unknown item ID outside choices is rejected
   const outsideId = runtime.MissingEngine.ITEM_IDS.find((id) => !round.choices.includes(id));
-  const invalidGuess = submitGuess(round, outsideId);
-  assert.equal(invalidGuess.accepted, false);
+  assert.equal(submitGuess(round, outsideId).accepted, false);
 
-  // Correct guess after mistake: moves to reveal, +1 roundsSolved, resets streak to 0, keeps bestStreak 2
-  const winAfterMistake = submitGuess(round, round.missingItemId);
-  assert.equal(winAfterMistake.accepted, true);
-  assert.equal(winAfterMistake.correct, true);
-  round = winAfterMistake.state;
+  // Correct guess after 2 mistakes: +15 (30% of 50), 1 star, streak stays 0
+  const winAfterMistakes = submitGuess(round, round.missingItemId);
+  assert.equal(winAfterMistakes.accepted, true);
+  assert.equal(winAfterMistakes.correct, true);
+  round = winAfterMistakes.state;
   assert.equal(round.phase, 'reveal');
+  assert.equal(round.score, 15);
+  assert.equal(round.lastRoundStars, 1);
   assert.equal(round.roundsSolved, 3);
   assert.equal(round.streak, 0);
   assert.equal(round.bestStreak, 2);
 
-  // Clean first-try guess increments streak and updates bestStreak
+  // Clean consecutive guesses on 8 items: +50 (streak=1), +60 (streak=2), +70 (streak=3)
   let cleanRound = nextRound(round, () => 0.7);
-  assert.equal(cleanRound.roundNumber, 2);
-  assert.equal(cleanRound.streak, 0);
-  assert.equal(cleanRound.bestStreak, 2);
-  assert.equal(cleanRound.roundsSolved, 3);
-
   cleanRound = openCurtain(startCurtain(cleanRound));
   cleanRound = submitGuess(cleanRound, cleanRound.missingItemId).state;
   assert.equal(cleanRound.streak, 1);
-  assert.equal(cleanRound.bestStreak, 2);
-  assert.equal(cleanRound.roundsSolved, 4);
+  assert.equal(cleanRound.score, 65);
+  assert.equal(cleanRound.lastRoundStars, 3);
+  assert.equal(cleanRound.bestScore, 65);
 
-  // Two more clean wins surpass bestStreak
-  for (let i = 0; i < 2; i += 1) {
-    cleanRound = openCurtain(startCurtain(nextRound(cleanRound, () => 0.1 * (i + 2))));
-    cleanRound = submitGuess(cleanRound, cleanRound.missingItemId).state;
-  }
-  assert.equal(cleanRound.streak, 3);
-  assert.equal(cleanRound.bestStreak, 3);
-  assert.equal(cleanRound.roundsSolved, 6);
+  let r2 = openCurtain(startCurtain(nextRound(cleanRound, () => 0.2)));
+  r2 = submitGuess(r2, r2.missingItemId).state;
+  assert.equal(r2.streak, 2);
+  assert.equal(r2.score, 125); // 65 + 50 + 10
+  let r3 = openCurtain(startCurtain(nextRound(r2, () => 0.4)));
+  r3 = submitGuess(r3, r3.missingItemId).state;
+  assert.equal(r3.streak, 3);
+  assert.equal(r3.bestStreak, 3);
+  assert.equal(r3.score, 195); // 125 + 50 + 20
+  assert.equal(r3.bestScore, 195);
 
-  // setItemCount resets round/streak, preserves bestStreak, rejects invalid counts
-  const resized = setItemCount(cleanRound, 6, () => 0.4);
-  assert.equal(resized.itemCount, 6);
+  // setItemCount resets round/score/streak/roundsSolved, preserves bestStreak & bestScore, rejects invalid
+  const resized = setItemCount(r3, 10, () => 0.4);
+  assert.equal(resized.itemCount, 10);
   assert.equal(resized.roundNumber, 1);
+  assert.equal(resized.score, 0);
   assert.equal(resized.streak, 0);
   assert.equal(resized.roundsSolved, 0);
   assert.equal(resized.bestStreak, 3);
-  assert.throws(() => setItemCount(resized, 9));
+  assert.equal(resized.bestScore, 195);
+  assert.throws(() => setItemCount(resized, 5));
 });
 
 test('test_missing_engine_safe_storage_handles_corruption_and_valid_persistence', () => {
@@ -309,58 +369,81 @@ test('test_missing_engine_safe_storage_handles_corruption_and_valid_persistence'
 
   // Missing storage -> defaults
   assert.deepEqual(plain(safeLoadConfig(null, STORAGE_KEY)), {
-    itemCount: 5,
+    itemCount: 6,
     soundEnabled: true,
     bestStreak: 0,
+    bestScore: 0,
   });
 
   // Missing key -> defaults
   assert.deepEqual(plain(safeLoadConfig(storage, STORAGE_KEY)), {
-    itemCount: 5,
+    itemCount: 6,
     soundEnabled: true,
     bestStreak: 0,
+    bestScore: 0,
+  });
+
+  // Legacy 4/5 itemCount migrates cleanly to 6 while preserving sound & bestStreak
+  storage.setItem(STORAGE_KEY, JSON.stringify({ itemCount: 4, soundEnabled: false, bestStreak: 3 }));
+  assert.deepEqual(plain(safeLoadConfig(storage, STORAGE_KEY)), {
+    itemCount: 6,
+    soundEnabled: false,
+    bestStreak: 3,
+    bestScore: 0,
+  });
+  storage.setItem(STORAGE_KEY, JSON.stringify({ itemCount: 5, soundEnabled: true, bestStreak: 2, bestScore: 90 }));
+  assert.deepEqual(plain(safeLoadConfig(storage, STORAGE_KEY)), {
+    itemCount: 6,
+    soundEnabled: true,
+    bestStreak: 2,
+    bestScore: 90,
   });
 
   // Corrupt JSON -> defaults
   storage.setItem(STORAGE_KEY, '{broken-json');
   assert.deepEqual(plain(safeLoadConfig(storage, STORAGE_KEY)), {
-    itemCount: 5,
+    itemCount: 6,
     soundEnabled: true,
     bestStreak: 0,
+    bestScore: 0,
   });
 
   // Non-object JSON -> defaults
   storage.setItem(STORAGE_KEY, '["not","an","object"]');
   assert.deepEqual(plain(safeLoadConfig(storage, STORAGE_KEY)), {
-    itemCount: 5,
+    itemCount: 6,
     soundEnabled: true,
     bestStreak: 0,
+    bestScore: 0,
   });
 
   // Partial / invalid values fallback cleanly per field
   storage.setItem(
     STORAGE_KEY,
-    JSON.stringify({ itemCount: 99, soundEnabled: false, bestStreak: -3 })
+    JSON.stringify({ itemCount: 99, soundEnabled: false, bestStreak: -3, bestScore: -9 })
   );
   assert.deepEqual(plain(safeLoadConfig(storage, STORAGE_KEY)), {
-    itemCount: 5,
+    itemCount: 6,
     soundEnabled: false,
     bestStreak: 0,
+    bestScore: 0,
   });
 
   // Valid round-trip save/load
   assert.equal(
     safeSaveConfig(storage, STORAGE_KEY, {
-      itemCount: 6,
+      itemCount: 10,
       soundEnabled: false,
       bestStreak: 8,
+      bestScore: 420,
     }),
     true
   );
   assert.deepEqual(plain(safeLoadConfig(storage, STORAGE_KEY)), {
-    itemCount: 6,
+    itemCount: 10,
     soundEnabled: false,
     bestStreak: 8,
+    bestScore: 420,
   });
 
   // Throwing storage fails gracefully
@@ -373,14 +456,15 @@ test('test_missing_engine_safe_storage_handles_corruption_and_valid_persistence'
     },
   };
   assert.deepEqual(plain(safeLoadConfig(brokenStorage, STORAGE_KEY)), {
-    itemCount: 5,
+    itemCount: 6,
     soundEnabled: true,
     bestStreak: 0,
+    bestScore: 0,
   });
-  assert.equal(safeSaveConfig(brokenStorage, STORAGE_KEY, { itemCount: 4, soundEnabled: true, bestStreak: 1 }), false);
+  assert.equal(safeSaveConfig(brokenStorage, STORAGE_KEY, { itemCount: 6, soundEnabled: true, bestStreak: 1, bestScore: 30 }), false);
 });
 
-test('test_missing_art_renders_all_10_distinct_inline_svgs_and_cards', () => {
+test('test_missing_art_renders_all_16_distinct_inline_svgs_and_cards', () => {
   const { runtime } = loadMissingRuntime();
   const { MissingArt, MissingEngine } = runtime;
 
@@ -395,6 +479,12 @@ test('test_missing_art_renders_all_10_distinct_inline_svgs_and_cards', () => {
     'flower',
     'umbrella',
     'icecream',
+    'star',
+    'robot',
+    'crown',
+    'train',
+    'butterfly',
+    'clock',
   ];
 
   assert.deepEqual(plain(MissingArt.ITEM_IDS), expectedIds);
@@ -430,7 +520,7 @@ test('test_missing_app_controller_countdown_curtain_guess_and_reveal_flow', () =
   const storage = createMemoryStorage();
   storage.setItem(
     MissingApp.STORAGE_KEY,
-    JSON.stringify({ itemCount: 4, soundEnabled: true, bestStreak: 1 })
+    JSON.stringify({ itemCount: 6, soundEnabled: true, bestStreak: 1, bestScore: 20 })
   );
 
   const timers = createFakeTimers();
@@ -460,8 +550,9 @@ test('test_missing_app_controller_countdown_curtain_guess_and_reveal_flow', () =
   });
 
   controller.init();
-  assert.equal(latestVm.game.itemCount, 4);
+  assert.equal(latestVm.game.itemCount, 6);
   assert.equal(latestVm.game.bestStreak, 1);
+  assert.equal(latestVm.game.bestScore, 20);
   assert.equal(latestVm.game.phase, 'memorize');
   assert.equal(latestVm.memorizeRemainingSec, 5);
   assert.equal(timers.activeTimers().length, 1);
@@ -485,11 +576,12 @@ test('test_missing_app_controller_countdown_curtain_guess_and_reveal_flow', () =
   assert.equal(latestVm.game.phase, 'guess');
   assert.deepEqual(audioLog[audioLog.length - 1], ['ready', true]);
 
-  // Wrong guess triggers gentle wobble and clears after WOBBLE_DURATION_MS
+  // Wrong guess triggers gentle wobble and deducts points (0 floor)
   const wrongId = latestVm.game.choices.find((id) => id !== latestVm.game.missingItemId);
   assert.equal(controller.handleGuess(wrongId), true);
   assert.equal(latestVm.game.phase, 'guess');
   assert.equal(latestVm.lastWrongItemId, wrongId);
+  assert.equal(latestVm.game.score, 0);
   assert.deepEqual(audioLog[audioLog.length - 1], ['wrong', true]);
 
   // Duplicate wrong guess is ignored
@@ -501,14 +593,15 @@ test('test_missing_app_controller_countdown_curtain_guess_and_reveal_flow', () =
   // NextRound rejected before reveal
   assert.equal(controller.handleNextRound(), false);
 
-  // Right guess reveals missing item, updates roundsSolved
+  // Right guess after mistake reveals missing item, awards 9 pts (30% of 30)
   assert.equal(controller.handleGuess(latestVm.game.missingItemId), true);
   assert.equal(latestVm.game.phase, 'reveal');
   assert.equal(latestVm.game.roundsSolved, 1);
-  assert.equal(latestVm.game.streak, 0); // had wrong guess first
+  assert.equal(latestVm.game.score, 9);
+  assert.equal(latestVm.game.streak, 0);
   assert.deepEqual(audioLog[audioLog.length - 1], ['win', true]);
 
-  // Next round starts round 2 cleanly and increments bestStreak on clean win
+  // Next round starts round 2 cleanly
   assert.equal(controller.handleNextRound(), true);
   assert.equal(latestVm.game.roundNumber, 2);
   assert.equal(latestVm.game.phase, 'memorize');
@@ -518,14 +611,13 @@ test('test_missing_app_controller_countdown_curtain_guess_and_reveal_flow', () =
   assert.equal(timers.activeTimers().length, 1);
   assert.equal(controller.handleReady(), true);
   assert.equal(latestVm.game.phase, 'curtain');
-  // Only the curtain timer should be active now (memorize countdown was cancelled)
   assert.equal(timers.activeTimers().length, 1);
   assert.equal(timers.activeTimers()[0].ms, MissingApp.CURTAIN_DURATION_MS);
 
   timers.fireNext(MissingApp.CURTAIN_DURATION_MS);
   assert.equal(latestVm.game.phase, 'guess');
 
-  // Clean guesses raise streak to 2 > previous bestStreak 1 and persist to storage
+  // Two clean guesses raise streak to 2, score = 9 + 30 + 40 = 79 > 20 and persist bestScore
   assert.equal(controller.handleGuess(latestVm.game.missingItemId), true);
   assert.equal(latestVm.game.streak, 1);
   assert.equal(controller.handleNextRound(), true);
@@ -534,9 +626,12 @@ test('test_missing_app_controller_countdown_curtain_guess_and_reveal_flow', () =
   assert.equal(controller.handleGuess(latestVm.game.missingItemId), true);
   assert.equal(latestVm.game.streak, 2);
   assert.equal(latestVm.game.bestStreak, 2);
+  assert.equal(latestVm.game.score, 79);
+  assert.equal(latestVm.game.bestScore, 79);
 
   const persistedAfterWin = JSON.parse(storage.getItem(MissingApp.STORAGE_KEY));
   assert.equal(persistedAfterWin.bestStreak, 2);
+  assert.equal(persistedAfterWin.bestScore, 79);
 });
 
 test('test_missing_app_controller_difficulty_change_restart_and_sound_cancel_timers_and_persist', () => {
@@ -572,16 +667,17 @@ test('test_missing_app_controller_difficulty_change_restart_and_sound_cancel_tim
   assert.equal(latestVm.game.phase, 'curtain');
   assert.equal(timers.activeTimers().length, 1);
 
-  // Changing difficulty mid-curtain cancels curtain timer, persists itemCount=6, starts fresh memorize round
-  assert.equal(controller.changeItemCount(6), true);
-  assert.equal(latestVm.game.itemCount, 6);
+  // Changing difficulty mid-curtain cancels curtain timer, persists itemCount=10, starts 4s memorize round
+  assert.equal(controller.changeItemCount(10), true);
+  assert.equal(latestVm.game.itemCount, 10);
   assert.equal(latestVm.game.phase, 'memorize');
-  assert.equal(latestVm.memorizeRemainingSec, 5);
+  assert.equal(latestVm.memorizeRemainingSec, 4);
   assert.equal(timers.activeTimers().length, 1);
   assert.equal(timers.activeTimers()[0].ms, MissingApp.COUNTDOWN_STEP_MS);
 
   // Same or invalid difficulty change returns false
-  assert.equal(controller.changeItemCount(6), false);
+  assert.equal(controller.changeItemCount(10), false);
+  assert.equal(controller.changeItemCount(5), false);
   assert.equal(controller.changeItemCount(99), false);
 
   // Toggle sound preserves active timer and persists config
@@ -593,23 +689,28 @@ test('test_missing_app_controller_difficulty_change_restart_and_sound_cancel_tim
 
   const persisted = JSON.parse(storage.getItem(MissingApp.STORAGE_KEY));
   assert.deepEqual(persisted, {
-    itemCount: 6,
+    itemCount: 10,
     soundEnabled: false,
     bestStreak: 0,
+    bestScore: 0,
   });
 
-  // Win 1 round then restart -> round resets to 1, streak resets to 0, bestStreak remains 1
+  // Win 1 round then restart -> round resets to 1, score=0, streak=0, bestStreak/bestScore preserved
   controller.handleReady();
   timers.fireNext(MissingApp.CURTAIN_DURATION_MS);
   controller.handleGuess(latestVm.game.missingItemId);
   assert.equal(latestVm.game.bestStreak, 1);
+  assert.equal(latestVm.game.bestScore, 80);
 
   controller.handleRestart();
   assert.equal(latestVm.game.roundNumber, 1);
+  assert.equal(latestVm.game.score, 0);
   assert.equal(latestVm.game.streak, 0);
   assert.equal(latestVm.game.roundsSolved, 0);
   assert.equal(latestVm.game.bestStreak, 1);
+  assert.equal(latestVm.game.bestScore, 80);
   assert.equal(latestVm.game.phase, 'memorize');
+  assert.equal(latestVm.memorizeRemainingSec, 4);
   assert.equal(timers.activeTimers().length, 1);
 
   // Dispose cleans up active timers

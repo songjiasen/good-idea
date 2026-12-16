@@ -100,9 +100,11 @@
     }
 
     .status-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
+      display: block;
+      min-width: 0;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
       padding: 8px 14px;
       border-radius: 999px;
       background: var(--pill-bg);
@@ -172,6 +174,7 @@
     .prompt-pill {
       display: inline-flex;
       align-items: center;
+      min-width: 0;
       gap: 6px;
       padding: 7px 14px;
       border-radius: 999px;
@@ -191,6 +194,12 @@
       transform: scale(1.04);
     }
 
+    .prompt-pill.is-penalty {
+      background: #fee2e2;
+      border-color: #f87171;
+      color: #b91c1c;
+    }
+
     .theme-chip {
       font-size: 12px;
       font-weight: 800;
@@ -199,6 +208,8 @@
       background: rgba(255, 255, 255, 0.8);
       color: #0369a1;
       border: 1px solid rgba(14, 116, 144, 0.12);
+      white-space: nowrap;
+      flex-shrink: 0;
     }
 
     /* Train Track & Consist */
@@ -397,6 +408,14 @@
       width: 100%;
     }
 
+    .choice-grid[data-choice-count="4"] {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    .choice-grid[data-choice-count="6"] {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
     .choice-btn {
       min-height: 92px;
       padding: 8px 6px 6px;
@@ -417,6 +436,17 @@
       height: auto;
       display: block;
       pointer-events: none;
+    }
+
+    .choice-grid[data-choice-count="4"] .choice-btn,
+    .choice-grid[data-choice-count="6"] .choice-btn {
+      min-height: 76px;
+      padding: 6px 5px;
+    }
+
+    .choice-grid[data-choice-count="4"] .choice-btn svg,
+    .choice-grid[data-choice-count="6"] .choice-btn svg {
+      width: min(74px, 21vw);
     }
 
     .choice-btn:active:not(:disabled) {
@@ -490,6 +520,31 @@
       box-shadow: 0 3px 8px rgba(2, 132, 199, 0.28);
     }
 
+    @media (max-width: 420px) {
+      .top-left,
+      .top-actions {
+        gap: 6px;
+      }
+      .home-link,
+      .icon-btn {
+        width: 36px;
+        height: 36px;
+        font-size: 16px;
+      }
+      .status-pill {
+        padding: 6px 10px;
+        font-size: 12.5px;
+      }
+      .prompt-pill {
+        padding: 6px 10px;
+        font-size: 12.5px;
+      }
+      .theme-chip {
+        padding: 4px 8px;
+        font-size: 11px;
+      }
+    }
+
     @media (max-height: 660px) {
       .choice-btn {
         min-height: 78px;
@@ -497,6 +552,15 @@
       }
       .choice-btn svg {
         width: min(74px, 21vw);
+      }
+      .choice-grid[data-choice-count="4"] .choice-btn,
+      .choice-grid[data-choice-count="6"] .choice-btn {
+        min-height: 64px;
+        padding: 4px;
+      }
+      .choice-grid[data-choice-count="4"] .choice-btn svg,
+      .choice-grid[data-choice-count="6"] .choice-btn svg {
+        width: min(64px, 19vw);
       }
       .tier-btn {
         height: 34px;
@@ -594,6 +658,16 @@
         gap: 8px;
       }
 
+      .choice-grid[data-choice-count="4"] {
+        grid-template-columns: repeat(4, 1fr);
+        max-width: 620px;
+      }
+
+      .choice-grid[data-choice-count="6"] {
+        grid-template-columns: repeat(6, 1fr);
+        max-width: 720px;
+      }
+
       .choice-btn {
         min-height: 54px;
         padding: 4px;
@@ -602,6 +676,17 @@
 
       .choice-btn svg {
         width: 52px;
+      }
+
+      .choice-grid[data-choice-count="4"] .choice-btn,
+      .choice-grid[data-choice-count="6"] .choice-btn {
+        min-height: 50px;
+        padding: 3px;
+      }
+
+      .choice-grid[data-choice-count="4"] .choice-btn svg,
+      .choice-grid[data-choice-count="6"] .choice-btn svg {
+        width: 46px;
       }
 
       .tier-bar {
@@ -666,6 +751,17 @@
         gap: 14px;
       }
 
+      .choice-grid[data-choice-count="4"] {
+        grid-template-columns: repeat(4, 1fr);
+        max-width: 740px;
+      }
+
+      .choice-grid[data-choice-count="6"] {
+        grid-template-columns: repeat(6, 1fr);
+        max-width: 840px;
+        gap: 10px;
+      }
+
       .choice-btn {
         min-height: 112px;
         padding: 10px 8px;
@@ -673,6 +769,17 @@
 
       .choice-btn svg {
         width: min(124px, 13vw);
+      }
+
+      .choice-grid[data-choice-count="4"] .choice-btn,
+      .choice-grid[data-choice-count="6"] .choice-btn {
+        min-height: 100px;
+        padding: 8px 6px;
+      }
+
+      .choice-grid[data-choice-count="4"] .choice-btn svg,
+      .choice-grid[data-choice-count="6"] .choice-btn svg {
+        width: min(96px, 11vw);
       }
 
       .tier-bar {
@@ -772,6 +879,48 @@
     .help-close-btn:active {
       transform: scale(0.98);
     }
+
+    @media (max-height: 480px) {
+      .help-modal-backdrop {
+        padding: 10px;
+      }
+
+      .help-modal-panel {
+        max-width: 580px;
+        max-height: min(92dvh, 360px);
+        padding: 12px 16px;
+        border-radius: 18px;
+      }
+
+      .help-modal-title {
+        font-size: 16px;
+        margin-bottom: 3px;
+      }
+
+      .help-modal-desc {
+        font-size: 12px;
+        margin-bottom: 8px;
+        line-height: 1.35;
+      }
+
+      .help-list {
+        gap: 6px;
+        margin-bottom: 10px;
+      }
+
+      .help-item {
+        padding: 7px 10px;
+        border-radius: 10px;
+        font-size: 12px;
+        line-height: 1.38;
+      }
+
+      .help-close-btn {
+        padding: 8px 14px;
+        border-radius: 12px;
+        font-size: 13.5px;
+      }
+    }
   </style>
 </head>
 <body>
@@ -779,7 +928,7 @@
     <header class="topbar">
       <div class="top-left">
         <a class="home-link" href="../" aria-label="返回合集首页" title="返回合集首页">←</a>
-        <div id="status-pill" class="status-pill">第 1 列 · ⭐ 0</div>
+        <div id="status-pill" class="status-pill">第 1 列 · 0 分 · ⭐ 0</div>
       </div>
       <div class="top-actions">
         <button id="btn-sound" class="icon-btn" type="button" aria-label="音效开关" title="音效开关">🔊</button>
@@ -874,7 +1023,7 @@
 
       <div class="stage-header">
         <div id="prompt-pill" class="prompt-pill">选出少掉的车厢</div>
-        <div id="theme-chip" class="theme-chip">形状乐园</div>
+        <div id="theme-chip" class="theme-chip">形状乐园 · 最高 0</div>
       </div>
 
       <div class="train-track-zone">
@@ -894,9 +1043,9 @@
       </div>
 
       <div id="tier-bar" class="tier-bar" role="group" aria-label="难度选择">
-        <button class="tier-btn is-active" type="button" data-tier="easy">AB 简单</button>
-        <button class="tier-btn" type="button" data-tier="medium">AAB 进阶</button>
-        <button class="tier-btn" type="button" data-tier="hard">ABC 挑战</button>
+        <button class="tier-btn is-active" type="button" data-tier="easy">ABC 基础</button>
+        <button class="tier-btn" type="button" data-tier="medium">四元进阶</button>
+        <button class="tier-btn" type="button" data-tier="hard">推理挑战</button>
       </div>
     </section>
   </main>
@@ -906,9 +1055,9 @@
       <h2 id="help-title" class="help-modal-title">《规律小火车》玩法说明</h2>
       <p class="help-modal-desc">观察车厢排列顺序，把缺掉的那节车厢补上去。</p>
       <ul class="help-list">
-        <li class="help-item"><strong>找出缺失车厢</strong>：观察列车从车厢到车头的排列规律，从下方 3 节备选车厢里选出缺少的那一节。</li>
-        <li class="help-item"><strong>鸣笛开动</strong>：选对后车厢会自动接上，小火车鸣笛开出并奖励 <code>⭐ 1</code> 颗星星；选错可继续再试。</li>
-        <li class="help-item"><strong>三种难度</strong>：<code>AB 简单</code>（红黄交替等）、<code>AAB 进阶</code>（双节重复规律）、<code>ABC 挑战</code>（三元素循环或 1-2-3-4 递增），涵盖形状、水果、动物、点数 4 大主题。</li>
+        <li class="help-item"><strong>找出缺失车厢</strong>：观察列车从车厢到车头的排列规律，从下方备选车厢里选出缺少的那一节（基础 3 选 1、进阶 4 选 1、挑战 6 选 1）。</li>
+        <li class="help-item"><strong>计分与连击奖惩</strong>：一次选对得 <code>+20/+35/+50</code> 分并加连击奖励与 <code>⭐ 1</code>；选错扣 <code>10/15/20</code> 分（最低 <code>0</code> 分）并清零连击，纠错后再选对只得 <code>30%</code> 分数且不加星星。</li>
+        <li class="help-item"><strong>三种难度与五大主题</strong>：<code>ABC 基础</code>（ABC/AABB/1-2-3-4）、<code>四元进阶</code>（ABCD/AABBCC/镜像回文/倒数）、<code>推理挑战</code>（跨步加减/1-2-3递增/颜色形状双属性推理），涵盖形状、水果、动物、点数、双属性 5 大主题。</li>
       </ul>
       <button id="btn-help-close" class="help-close-btn" type="button">我知道了</button>
     </div>
@@ -922,32 +1071,101 @@
       const DEFAULT_TIER = 'easy';
       const STORAGE_KEY = 'pattern_train_config_v1';
 
+      const TIER_CONFIGS = Object.freeze({
+        easy: Object.freeze({
+          id: 'easy',
+          label: 'ABC 基础',
+          choiceCount: 3,
+          basePoints: 20,
+          wrongPenalty: 10,
+        }),
+        medium: Object.freeze({
+          id: 'medium',
+          label: '四元进阶',
+          choiceCount: 4,
+          basePoints: 35,
+          wrongPenalty: 15,
+        }),
+        hard: Object.freeze({
+          id: 'hard',
+          label: '推理挑战',
+          choiceCount: 6,
+          basePoints: 50,
+          wrongPenalty: 20,
+        }),
+      });
+
       const THEMES = Object.freeze({
         shapes: Object.freeze({
           id: 'shapes',
           label: '形状乐园',
-          tokens: Object.freeze(['red-circle', 'yellow-star', 'blue-square', 'green-tri']),
+          tokens: Object.freeze([
+            'red-circle',
+            'yellow-star',
+            'blue-square',
+            'green-tri',
+            'purple-diamond',
+            'orange-hex',
+          ]),
         }),
         fruits: Object.freeze({
           id: 'fruits',
           label: '美味水果',
-          tokens: Object.freeze(['apple', 'banana', 'grape', 'melon']),
+          tokens: Object.freeze(['apple', 'banana', 'grape', 'melon', 'orange', 'strawberry']),
         }),
         animals: Object.freeze({
           id: 'animals',
           label: '动物朋友',
-          tokens: Object.freeze(['cat', 'duck', 'frog', 'pig']),
+          tokens: Object.freeze(['cat', 'duck', 'frog', 'pig', 'bunny', 'panda']),
         }),
         dots: Object.freeze({
           id: 'dots',
           label: '点点数数',
-          tokens: Object.freeze(['dot-1', 'dot-2', 'dot-3', 'dot-4']),
+          tokens: Object.freeze([
+            'dot-1',
+            'dot-2',
+            'dot-3',
+            'dot-4',
+            'dot-5',
+            'dot-6',
+            'dot-7',
+            'dot-8',
+          ]),
+        }),
+        dual: Object.freeze({
+          id: 'dual',
+          label: '双属性推理',
+          tokens: Object.freeze([
+            'dual-red-circle',
+            'dual-red-star',
+            'dual-red-tri',
+            'dual-blue-circle',
+            'dual-blue-star',
+            'dual-blue-tri',
+            'dual-yellow-circle',
+            'dual-yellow-star',
+            'dual-yellow-tri',
+          ]),
         }),
       });
 
       const THEME_IDS = Object.freeze(Object.keys(THEMES));
       const STANDARD_THEME_IDS = Object.freeze(['shapes', 'fruits', 'animals']);
-      const PATTERN_TYPES = Object.freeze(['ABAB', 'AAB', 'ABB', 'AABB', 'ABC', 'COUNT_1234']);
+      const DUAL_COLORS = Object.freeze(['red', 'blue', 'yellow']);
+      const DUAL_SHAPES = Object.freeze(['circle', 'star', 'tri']);
+      const PATTERN_TYPES = Object.freeze([
+        'ABC',
+        'COUNT_1234',
+        'AABB',
+        'ABCD',
+        'AABBCC',
+        'MIRROR_ABCBA',
+        'MIRROR_ABCCBA',
+        'COUNT_DOWN',
+        'STEP_2',
+        'GROW_123',
+        'DUAL_ATTR',
+      ]);
 
       function defaultRng() {
         if (root.crypto && typeof root.crypto.getRandomValues === 'function') {
@@ -979,6 +1197,10 @@
         return arr;
       }
 
+      function nonNegInt(value, fallback = 0) {
+        return typeof value === 'number' && Number.isInteger(value) && value >= 0 ? value : fallback;
+      }
+
       function validateTier(tier) {
         if (typeof tier !== 'string' || !TIERS.includes(tier)) {
           return {
@@ -997,57 +1219,163 @@
 
       function buildCandidatePuzzle(resolvedTier, rng) {
         if (resolvedTier === 'easy') {
-          const themeId = pickRandom(STANDARD_THEME_IDS, rng);
-          const tokens = shuffle(THEMES[themeId].tokens, rng);
-          const [a, b] = tokens;
-          const length = safeRand(rng) < 0.7 ? 5 : 4;
-          const sequence = [];
-          for (let i = 0; i < length; i += 1) {
-            sequence.push(i % 2 === 0 ? a : b);
+          const patternType = pickRandom(['ABC', 'COUNT_1234', 'AABB'], rng);
+          if (patternType === 'COUNT_1234') {
+            return {
+              themeId: 'dots',
+              patternType: 'COUNT_1234',
+              sequence: ['dot-1', 'dot-2', 'dot-3', 'dot-4'],
+              missingIndex: pickRandom([2, 3], rng),
+            };
           }
-          const missingIndex = length === 4 ? 3 : pickRandom([3, 4], rng);
-          return { themeId, patternType: 'ABAB', sequence, missingIndex };
-        }
-
-        if (resolvedTier === 'medium') {
-          const themeId = pickRandom(STANDARD_THEME_IDS, rng);
-          const tokens = shuffle(THEMES[themeId].tokens, rng);
-          const [a, b] = tokens;
-          const patternType = pickRandom(['AAB', 'ABB', 'AABB'], rng);
-          let sequence;
-          if (patternType === 'AAB') {
-            sequence = [a, a, b, a, a, b];
-          } else if (patternType === 'ABB') {
-            sequence = [a, b, b, a, b, b];
-          } else {
-            sequence = [a, a, b, b, a, a];
+          if (patternType === 'AABB') {
+            const themeId = pickRandom(STANDARD_THEME_IDS, rng);
+            const [a, b] = shuffle(THEMES[themeId].tokens, rng);
+            return {
+              themeId,
+              patternType: 'AABB',
+              sequence: [a, a, b, b, a, a],
+              missingIndex: pickRandom([4, 5], rng),
+            };
           }
-          const missingIndex = pickRandom([4, 5], rng);
-          return { themeId, patternType, sequence, missingIndex };
-        }
-
-        // 'hard': ABC (shapes/fruits/animals/dots 1-2-3) or COUNT_1234 (dots 1-2-3-4)
-        const useCounting = safeRand(rng) < 0.34;
-        if (useCounting) {
-          const sequence = ['dot-1', 'dot-2', 'dot-3', 'dot-4'];
-          const missingIndex = pickRandom([2, 3], rng);
+          const useDotsAbc = safeRand(rng) < 0.25;
+          const themeId = useDotsAbc ? 'dots' : pickRandom(STANDARD_THEME_IDS, rng);
+          const tokens = useDotsAbc
+            ? shuffle(['dot-1', 'dot-2', 'dot-3', 'dot-4'], rng)
+            : shuffle(THEMES[themeId].tokens, rng);
+          const [a, b, c] = tokens;
           return {
-            themeId: 'dots',
-            patternType: 'COUNT_1234',
-            sequence,
-            missingIndex,
+            themeId,
+            patternType: 'ABC',
+            sequence: [a, b, c, a, b, c],
+            missingIndex: pickRandom([3, 4, 5], rng),
           };
         }
 
-        const useDotsAbc = safeRand(rng) < 0.25;
-        const themeId = useDotsAbc ? 'dots' : pickRandom(STANDARD_THEME_IDS, rng);
-        const tokens = useDotsAbc
-          ? ['dot-1', 'dot-2', 'dot-3', 'dot-4']
-          : shuffle(THEMES[themeId].tokens, rng);
-        const [a, b, c] = tokens;
-        const sequence = [a, b, c, a, b, c];
-        const missingIndex = pickRandom([4, 5], rng);
-        return { themeId, patternType: 'ABC', sequence, missingIndex };
+        if (resolvedTier === 'medium') {
+          const patternType = pickRandom(
+            ['ABCD', 'AABBCC', 'MIRROR_ABCBA', 'MIRROR_ABCCBA', 'COUNT_DOWN'],
+            rng
+          );
+          if (patternType === 'COUNT_DOWN') {
+            const start = pickRandom([8, 7, 6, 5], rng);
+            const sequence = [];
+            for (let i = 0; i < 5; i += 1) {
+              sequence.push(`dot-${start - i}`);
+            }
+            return {
+              themeId: 'dots',
+              patternType: 'COUNT_DOWN',
+              sequence,
+              missingIndex: pickRandom([2, 3, 4], rng),
+            };
+          }
+          const themeId = pickRandom(STANDARD_THEME_IDS, rng);
+          const [a, b, c, d] = shuffle(THEMES[themeId].tokens, rng);
+          if (patternType === 'ABCD') {
+            return {
+              themeId,
+              patternType: 'ABCD',
+              sequence: [a, b, c, d, a, b],
+              missingIndex: pickRandom([4, 5], rng),
+            };
+          }
+          if (patternType === 'AABBCC') {
+            return {
+              themeId,
+              patternType: 'AABBCC',
+              sequence: [a, a, b, b, c, c],
+              missingIndex: pickRandom([1, 3, 5], rng),
+            };
+          }
+          if (patternType === 'MIRROR_ABCBA') {
+            return {
+              themeId,
+              patternType: 'MIRROR_ABCBA',
+              sequence: [a, b, c, b, a],
+              missingIndex: pickRandom([3, 4], rng),
+            };
+          }
+          return {
+            themeId,
+            patternType: 'MIRROR_ABCCBA',
+            sequence: [a, b, c, c, b, a],
+            missingIndex: pickRandom([4, 5], rng),
+          };
+        }
+
+        // 'hard': STEP_2, GROW_123, DUAL_ATTR
+        const patternType = pickRandom(['STEP_2', 'GROW_123', 'DUAL_ATTR'], rng);
+        if (patternType === 'STEP_2') {
+          const step = safeRand(rng) < 0.5 ? 2 : -2;
+          const start = step > 0 ? pickRandom([1, 2], rng) : pickRandom([7, 8], rng);
+          const sequence = [];
+          for (let i = 0; i < 4; i += 1) {
+            sequence.push(`dot-${start + i * step}`);
+          }
+          return {
+            themeId: 'dots',
+            patternType: 'STEP_2',
+            sequence,
+            missingIndex: pickRandom([2, 3], rng),
+          };
+        }
+        if (patternType === 'GROW_123') {
+          const themeId = pickRandom(STANDARD_THEME_IDS, rng);
+          const [a, b, c] = shuffle(THEMES[themeId].tokens, rng);
+          return {
+            themeId,
+            patternType: 'GROW_123',
+            sequence: [a, b, b, c, c, c],
+            missingIndex: pickRandom([1, 3, 5], rng),
+          };
+        }
+
+        const colors = shuffle(DUAL_COLORS, rng);
+        const shapes = shuffle(DUAL_SHAPES, rng).slice(0, 2);
+        const sequence = [];
+        for (let i = 0; i < 6; i += 1) {
+          sequence.push(`dual-${colors[i % 3]}-${shapes[i % 2]}`);
+        }
+        return {
+          themeId: 'dual',
+          patternType: 'DUAL_ATTR',
+          sequence,
+          missingIndex: pickRandom([4, 5], rng),
+        };
+      }
+
+      function buildChoicesForPuzzle(themeId, patternType, answerId, choiceCount, rng) {
+        const pool = THEMES[themeId].tokens.filter((id) => id !== answerId);
+        if (patternType === 'DUAL_ATTR') {
+          const match = /^dual-([a-z]+)-([a-z]+)$/.exec(answerId);
+          if (match) {
+            const ansColor = match[1];
+            const ansShape = match[2];
+            const sameColorPool = pool.filter((id) => id.startsWith(`dual-${ansColor}-`));
+            const sameShapePool = pool.filter((id) => id.endsWith(`-${ansShape}`));
+            const chosen = [answerId];
+            if (sameColorPool.length > 0) {
+              chosen.push(pickRandom(sameColorPool, rng));
+            }
+            if (sameShapePool.length > 0) {
+              const candidate = pickRandom(sameShapePool, rng);
+              if (!chosen.includes(candidate)) {
+                chosen.push(candidate);
+              }
+            }
+            const rest = shuffle(
+              pool.filter((id) => !chosen.includes(id)),
+              rng
+            );
+            while (chosen.length < choiceCount && rest.length > 0) {
+              chosen.push(rest.shift());
+            }
+            return shuffle(chosen, rng);
+          }
+        }
+        const distractors = shuffle(pool, rng).slice(0, Math.max(0, choiceCount - 1));
+        return shuffle([answerId, ...distractors], rng);
       }
 
       function makeSignature(p) {
@@ -1056,6 +1384,7 @@
 
       function generatePuzzle(tier = DEFAULT_TIER, rng = defaultRng, options = {}) {
         const resolvedTier = normalizeTier(tier);
+        const choiceCount = TIER_CONFIGS[resolvedTier].choiceCount;
         const avoidSig = options && options.avoidSignature ? options.avoidSignature : null;
 
         let candidate = buildCandidatePuzzle(resolvedTier, rng);
@@ -1068,14 +1397,11 @@
 
         const { themeId, patternType, sequence, missingIndex } = candidate;
         const answerId = sequence[missingIndex];
-        const distractors = shuffle(
-          THEMES[themeId].tokens.filter((id) => id !== answerId),
-          rng
-        ).slice(0, 2);
-        const choices = shuffle([answerId, ...distractors], rng);
+        const choices = buildChoicesForPuzzle(themeId, patternType, answerId, choiceCount, rng);
 
         return {
           tier: resolvedTier,
+          choiceCount,
           themeId,
           patternType,
           sequence: sequence.slice(),
@@ -1089,28 +1415,22 @@
 
       function createGameState(options = {}, rng = defaultRng) {
         const tier = normalizeTier(options.tier);
-        const stars =
-          typeof options.stars === 'number' && Number.isInteger(options.stars) && options.stars >= 0
-            ? options.stars
-            : 0;
-        const trainsSolved =
-          typeof options.trainsSolved === 'number' &&
-          Number.isInteger(options.trainsSolved) &&
-          options.trainsSolved >= 0
-            ? options.trainsSolved
-            : 0;
-        const perfectCount =
-          typeof options.perfectCount === 'number' &&
-          Number.isInteger(options.perfectCount) &&
-          options.perfectCount >= 0
-            ? options.perfectCount
-            : 0;
+        const stars = nonNegInt(options.stars, 0);
+        const score = nonNegInt(options.score, 0);
+        const bestScore = Math.max(nonNegInt(options.bestScore, 0), score);
+        const streak = nonNegInt(options.streak, 0);
+        const trainsSolved = nonNegInt(options.trainsSolved, 0);
+        const perfectCount = nonNegInt(options.perfectCount, 0);
 
         const puzzle = generatePuzzle(tier, rng);
         return {
           ...puzzle,
           roundId: 1,
           stars,
+          score,
+          bestScore,
+          streak,
+          lastDelta: 0,
           trainsSolved,
           perfectCount,
         };
@@ -1124,19 +1444,28 @@
           return state;
         }
         const wrongChoices = Array.isArray(state.wrongChoices) ? state.wrongChoices.slice() : [];
-        const baseTrainsSolved = typeof state.trainsSolved === 'number' ? state.trainsSolved : 0;
-        const baseStars = typeof state.stars === 'number' ? state.stars : 0;
-        const basePerfect = typeof state.perfectCount === 'number' ? state.perfectCount : 0;
+        const baseTrainsSolved = nonNegInt(state.trainsSolved, 0);
+        const baseStars = nonNegInt(state.stars, 0);
+        const baseScore = nonNegInt(state.score, 0);
+        const baseBestScore = Math.max(nonNegInt(state.bestScore, 0), baseScore);
+        const baseStreak = nonNegInt(state.streak, 0);
+        const basePerfect = nonNegInt(state.perfectCount, 0);
+        const tierCfg = TIER_CONFIGS[normalizeTier(state.tier)];
 
         if (tokenId !== state.answerId) {
           if (wrongChoices.includes(tokenId)) {
             return state;
           }
           wrongChoices.push(tokenId);
+          const nextScore = Math.max(0, baseScore - tierCfg.wrongPenalty);
           return {
             ...state,
             wrongChoices,
             status: 'playing',
+            score: nextScore,
+            bestScore: baseBestScore,
+            streak: 0,
+            lastDelta: -tierCfg.wrongPenalty,
             trainsSolved: baseTrainsSolved,
             stars: baseStars,
             perfectCount: basePerfect,
@@ -1144,12 +1473,23 @@
         }
 
         const isPerfect = wrongChoices.length === 0;
+        const nextStreak = isPerfect ? baseStreak + 1 : 0;
+        const comboBonus = isPerfect ? Math.min(nextStreak - 1, 5) * 10 : 0;
+        const delta = isPerfect
+          ? tierCfg.basePoints + comboBonus
+          : Math.floor(tierCfg.basePoints * 0.3);
+        const nextScore = baseScore + delta;
+        const nextBestScore = Math.max(baseBestScore, nextScore);
         return {
           ...state,
           wrongChoices,
           status: 'solved',
+          score: nextScore,
+          bestScore: nextBestScore,
+          streak: nextStreak,
+          lastDelta: delta,
           trainsSolved: baseTrainsSolved + 1,
-          stars: baseStars + 1,
+          stars: baseStars + (isPerfect ? 1 : 0),
           perfectCount: basePerfect + (isPerfect ? 1 : 0),
         };
       }
@@ -1159,12 +1499,19 @@
         const avoidSignature = state ? makeSignature(state) : null;
         const nextPuzzle = generatePuzzle(tier, rng, { avoidSignature });
         const prevRoundId = state && typeof state.roundId === 'number' ? state.roundId : 1;
+        const keepStreak = state && state.status === 'solved' ? nonNegInt(state.streak, 0) : 0;
+        const score = nonNegInt(state && state.score, 0);
+        const bestScore = Math.max(nonNegInt(state && state.bestScore, 0), score);
         return {
           ...nextPuzzle,
           roundId: prevRoundId + 1,
-          stars: state && typeof state.stars === 'number' ? state.stars : 0,
-          trainsSolved: state && typeof state.trainsSolved === 'number' ? state.trainsSolved : 0,
-          perfectCount: state && typeof state.perfectCount === 'number' ? state.perfectCount : 0,
+          stars: nonNegInt(state && state.stars, 0),
+          score,
+          bestScore,
+          streak: keepStreak,
+          lastDelta: 0,
+          trainsSolved: nonNegInt(state && state.trainsSolved, 0),
+          perfectCount: nonNegInt(state && state.perfectCount, 0),
         };
       }
 
@@ -1178,9 +1525,13 @@
         return {
           ...nextPuzzle,
           roundId: prevRoundId + 1,
-          stars: state && typeof state.stars === 'number' ? state.stars : 0,
-          trainsSolved: state && typeof state.trainsSolved === 'number' ? state.trainsSolved : 0,
-          perfectCount: state && typeof state.perfectCount === 'number' ? state.perfectCount : 0,
+          stars: nonNegInt(state && state.stars, 0),
+          score: 0,
+          bestScore: nonNegInt(state && state.bestScore, 0),
+          streak: 0,
+          lastDelta: 0,
+          trainsSolved: nonNegInt(state && state.trainsSolved, 0),
+          perfectCount: nonNegInt(state && state.perfectCount, 0),
         };
       }
 
@@ -1189,6 +1540,7 @@
           tier: DEFAULT_TIER,
           soundEnabled: true,
           stars: 0,
+          bestScore: 0,
         };
         if (!storage || typeof storage.getItem !== 'function') {
           return fallback;
@@ -1201,11 +1553,9 @@
           const tier = normalizeTier(parsed.tier);
           const soundEnabled =
             typeof parsed.soundEnabled === 'boolean' ? parsed.soundEnabled : fallback.soundEnabled;
-          const stars =
-            typeof parsed.stars === 'number' && Number.isInteger(parsed.stars) && parsed.stars >= 0
-              ? parsed.stars
-              : fallback.stars;
-          return { tier, soundEnabled, stars };
+          const stars = nonNegInt(parsed.stars, fallback.stars);
+          const bestScore = nonNegInt(parsed.bestScore, fallback.bestScore);
+          return { tier, soundEnabled, stars, bestScore };
         } catch (_err) {
           return fallback;
         }
@@ -1220,13 +1570,8 @@
             tier: normalizeTier(payload && payload.tier),
             soundEnabled:
               payload && typeof payload.soundEnabled === 'boolean' ? payload.soundEnabled : true,
-            stars:
-              payload &&
-              typeof payload.stars === 'number' &&
-              Number.isInteger(payload.stars) &&
-              payload.stars >= 0
-                ? payload.stars
-                : 0,
+            stars: nonNegInt(payload && payload.stars, 0),
+            bestScore: nonNegInt(payload && payload.bestScore, 0),
           };
           storage.setItem(key, JSON.stringify(safePayload));
           return true;
@@ -1237,6 +1582,7 @@
 
       root.TrainEngine = Object.freeze({
         TIERS,
+        TIER_CONFIGS,
         DEFAULT_TIER,
         STORAGE_KEY,
         THEMES,
@@ -1262,9 +1608,9 @@
       'use strict';
 
       const TIER_META = Object.freeze({
-        easy: Object.freeze({ id: 'easy', label: 'AB 简单' }),
-        medium: Object.freeze({ id: 'medium', label: 'AAB 进阶' }),
-        hard: Object.freeze({ id: 'hard', label: 'ABC 挑战' }),
+        easy: Object.freeze({ id: 'easy', label: 'ABC 基础' }),
+        medium: Object.freeze({ id: 'medium', label: '四元进阶' }),
+        hard: Object.freeze({ id: 'hard', label: '推理挑战' }),
       });
 
       const TOKEN_META = Object.freeze({
@@ -1272,31 +1618,64 @@
         'yellow-star': Object.freeze({ id: 'yellow-star', themeId: 'shapes', label: '黄星', roof: '#eab308', body: '#fef9c3', border: '#ca8a04' }),
         'blue-square': Object.freeze({ id: 'blue-square', themeId: 'shapes', label: '蓝方', roof: '#3b82f6', body: '#dbeafe', border: '#2563eb' }),
         'green-tri': Object.freeze({ id: 'green-tri', themeId: 'shapes', label: '绿三角', roof: '#22c55e', body: '#dcfce7', border: '#16a34a' }),
+        'purple-diamond': Object.freeze({ id: 'purple-diamond', themeId: 'shapes', label: '紫菱形', roof: '#9333ea', body: '#f3e8ff', border: '#7e22ce' }),
+        'orange-hex': Object.freeze({ id: 'orange-hex', themeId: 'shapes', label: '橙六边形', roof: '#f97316', body: '#ffedd5', border: '#ea580c' }),
 
         apple: Object.freeze({ id: 'apple', themeId: 'fruits', label: '红苹果', roof: '#ef4444', body: '#fee2e2', border: '#dc2626' }),
         banana: Object.freeze({ id: 'banana', themeId: 'fruits', label: '黄香蕉', roof: '#eab308', body: '#fef9c3', border: '#ca8a04' }),
         grape: Object.freeze({ id: 'grape', themeId: 'fruits', label: '紫葡萄', roof: '#9333ea', body: '#f3e8ff', border: '#7e22ce' }),
         melon: Object.freeze({ id: 'melon', themeId: 'fruits', label: '绿西瓜', roof: '#16a34a', body: '#dcfce7', border: '#15803d' }),
+        orange: Object.freeze({ id: 'orange', themeId: 'fruits', label: '甜橙', roof: '#f97316', body: '#ffedd5', border: '#ea580c' }),
+        strawberry: Object.freeze({ id: 'strawberry', themeId: 'fruits', label: '草莓', roof: '#e11d48', body: '#ffe4e6', border: '#be123c' }),
 
         cat: Object.freeze({ id: 'cat', themeId: 'animals', label: '小猫', roof: '#f97316', body: '#ffedd5', border: '#ea580c' }),
         duck: Object.freeze({ id: 'duck', themeId: 'animals', label: '小鸭', roof: '#eab308', body: '#fef08a', border: '#ca8a04' }),
         frog: Object.freeze({ id: 'frog', themeId: 'animals', label: '小蛙', roof: '#22c55e', body: '#dcfce7', border: '#16a34a' }),
         pig: Object.freeze({ id: 'pig', themeId: 'animals', label: '小猪', roof: '#ec4899', body: '#fce7f3', border: '#db2777' }),
+        bunny: Object.freeze({ id: 'bunny', themeId: 'animals', label: '小兔', roof: '#64748b', body: '#f1f5f9', border: '#475569' }),
+        panda: Object.freeze({ id: 'panda', themeId: 'animals', label: '熊猫', roof: '#334155', body: '#f8fafc', border: '#1e293b' }),
 
         'dot-1': Object.freeze({ id: 'dot-1', themeId: 'dots', label: '1个点', roof: '#ef4444', body: '#fee2e2', border: '#dc2626' }),
         'dot-2': Object.freeze({ id: 'dot-2', themeId: 'dots', label: '2个点', roof: '#f59e0b', body: '#fef3c7', border: '#d97706' }),
         'dot-3': Object.freeze({ id: 'dot-3', themeId: 'dots', label: '3个点', roof: '#3b82f6', body: '#dbeafe', border: '#2563eb' }),
         'dot-4': Object.freeze({ id: 'dot-4', themeId: 'dots', label: '4个点', roof: '#16a34a', body: '#dcfce7', border: '#15803d' }),
+        'dot-5': Object.freeze({ id: 'dot-5', themeId: 'dots', label: '5个点', roof: '#9333ea', body: '#f3e8ff', border: '#7e22ce' }),
+        'dot-6': Object.freeze({ id: 'dot-6', themeId: 'dots', label: '6个点', roof: '#ec4899', body: '#fce7f3', border: '#db2777' }),
+        'dot-7': Object.freeze({ id: 'dot-7', themeId: 'dots', label: '7个点', roof: '#0891b2', body: '#cffafe', border: '#0e7490' }),
+        'dot-8': Object.freeze({ id: 'dot-8', themeId: 'dots', label: '8个点', roof: '#ea580c', body: '#ffedd5', border: '#c2410c' }),
+
+        'dual-red-circle': Object.freeze({ id: 'dual-red-circle', themeId: 'dual', label: '红圆', roof: '#ef4444', body: '#fee2e2', border: '#dc2626' }),
+        'dual-red-star': Object.freeze({ id: 'dual-red-star', themeId: 'dual', label: '红星', roof: '#ef4444', body: '#fee2e2', border: '#dc2626' }),
+        'dual-red-tri': Object.freeze({ id: 'dual-red-tri', themeId: 'dual', label: '红三角', roof: '#ef4444', body: '#fee2e2', border: '#dc2626' }),
+        'dual-blue-circle': Object.freeze({ id: 'dual-blue-circle', themeId: 'dual', label: '蓝圆', roof: '#3b82f6', body: '#dbeafe', border: '#2563eb' }),
+        'dual-blue-star': Object.freeze({ id: 'dual-blue-star', themeId: 'dual', label: '蓝星', roof: '#3b82f6', body: '#dbeafe', border: '#2563eb' }),
+        'dual-blue-tri': Object.freeze({ id: 'dual-blue-tri', themeId: 'dual', label: '蓝三角', roof: '#3b82f6', body: '#dbeafe', border: '#2563eb' }),
+        'dual-yellow-circle': Object.freeze({ id: 'dual-yellow-circle', themeId: 'dual', label: '黄圆', roof: '#eab308', body: '#fef9c3', border: '#ca8a04' }),
+        'dual-yellow-star': Object.freeze({ id: 'dual-yellow-star', themeId: 'dual', label: '黄星', roof: '#eab308', body: '#fef9c3', border: '#ca8a04' }),
+        'dual-yellow-tri': Object.freeze({ id: 'dual-yellow-tri', themeId: 'dual', label: '黄三角', roof: '#eab308', body: '#fef9c3', border: '#ca8a04' }),
       });
 
-      function renderDotTile(pips, fillColor, strokeColor) {
+      function renderDotTile(pips, fillColor, strokeColor, pipRadius = 7.2) {
+        const hiR = Math.max(1.2, pipRadius * 0.28);
+        const hiOff = pipRadius * 0.28;
         const pipMarkup = pips
           .map(
             ([cx, cy]) =>
-              `<circle cx="${cx}" cy="${cy}" r="7.2" fill="${fillColor}" stroke="${strokeColor}" stroke-width="1.8"/><circle cx="${cx - 2}" cy="${cy - 2}" r="2" fill="#ffffff" opacity="0.65"/>`
+              `<circle cx="${cx}" cy="${cy}" r="${pipRadius}" fill="${fillColor}" stroke="${strokeColor}" stroke-width="1.6"/><circle cx="${(cx - hiOff).toFixed(1)}" cy="${(cy - hiOff).toFixed(1)}" r="${hiR.toFixed(1)}" fill="#ffffff" opacity="0.65"/>`
           )
           .join('');
         return `<rect x="8" y="8" width="48" height="48" rx="12" fill="#ffffff" stroke="${strokeColor}" stroke-width="3"/>${pipMarkup}`;
+      }
+
+      function renderDualToken(fillColor, strokeColor, shapeType) {
+        const frame = `<rect x="7" y="7" width="50" height="50" rx="11" fill="#ffffff" stroke="${strokeColor}" stroke-width="2" stroke-dasharray="4 3" opacity="0.85"/>`;
+        if (shapeType === 'circle') {
+          return `${frame}<circle cx="32" cy="32" r="17.5" fill="${fillColor}" stroke="${strokeColor}" stroke-width="2.8"/><circle cx="32" cy="32" r="7" fill="none" stroke="#ffffff" stroke-width="2.4" opacity="0.78"/>`;
+        }
+        if (shapeType === 'star') {
+          return `${frame}<polygon points="32,12 37.5,24 50,25.5 41,34.5 43,47.5 32,41.5 21,47.5 23,34.5 14,25.5 26.5,24" fill="${fillColor}" stroke="${strokeColor}" stroke-width="2.6" stroke-linejoin="round"/><circle cx="32" cy="31" r="4" fill="#ffffff" opacity="0.78"/>`;
+        }
+        return `${frame}<polygon points="32,14 50,48 14,48" fill="${fillColor}" stroke="${strokeColor}" stroke-width="2.8" stroke-linejoin="round"/><polygon points="32,26 40,42 24,42" fill="none" stroke="#ffffff" stroke-width="2.2" opacity="0.78"/>`;
       }
 
       const TOKEN_DRAWINGS = Object.freeze({
@@ -1308,6 +1687,10 @@
           '<rect x="11" y="11" width="42" height="42" rx="9" fill="#3b82f6" stroke="#1d4ed8" stroke-width="3"/><path d="M17 18 H34" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" opacity="0.75"/>',
         'green-tri':
           '<polygon points="32,10 54,50 10,50" fill="#22c55e" stroke="#15803d" stroke-width="3.2" stroke-linejoin="round"/><path d="M32 19 L22 39" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity="0.68"/>',
+        'purple-diamond':
+          '<polygon points="32,8 55,32 32,56 9,32" fill="#a855f7" stroke="#6b21a8" stroke-width="3" stroke-linejoin="round"/><path d="M32 15 L44 27" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity="0.7"/>',
+        'orange-hex':
+          '<polygon points="32,9 52,20 52,44 32,55 12,44 12,20" fill="#fb923c" stroke="#c2410c" stroke-width="3" stroke-linejoin="round"/><circle cx="32" cy="32" r="9" fill="none" stroke="#ffffff" stroke-width="2.6" opacity="0.7"/>',
 
         apple:
           '<path d="M32 19 C24 14 13 19 14 33 C15 47 24 54 32 52 C40 54 49 47 50 33 C51 19 40 14 32 19 Z" fill="#ef4444" stroke="#b91c1c" stroke-width="2.8"/><path d="M32 19 C32 13 35 9 38 8" fill="none" stroke="#78350f" stroke-width="3.2" stroke-linecap="round"/><path d="M33 13 C41 8 47 12 44 18 C39 19 35 17 33 13 Z" fill="#22c55e" stroke="#15803d" stroke-width="2"/><ellipse cx="23" cy="28" rx="3.2" ry="6" transform="rotate(-18 23 28)" fill="#ffffff" opacity="0.65"/>',
@@ -1317,6 +1700,10 @@
           '<path d="M32 14 V8" stroke="#78350f" stroke-width="3" stroke-linecap="round"/><path d="M33 11 C40 8 44 12 41 16 C37 17 34 15 33 11 Z" fill="#22c55e"/><circle cx="24" cy="24" r="7.5" fill="#9333ea" stroke="#6b21a8" stroke-width="2.2"/><circle cx="40" cy="24" r="7.5" fill="#a855f7" stroke="#6b21a8" stroke-width="2.2"/><circle cx="32" cy="31" r="7.5" fill="#a855f7" stroke="#6b21a8" stroke-width="2.2"/><circle cx="22" cy="36" r="7.5" fill="#9333ea" stroke="#6b21a8" stroke-width="2.2"/><circle cx="42" cy="36" r="7.5" fill="#9333ea" stroke="#6b21a8" stroke-width="2.2"/><circle cx="32" cy="46" r="7.5" fill="#a855f7" stroke="#6b21a8" stroke-width="2.2"/>',
         melon:
           '<path d="M10 34 A22 22 0 0 0 54 34 Z" fill="#16a34a" stroke="#14532d" stroke-width="2.8" stroke-linejoin="round"/><path d="M14 34 A18 18 0 0 0 50 34 Z" fill="#dcfce7"/><path d="M16 34 A16 16 0 0 0 48 34 Z" fill="#ef4444"/><circle cx="25" cy="40" r="1.8" fill="#1e293b"/><circle cx="32" cy="43" r="1.8" fill="#1e293b"/><circle cx="39" cy="40" r="1.8" fill="#1e293b"/>',
+        orange:
+          '<circle cx="32" cy="35" r="18" fill="#fb923c" stroke="#c2410c" stroke-width="2.8"/><path d="M32 17 V11" stroke="#78350f" stroke-width="3" stroke-linecap="round"/><path d="M33 13 C41 9 46 13 42 18 C38 19 34 17 33 13 Z" fill="#22c55e" stroke="#15803d" stroke-width="1.8"/><circle cx="25" cy="27" r="2.2" fill="#ffffff" opacity="0.65"/><circle cx="38" cy="40" r="1.6" fill="#c2410c" opacity="0.45"/><circle cx="26" cy="42" r="1.6" fill="#c2410c" opacity="0.45"/>',
+        strawberry:
+          '<path d="M32 54 C21 48 15 36 16 26 C17 20 24 18 32 19 C40 18 47 20 48 26 C49 36 43 48 32 54 Z" fill="#f43f5e" stroke="#be123c" stroke-width="2.6"/><path d="M22 20 L27 14 L32 20 L37 14 L42 20 L36 22 L28 22 Z" fill="#22c55e" stroke="#15803d" stroke-width="1.8"/><circle cx="26" cy="30" r="1.6" fill="#fef08a"/><circle cx="38" cy="30" r="1.6" fill="#fef08a"/><circle cx="32" cy="36" r="1.6" fill="#fef08a"/><circle cx="27" cy="42" r="1.6" fill="#fef08a"/><circle cx="37" cy="42" r="1.6" fill="#fef08a"/>',
 
         cat:
           '<polygon points="15,26 17,10 29,19" fill="#fb923c" stroke="#c2410c" stroke-width="2.6" stroke-linejoin="round"/><polygon points="49,26 47,10 35,19" fill="#fb923c" stroke="#c2410c" stroke-width="2.6" stroke-linejoin="round"/><circle cx="32" cy="34" r="18" fill="#fdba74" stroke="#c2410c" stroke-width="2.6"/><circle cx="25" cy="32" r="2.8" fill="#1e293b"/><circle cx="39" cy="32" r="2.8" fill="#1e293b"/><polygon points="32,36 29,39 35,39" fill="#ec4899"/><path d="M27 42 Q32 46 37 42" fill="none" stroke="#7c2d12" stroke-width="2.2" stroke-linecap="round"/><path d="M11 33 H20 M11 38 H20 M44 33 H53 M44 38 H53" stroke="#9a3412" stroke-width="2" stroke-linecap="round"/>',
@@ -1326,11 +1713,29 @@
           '<circle cx="21" cy="20" r="8" fill="#4ade80" stroke="#15803d" stroke-width="2.6"/><circle cx="43" cy="20" r="8" fill="#4ade80" stroke="#15803d" stroke-width="2.6"/><circle cx="21" cy="20" r="4" fill="#ffffff"/><circle cx="43" cy="20" r="4" fill="#ffffff"/><circle cx="21" cy="20" r="2.2" fill="#0f172a"/><circle cx="43" cy="20" r="2.2" fill="#0f172a"/><ellipse cx="32" cy="36" rx="20" ry="15" fill="#4ade80" stroke="#15803d" stroke-width="2.6"/><circle cx="20" cy="37" r="3.5" fill="#fda4af" opacity="0.75"/><circle cx="44" cy="37" r="3.5" fill="#fda4af" opacity="0.75"/><path d="M23 39 Q32 47 41 39" fill="none" stroke="#14532d" stroke-width="2.6" stroke-linecap="round"/>',
         pig:
           '<circle cx="17" cy="20" r="7" fill="#f9a8d4" stroke="#be185d" stroke-width="2.5"/><circle cx="47" cy="20" r="7" fill="#f9a8d4" stroke="#be185d" stroke-width="2.5"/><circle cx="32" cy="35" r="18" fill="#fbcfe8" stroke="#be185d" stroke-width="2.6"/><circle cx="24" cy="30" r="2.7" fill="#1e293b"/><circle cx="40" cy="30" r="2.7" fill="#1e293b"/><ellipse cx="32" cy="39" rx="9" ry="6.5" fill="#f472b6" stroke="#be185d" stroke-width="2"/><circle cx="28.5" cy="39" r="1.8" fill="#831843"/><circle cx="35.5" cy="39" r="1.8" fill="#831843"/>',
+        bunny:
+          '<ellipse cx="23" cy="18" rx="5.5" ry="11" fill="#f8fafc" stroke="#475569" stroke-width="2.4"/><ellipse cx="41" cy="18" rx="5.5" ry="11" fill="#f8fafc" stroke="#475569" stroke-width="2.4"/><ellipse cx="23" cy="19" rx="2.6" ry="6.5" fill="#fda4af"/><ellipse cx="41" cy="19" rx="2.6" ry="6.5" fill="#fda4af"/><circle cx="32" cy="37" r="16.5" fill="#ffffff" stroke="#475569" stroke-width="2.5"/><circle cx="25" cy="35" r="2.5" fill="#1e293b"/><circle cx="39" cy="35" r="2.5" fill="#1e293b"/><polygon points="32,39 29,42 35,42" fill="#f43f5e"/><path d="M28 45 Q32 48 36 45" fill="none" stroke="#475569" stroke-width="2" stroke-linecap="round"/>',
+        panda:
+          '<circle cx="17" cy="19" r="7" fill="#1e293b"/><circle cx="47" cy="19" r="7" fill="#1e293b"/><circle cx="32" cy="35" r="18" fill="#ffffff" stroke="#1e293b" stroke-width="2.6"/><ellipse cx="24" cy="32" rx="4.8" ry="5.6" transform="rotate(-15 24 32)" fill="#1e293b"/><ellipse cx="40" cy="32" rx="4.8" ry="5.6" transform="rotate(15 40 32)" fill="#1e293b"/><circle cx="24.5" cy="31.5" r="2" fill="#ffffff"/><circle cx="39.5" cy="31.5" r="2" fill="#ffffff"/><ellipse cx="32" cy="40" rx="3.2" ry="2.2" fill="#1e293b"/><path d="M27 44 Q32 48 37 44" fill="none" stroke="#1e293b" stroke-width="2" stroke-linecap="round"/>',
 
-        'dot-1': renderDotTile([[32, 32]], '#ef4444', '#dc2626'),
-        'dot-2': renderDotTile([[21, 21], [43, 43]], '#f59e0b', '#d97706'),
-        'dot-3': renderDotTile([[19, 19], [32, 32], [45, 45]], '#3b82f6', '#2563eb'),
-        'dot-4': renderDotTile([[21, 21], [43, 21], [21, 43], [43, 43]], '#22c55e', '#16a34a'),
+        'dot-1': renderDotTile([[32, 32]], '#ef4444', '#dc2626', 7.2),
+        'dot-2': renderDotTile([[21, 21], [43, 43]], '#f59e0b', '#d97706', 7.2),
+        'dot-3': renderDotTile([[19, 19], [32, 32], [45, 45]], '#3b82f6', '#2563eb', 7.2),
+        'dot-4': renderDotTile([[21, 21], [43, 21], [21, 43], [43, 43]], '#22c55e', '#16a34a', 7.2),
+        'dot-5': renderDotTile([[20, 20], [44, 20], [32, 32], [20, 44], [44, 44]], '#a855f7', '#7e22ce', 6),
+        'dot-6': renderDotTile([[22, 18], [42, 18], [22, 32], [42, 32], [22, 46], [42, 46]], '#ec4899', '#be185d', 5.5),
+        'dot-7': renderDotTile([[18, 18], [32, 18], [46, 18], [32, 32], [18, 46], [32, 46], [46, 46]], '#06b6d4', '#0e7490', 4.6),
+        'dot-8': renderDotTile([[18, 18], [32, 18], [46, 18], [22, 32], [42, 32], [18, 46], [32, 46], [46, 46]], '#f97316', '#c2410c', 4.5),
+
+        'dual-red-circle': renderDualToken('#ef4444', '#b91c1c', 'circle'),
+        'dual-red-star': renderDualToken('#ef4444', '#b91c1c', 'star'),
+        'dual-red-tri': renderDualToken('#ef4444', '#b91c1c', 'tri'),
+        'dual-blue-circle': renderDualToken('#3b82f6', '#1d4ed8', 'circle'),
+        'dual-blue-star': renderDualToken('#3b82f6', '#1d4ed8', 'star'),
+        'dual-blue-tri': renderDualToken('#3b82f6', '#1d4ed8', 'tri'),
+        'dual-yellow-circle': renderDualToken('#facc15', '#ca8a04', 'circle'),
+        'dual-yellow-star': renderDualToken('#facc15', '#ca8a04', 'star'),
+        'dual-yellow-tri': renderDualToken('#facc15', '#ca8a04', 'tri'),
       });
 
       function renderTokenSymbolSvg(tokenId) {
@@ -1571,13 +1976,17 @@
             tier: game.tier,
             soundEnabled,
             stars: game.stars,
+            bestScore: game.bestScore,
           });
         }
 
         function init() {
           const loaded = engineApi.safeLoadConfig(storage, storageKey);
           soundEnabled = loaded.soundEnabled;
-          game = engineApi.createGameState({ tier: loaded.tier, stars: loaded.stars }, rng);
+          game = engineApi.createGameState(
+            { tier: loaded.tier, stars: loaded.stars, bestScore: loaded.bestScore },
+            rng
+          );
           isDeparting = false;
           lastWrongTokenId = null;
           render();
@@ -1731,21 +2140,33 @@
 
         function renderDom(vm) {
           const { game } = vm;
-          elStatusPill.textContent = `第 ${vm.trainNumber} 列 · ⭐ ${game.stars}`;
+          elStatusPill.textContent = `第 ${vm.trainNumber} 列 · ${game.score} 分 · ⭐ ${game.stars}`;
           elBtnSound.textContent = vm.soundEnabled ? '🔊' : '🔇';
           elBtnSound.classList.toggle('is-muted', !vm.soundEnabled);
-          elThemeChip.textContent = vm.themeMeta.label;
+          elThemeChip.textContent = `${vm.themeMeta.label} · 最高 ${game.bestScore}`;
 
           if (vm.isDeparting || game.status === 'solved') {
-            elPromptPill.textContent = '呜—呜—！出发喽！';
+            elPromptPill.textContent =
+              game.lastDelta > 0 ? `呜—呜—！+${game.lastDelta} 分！` : '呜—呜—！出发喽！';
             elPromptPill.classList.add('is-celebrate');
-          } else {
-            elPromptPill.textContent = '选出少掉的车厢';
+            elPromptPill.classList.remove('is-penalty');
+          } else if (game.wrongChoices && game.wrongChoices.length > 0) {
+            const tierCfg =
+              engineApi.TIER_CONFIGS && engineApi.TIER_CONFIGS[game.tier]
+                ? engineApi.TIER_CONFIGS[game.tier]
+                : { wrongPenalty: 10 };
+            elPromptPill.textContent = `选错啦 -${tierCfg.wrongPenalty} 分，再仔细观察规律！`;
             elPromptPill.classList.remove('is-celebrate');
+            elPromptPill.classList.add('is-penalty');
+          } else {
+            elPromptPill.textContent =
+              game.streak >= 2 ? `选出少掉的车厢 · 连对 ${game.streak} 列` : '选出少掉的车厢';
+            elPromptPill.classList.remove('is-celebrate', 'is-penalty');
           }
 
           renderTrain(vm);
 
+          elChoiceGrid.setAttribute('data-choice-count', String(game.choices.length));
           elChoiceGrid.innerHTML = game.choices
             .map((tokenId) => {
               const meta = artApi.TOKEN_META[tokenId] || { label: tokenId };

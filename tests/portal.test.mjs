@@ -165,3 +165,13 @@ test('test_funny_bunny_help_modal_markup_and_controller', () => {
   assert.ok(html.includes('1步 / 2步 / 3步') && html.includes('萝卜卡牌'), 'funny-bunny help copy must describe card types');
   assert.ok(html.includes('openHelp') && html.includes('closeHelp'), 'FunnyBunnyApp controller must expose openHelp and closeHelp');
 });
+
+
+test('test_portal_cards_reflect_upgraded_difficulty_and_scoring', () => {
+  const html = fs.readFileSync(PORTAL_INDEX, 'utf8');
+  assert.equal(html.includes('2×3 到 4×4'), false, 'portal must no longer show outdated 2×3 到 4×4 copy');
+  assert.ok(html.includes('4×4 到 4×6'), 'memory-match card must advertise 4×4 到 4×6 difficulty range');
+  assert.ok(html.includes('连击') && html.includes('扣分'), 'upgraded game cards must describe combo scoring and wrong penalties');
+  assert.ok(html.includes('6～10') && html.includes('3～6 选 1'), 'whats-missing card must describe 6~10 items and 3~6 choices');
+  assert.ok(html.includes('双属性'), 'pattern-train card must mention 双属性 inference challenge');
+});
