@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>小小超市 · Good Idea</title>
+<style>
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent }
+body { margin:0; color:#173e42; background:radial-gradient(ellipse at top left,#fff3c6,transparent 54%),linear-gradient(150deg,#fffef4,#dcf8ef,#dbeafe); font:700 16px -apple-system,"PingFang SC",sans-serif; touch-action:manipulation; user-select:none; -webkit-user-select:none }
+main { max-width:940px; margin:auto; min-height:100dvh; padding:max(10px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:10px }
+header,nav,footer { display:flex; align-items:center; gap:8px; justify-content:center; flex-wrap:wrap }
+header { justify-content:space-between }
+h1 { font-size:clamp(20px,3vw,27px); margin:0 auto 0 0 }
+button,a,select { color:inherit; font:inherit; text-decoration:none; background:white; border:1px solid #c0e4dc; border-radius:16px; padding:9px 14px; min-height:44px; box-shadow:0 3px 6px #07544a10; cursor:pointer }
+header button,a { display:grid; place-items:center; border-radius:50%; width:44px; padding:0; font-size:21px }
+button:active { transform:scale(.96) }
+button:disabled { opacity:.55; cursor:default }
+.primary,[aria-pressed=true] { background:#09796c; border-color:#08685d; color:white }
+section { flex:1; background:linear-gradient(145deg,#ffffffd9,#ecfffaad); border:2px solid white; box-shadow:0 12px 32px #107c681c; border-radius:26px; display:flex; flex-direction:column; justify-content:center; align-items:center; padding:10px; gap:10px }
+#status { color:#08665f; text-align:center; font-size:clamp(15px,2.2vw,20px); line-height:1.5 }
+#board { display:grid; gap:5px; width:min(100%,calc(100dvh - 260px),630px); aspect-ratio:1; container-type:inline-size }
+#board button { min-height:0; min-width:0; padding:0; border-radius:12px; line-height:1 }
+dialog { width:min(400px,92vw); border:0; padding:24px; border-radius:24px; color:inherit; text-align:center; line-height:1.7 }
+dialog::backdrop { background:#11353680 }
+dialog h2 { margin:0 }
+@media(max-width:540px),(max-height:650px) {
+  main { gap:6px; padding:6px }
+  section { padding:7px }
+  button,select { font-size:14px; padding:7px 9px }
+  nav,footer { gap:5px }
+  #board { gap:3px }
+}
+#board { grid-template-columns:repeat(3,1fr); width:min(100%,68dvh,600px); aspect-ratio:1.35; gap:10px }
+#board button { display:grid; align-content:center; gap:10px; font-size:clamp(14px,4cqw,22px) }
+#board b { font-size:14cqw }
+#board.bill { grid-template-columns:repeat(2,1fr); aspect-ratio:2 }
+footer button { min-width:66px }
+</style>
+</head>
+<body>
+<main>
+<header>
+<a href="../" aria-label="返回合集首页">←</a>
+<h1>小小超市</h1>
+<button id="restart" aria-label="重新开始">↻</button>
+<button id="help" aria-label="玩法说明">?</button>
+</header>
+<nav><select aria-label="玩法"><option>照单购物</option><option>收银算总价</option><option>找零钱</option></select></nav>
+<section>
+<div id="status" role="status"></div>
+<div id="board"></div>
+</section>
+<footer><span></span></footer>
+</main>
+<dialog><h2></h2><p></p><form method="dialog"><button class="primary"></button></form></dialog>
+<script>
+'use strict';
+const $ = selector => document.querySelector(selector);
+const board = $('#board');
+const message = $('#status');
+const modal = $('dialog');
+function show(title, text, label = '我知道了', done = null) {
+  modal.querySelector('h2').textContent = title;
+  modal.querySelector('p').textContent = text;
+  modal.querySelector('button').textContent = label;
+  modal.onclose = done;
+  modal.showModal();
+}
+$('#help').onclick = () => show('小小超市玩法', '购物时点商品加入篮子，再点一次可放回，选好后结账。收银时计算商品总价，找零时用顾客付的钱减去总价。每次挑战五题。');
+$('#restart').onclick = () => start();
+const goods = ['🍎苹果','🥛牛奶','🍞面包','🌽玉米','🥕胡萝卜','🍉西瓜','🍇葡萄','🍊橙子','🥚鸡蛋','🍌香蕉'];
+function mix(items) {
+  for(let i=items.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [items[i],items[j]]=[items[j],items[i]];
+  }
+  return items;
+}
+let round;
+function start() {
+  round=1;
+  question();
+}
+function question() {
+  const mode=$('select').selectedIndex;
+  const items=mix(goods.slice()).slice(0,6).map(name=>({
+    name:name.slice(2), icon:name.slice(0,2), price:1+Math.floor(Math.random()*9)
+  }));
+  const list=items.slice(0,2);
+  const total=list[0].price+list[1].price;
+  const paid=total<10?10:20;
+  const prompt=['请买'+list.map(x=>x.name).join('和'),'一共要付多少钱？',`顾客付了 ${paid} 元，找回多少？`][mode];
+  const cart=new Set();
+  const bar=$('footer');
+  bar.replaceChildren();
+  board.replaceChildren();
+  board.classList.toggle('bill',!!mode);
+  message.textContent=`第 ${round}/5 题 · ${prompt}`;
+  function check(ok) {
+    if(!ok) {
+      message.textContent='再想想 · '+prompt;
+      return;
+    }
+    if(++round>5)show('今天的任务完成啦！','五位顾客都买到了想要的东西。','再玩一次',start);
+    else question();
+  }
+  for(const item of mode?list:mix(items)){
+    const card=document.createElement('button');
+    card.innerHTML=`<b>${item.icon}</b>${item.name} ${item.price}元`;
+    if(mode) {
+      card.disabled=true;
+      card.style.opacity=1;
+    } else card.onclick=()=>{
+      if(cart.has(item))cart.delete(item);
+      else cart.add(item);
+      card.setAttribute('aria-pressed',cart.has(item));
+      bar.firstChild.textContent=`🛒 ${cart.size} 件 · 结账`;
+    };
+    board.append(card);
+  }
+  if(!mode) {
+    const pay=document.createElement('button');
+    pay.className='primary';
+    pay.textContent='🛒 0 件 · 结账';
+    pay.onclick=()=>check(cart.size===2 && list.every(x=>cart.has(x)));
+    bar.append(pay);
+  } else {
+    const answer=mode===1?total:paid-total;
+    const options=mix([1,2,3,4,5].map(n=>Math.max(1,answer-2)+n-1).filter(n=>n!==answer)).slice(0,3);
+    for(const n of mix([...options,answer])){
+      const choice=document.createElement('button');
+      choice.textContent=n+' 元';
+      choice.onclick=()=>check(n===answer);
+      bar.append(choice);
+    }
+  }
+}
+$('select').onchange=start;
+start();
+
+</script>
+</body>
+</html>

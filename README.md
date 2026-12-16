@@ -33,6 +33,8 @@ good-idea/
 │   └── index.html        # 《小鼠走迷宫》路径规划
 ├── little-coder/
 │   └── index.html        # 《小小程序员》编程思维
+├── mini-market/
+│   └── index.html        # 《小小超市》生活数学
 └── tests/
     ├── portal.test.mjs   # 导航页与子项目校验测试
     ├── dice.test.mjs     # 掷骰子引擎与页面校验测试
