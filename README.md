@@ -23,6 +23,8 @@ good-idea/
 │   └── index.html        # 《听句答一答》听觉记忆问答（访问 https://songjiasen.github.io/good-idea/listen-qa/）
 ├── schulte-grid/
 │   └── index.html        # 《舒尔特方格》按序找数字（访问 https://songjiasen.github.io/good-idea/schulte-grid/）
+├── eagle-eye/
+│   └── index.html        # 《火眼金睛》观察力
 └── tests/
     ├── portal.test.mjs   # 导航页与子项目校验测试
     ├── dice.test.mjs     # 掷骰子引擎与页面校验测试

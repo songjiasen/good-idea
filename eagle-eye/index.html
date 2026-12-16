@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>火眼金睛 · Good Idea</title>
+<style>
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent }
+body { margin:0; color:#173e42; background:radial-gradient(ellipse at top left,#fff3c6,transparent 54%),linear-gradient(150deg,#fffef4,#dcf8ef,#dbeafe); font:700 16px -apple-system,"PingFang SC",sans-serif; touch-action:manipulation; user-select:none; -webkit-user-select:none }
+main { max-width:940px; margin:auto; min-height:100dvh; padding:max(10px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:10px }
+header,nav,footer { display:flex; align-items:center; gap:8px; justify-content:center; flex-wrap:wrap }
+header { justify-content:space-between }
+h1 { font-size:clamp(20px,3vw,27px); margin:0 auto 0 0 }
+button,a,select { color:inherit; font:inherit; text-decoration:none; background:white; border:1px solid #c0e4dc; border-radius:16px; padding:9px 14px; min-height:44px; box-shadow:0 3px 6px #07544a10; cursor:pointer }
+header button,a { display:grid; place-items:center; border-radius:50%; width:44px; padding:0; font-size:21px }
+button:active { transform:scale(.96) }
+button:disabled { opacity:.55; cursor:default }
+.primary,[aria-pressed=true] { background:#09796c; border-color:#08685d; color:white }
+section { flex:1; background:linear-gradient(145deg,#ffffffd9,#ecfffaad); border:2px solid white; box-shadow:0 12px 32px #107c681c; border-radius:26px; display:flex; flex-direction:column; justify-content:center; align-items:center; padding:10px; gap:10px }
+#status { color:#08665f; text-align:center; font-size:clamp(15px,2.2vw,20px); line-height:1.5 }
+#board { display:grid; gap:5px; width:min(100%,64dvh,630px); aspect-ratio:1; container-type:inline-size }
+#board button { min-height:0; min-width:0; padding:0; border-radius:12px; line-height:1 }
+dialog { width:min(400px,92vw); border:0; padding:24px; border-radius:24px; color:inherit; text-align:center; line-height:1.7 }
+dialog::backdrop { background:#11353680 }
+dialog h2 { margin:0 }
+@media(max-width:540px),(max-height:650px) {
+  main { gap:6px; padding:6px }
+  section { padding:7px }
+  button,select { font-size:14px; padding:7px 9px }
+  nav,footer { gap:5px }
+  #board { gap:3px }
+}
+#board { width:min(100%,calc(100dvh - 258px),660px); gap:2px }
+#board.duel { width:min(100%,calc(200dvh - 424px)); aspect-ratio:2; grid-template-columns:1fr 1fr; gap:10px }
+.field { display:grid; gap:2px; container-type:inline-size; border-radius:14px; background:#d5efea; padding:4px }
+.duel .field:first-child { background:#ffb8b8 }
+.duel .field:last-child { background:#93c5fd }
+#board button { font-size:calc(66cqw / var(--n)); border-radius:15%; border:0 }
+@media(orientation:portrait) {
+  #board.duel { width:min(100%,calc(50dvh - 115px)); aspect-ratio:1/2; grid-template-columns:1fr }
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+<a href="../" aria-label="返回合集首页">←</a>
+<h1>火眼金睛</h1>
+<button id="restart" aria-label="重新开始">↻</button>
+<button id="help" aria-label="玩法说明">?</button>
+</header>
+<nav><select id="mode" aria-label="玩法"><option>自由练习</option><option>十题闯关</option><option>亲子 PK</option></select>
+<select id="size" aria-label="棋盘大小"><option>4×4</option><option>6×6</option><option>8×8</option><option>10×10</option></select>
+<select id="type" aria-label="题型"><option>混合</option><option>动物</option><option>数字</option><option>字母</option><option>汉字</option><option>方向</option><option>颜色</option></select></nav>
+<section>
+<div id="status" role="status"></div>
+<div id="board"></div>
+</section>
+<footer><button class="primary" id="next">换一题</button></footer>
+</main>
+<dialog><h2></h2><p></p><form method="dialog"><button class="primary"></button></form></dialog>
+<script>
+'use strict';
+const $ = selector => document.querySelector(selector);
+const board = $('#board');
+const message = $('#status');
+const modal = $('dialog');
+function show(title, text, label = '我知道了', done = null) {
+  modal.querySelector('h2').textContent = title;
+  modal.querySelector('p').textContent = text;
+  modal.querySelector('button').textContent = label;
+  modal.onclose = done;
+  modal.showModal();
+}
+$('#help').onclick = () => show('火眼金睛玩法', '找出唯一不同的一格。自由练习可以一直玩，闯关共 10 题。亲子 PK 时两人各看一边，先点对的一方赢下本题。点错可以再试。');
+$('#restart').onclick = () => start();
+const sets = [
+  ['🐶🐺','🐱🐯','🐴🦄','🐵🙈','🐬🐳'],
+  ['69','38','17','05','28'], ['bd','pq','mn','EF','uv'],
+  ['土士','日目','未末','己已','人入'], ['↑↓','↗↖','→←','↘↗']
+];
+const random = n => Math.floor(Math.random() * n);
+let round, wins, locked, timer;
+function start() {
+  clearTimeout(timer);
+  wins = [0,0];
+  round = 1;
+  question();
+}
+function question() {
+  locked = false;
+  $("#help").disabled = false;
+  const mode = $('#mode').selectedIndex;
+  const duel = mode === 2;
+  const n = 4 + 2 * (mode === 1 ? Math.floor((round - 1)/3) : $('#size').selectedIndex);
+  $('#size').disabled = mode === 1;
+  $('#next').hidden = mode !== 0;
+  const type = $('#type').selectedIndex || random(6)+1;
+  const hue = random(360);
+  const pair = type === 6 ? [55, 55 + 28 - 2*n].map(l => `hsl(${hue} 65% ${l}%)`) : [...sets[type-1][random(5)]];
+  if (random(2)) pair.reverse();
+  const prefix = duel ? `红 ${wins[0]} · 蓝 ${wins[1]}　` : '';
+  message.textContent = prefix + `第 ${round}${mode ? '/10' : ''} 题 · 找出不同`;
+  board.replaceChildren();
+  board.classList.toggle('duel',duel);
+  for (let side=0; side < (duel ? 2 : 1); side++) {
+    const field = document.createElement('div');
+    field.className = 'field';
+    field.style.setProperty('--n', n);
+    field.style.gridTemplate = `repeat(${n},1fr) / repeat(${n},1fr)`;
+    const target = random(n*n);
+    for (let i=0;i<n*n;i++) {
+      const cell = document.createElement('button');
+      const value = pair[Number(i===target)];
+      if (type===6) {
+        cell.style.background = value;
+        cell.setAttribute('aria-label',`色块 ${i+1}`);
+      } else cell.textContent = value;
+      cell.onclick = () => {
+        if (locked) return;
+        if (i !== target) {
+          cell.style.opacity = '.48';
+          return;
+        }
+        locked = true;
+        $("#help").disabled = true;
+        wins[side]++;
+        cell.style.boxShadow = 'inset 0 0 0 4px #10b981';
+        message.textContent = duel ? (side ? '蓝队找到了！' : '红队找到了！') : '找到了！';
+        timer = setTimeout(() => {
+          if (mode && round === 10) {
+            const result = wins[0] === wins[1] ? '平局啦' : wins[0] > wins[1] ? '红队获胜' : '蓝队获胜';
+            show(duel ? result : '全部找到啦！',duel ? `红队 ${wins[0]} 题 · 蓝队 ${wins[1]} 题` : '完成了 10 道观察挑战。','再来一局',start);
+          } else {
+            round++;
+            question();
+          }
+        },650);
+      };
+      field.append(cell);
+    }
+    board.append(field);
+  }
+}
+$('nav').onchange = start;
+$('#next').onclick = () => { if (!locked) question(); };
+start();
+
+</script>
+</body>
+</html>
