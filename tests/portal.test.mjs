@@ -175,8 +175,10 @@ test('test_funny_bunny_help_modal_markup_and_controller', () => {
 test('test_portal_cards_reflect_upgraded_difficulty_and_scoring', () => {
   const html = fs.readFileSync(PORTAL_INDEX, 'utf8');
   assert.equal(html.includes('2×3 到 4×4'), false, 'portal must no longer show outdated 2×3 到 4×4 copy');
-  assert.ok(html.includes('4×4 到 4×6'), 'memory-match card must advertise 4×4 到 4×6 difficulty range');
-  assert.ok(html.includes('连击') && html.includes('扣分'), 'upgraded game cards must describe combo scoring and wrong penalties');
+  const memoryCard = html.match(/<a class="project-card" href="\.\/memory-match\/">[\s\S]*?<\/a>/)?.[0];
+  assert.ok(memoryCard?.includes('4×4 到 4×6'), 'memory-match card must advertise 4×4 到 4×6 difficulty range');
+  assert.doesNotMatch(memoryCard, /积分|连击|加分|扣分/);
+  assert.ok(html.includes('连对加分、选错扣分'), 'pattern-train card must describe its scoring');
   assert.ok(html.includes('6～10') && html.includes('3～6 选 1'), 'whats-missing card must describe 6~10 items and 3~6 choices');
   assert.ok(html.includes('双属性'), 'pattern-train card must mention 双属性 inference challenge');
 });

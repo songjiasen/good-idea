@@ -308,7 +308,7 @@
       background: var(--blue-team);
     }
 
-    .team-score {
+    .team-pairs {
       font-size: 15px;
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
@@ -521,15 +521,6 @@
       gap: 1px;
     }
 
-    .solo-banner.is-penalty {
-      border-color: #fda4af;
-      background: #fff1f2;
-    }
-
-    .solo-banner.is-penalty .solo-prompt {
-      color: #be123c;
-    }
-
     .match-badge {
       position: absolute;
       top: 4px;
@@ -620,7 +611,7 @@
       transform: scale(1);
     }
 
-    .win-stars {
+    .win-celebration {
       font-size: 36px;
       line-height: 1;
       letter-spacing: 6px;
@@ -735,7 +726,7 @@
         border-radius: 12px;
       }
 
-      .team-score {
+      .team-pairs {
         font-size: 13px;
       }
 
@@ -820,7 +811,7 @@
         border-radius: 20px;
       }
 
-      .win-stars {
+      .win-celebration {
         font-size: 26px;
         letter-spacing: 4px;
       }
@@ -1119,7 +1110,7 @@
         border-radius: 13px;
       }
 
-      .team-score {
+      .team-pairs {
         font-size: 12.5px;
       }
     }
@@ -1132,7 +1123,7 @@
         <a class="home-link" href="../" aria-label="返回合集首页" title="返回合集首页">←</a>
         <div id="status-pill" class="status-pill">
           <span id="status-dot" class="status-dot" aria-hidden="true"></span>
-          <span id="status-text">剩 8 对 · 0 分</span>
+          <span id="status-text">剩 8 对</span>
         </div>
       </div>
       <div class="top-actions">
@@ -1156,18 +1147,18 @@
 
     <section class="hud-strip" aria-live="polite">
       <div id="solo-banner" class="solo-banner">
-        <span id="hud-message" class="solo-prompt">翻开两张卡片，连对越高加分越多！</span>
-        <span id="solo-pairs-chip" class="solo-pairs-chip">0 / 8 对 · 最高 0</span>
+        <span id="hud-message" class="solo-prompt">翻开两张卡片，找找相同的小动物！</span>
+        <span id="solo-pairs-chip" class="solo-pairs-chip">0 / 8 对</span>
       </div>
       <div id="pk-scoreboard" class="pk-scoreboard is-hidden">
         <div id="team-red" class="team-card is-red is-turn">
           <span class="team-name"><span class="team-badge red" aria-hidden="true"></span>红队</span>
-          <span id="score-red" class="team-score">0 分 (0对)</span>
+          <span id="pairs-red" class="team-pairs">0 对</span>
         </div>
         <span class="pk-vs">VS</span>
         <div id="team-blue" class="team-card is-blue">
           <span class="team-name"><span class="team-badge blue" aria-hidden="true"></span>蓝队</span>
-          <span id="score-blue" class="team-score">0 分 (0对)</span>
+          <span id="pairs-blue" class="team-pairs">0 对</span>
         </div>
       </div>
     </section>
@@ -1183,7 +1174,7 @@
 
       <div id="win-overlay" class="win-overlay" role="dialog" aria-modal="true" aria-labelledby="win-title">
         <div class="win-card">
-          <div id="win-stars" class="win-stars" aria-hidden="true">⭐⭐⭐</div>
+          <div id="win-celebration" class="win-celebration" aria-hidden="true">🎉</div>
           <h2 id="win-title" class="win-title">太棒啦！</h2>
           <p id="win-subtitle" class="win-subtitle">你找到了全部动物朋友！</p>
           <button id="btn-play-again" class="btn-play-again" type="button">再来一局</button>
@@ -1197,9 +1188,9 @@
       <h2 id="help-title" class="help-modal-title">《动物翻翻乐》玩法说明</h2>
       <p class="help-modal-desc">翻开卡片记住动物位置，找到全部配对小动物。</p>
       <ul class="help-list">
-        <li class="help-item"><strong>配对与连击计分</strong>：每次翻开 2 张卡片，动物相同即可配对得分；连续配对会触发连击加成（每次 +10），<strong>翻错则会扣分并清零连击</strong>。</li>
-        <li class="help-item"><strong>棋盘大小</strong>：支持 <code>4×4</code>（8 对，+20/-5）、<code>4×5</code>（10 对，+25/-8）、<code>4×6</code>（12 对，+30/-10）三种难度，图库共 12 种小动物（iPad 横屏自动重排为横版棋盘）。</li>
-        <li class="help-item"><strong>单人 vs 亲子 PK</strong>：「单人闯关」按总步数评 1～3 星，完赛结算刷新最高分；「亲子 PK」由红蓝两队轮流翻牌——配对成功得分并继续连翻，翻错则换另一队，最终高分队获胜。</li>
+        <li class="help-item"><strong>配对</strong>　每次翻开两张卡片。相同的小动物会留在正面。不同的小动物会盖回去，记住位置再试一次。</li>
+        <li class="help-item"><strong>棋盘大小</strong>　可选 <code>4×4</code>（8 对）、<code>4×5</code>（10 对）或 <code>4×6</code>（12 对）。</li>
+        <li class="help-item"><strong>两种玩法</strong>　单人闯关时，找齐所有动物就过关。亲子 PK 时，配对成功可以继续翻，没配对就换另一队，找到更多对的队伍获胜。</li>
         <li class="help-item"><strong>快捷操作</strong>：右上角 <code>🔄</code> 可随时重开一局，<code>🔊</code> 控制翻牌音效。</li>
       </ul>
       <button id="btn-help-close" class="help-close-btn" type="button">我知道了</button>
@@ -1237,10 +1228,6 @@
           rows: 4,
           pairs: 8,
           cards: 16,
-          basePoints: 20,
-          mismatchPenalty: 5,
-          threeStarMoves: 14,
-          twoStarMoves: 18,
         }),
         '4x5': Object.freeze({
           id: '4x5',
@@ -1249,10 +1236,6 @@
           rows: 5,
           pairs: 10,
           cards: 20,
-          basePoints: 25,
-          mismatchPenalty: 8,
-          threeStarMoves: 17,
-          twoStarMoves: 23,
         }),
         '4x6': Object.freeze({
           id: '4x6',
@@ -1261,10 +1244,6 @@
           rows: 6,
           pairs: 12,
           cards: 24,
-          basePoints: 30,
-          mismatchPenalty: 10,
-          threeStarMoves: 20,
-          twoStarMoves: 27,
         }),
       });
 
@@ -1275,10 +1254,6 @@
           return buf[0] / 4294967296;
         }
         return Math.random();
-      }
-
-      function normalizeBestScore(val) {
-        return typeof val === 'number' && Number.isInteger(val) && val >= 0 ? val : 0;
       }
 
       function validateGridId(gridId) {
@@ -1351,7 +1326,6 @@
 
         const modeCheck = validatePlayerMode(options.playerMode ?? DEFAULT_PLAYER_MODE);
         const safePlayerMode = modeCheck.valid ? modeCheck.playerMode : DEFAULT_PLAYER_MODE;
-        const bestScore = normalizeBestScore(options.bestScore);
 
         const rng = typeof options.rng === 'function' ? options.rng : defaultRng;
         const cards = createDeck(config.pairs, rng);
@@ -1365,17 +1339,9 @@
           matchedCount: 0,
           totalPairs: config.pairs,
           moves: 0,
-          score: 0,
-          combo: 0,
-          mistakes: 0,
-          bestScore,
-          isNewRecord: false,
-          starRating: null,
           playerMode: safePlayerMode,
           currentPlayer: 0,
-          scores: [0, 0],
           pairCounts: [0, 0],
-          teamCombos: [0, 0],
           isComplete: false,
           winner: null,
         };
@@ -1428,155 +1394,54 @@
         };
       }
 
-      function computeStarRating(config, moves) {
-        if (moves <= config.threeStarMoves) return 3;
-        if (moves <= config.twoStarMoves) return 2;
-        return 1;
-      }
-
       function resolveTurn(state) {
         if (!state || !Array.isArray(state.flippedIndices) || state.flippedIndices.length !== 2) {
-          return {
-            resolved: false,
-            isMatch: false,
-            pointsDelta: 0,
-            state,
-          };
+          return { resolved: false, isMatch: false, state };
         }
 
-        const config = GRID_CONFIGS[state.gridId] || GRID_CONFIGS[DEFAULT_GRID_ID];
         const [idxA, idxB] = state.flippedIndices;
         const cardA = state.cards[idxA];
         const cardB = state.cards[idxB];
-        const isMatch = Boolean(cardA && cardB && cardA.animalId === cardB.animalId);
-        const nextMoves = state.moves + 1;
+        const isPk = state.playerMode === 'pk';
+        const nextState = { ...state, flippedIndices: [], moves: state.moves + 1 };
 
-        if (isMatch) {
-          const nextCards = state.cards.map((card, idx) =>
-            idx === idxA || idx === idxB ? { ...card, matched: true } : card
-          );
-          const nextMatchedCount = state.matchedCount + 1;
-          const isComplete = nextMatchedCount === state.totalPairs;
-
-          if (state.playerMode === 'pk') {
-            const p = state.currentPlayer;
-            const nextPairCounts = (state.pairCounts || [0, 0]).slice();
-            nextPairCounts[p] += 1;
-            const nextTeamCombos = (state.teamCombos || [0, 0]).slice();
-            nextTeamCombos[p] += 1;
-            const pointsDelta = config.basePoints + (nextTeamCombos[p] - 1) * 10;
-            const nextScores = state.scores.slice();
-            nextScores[p] += pointsDelta;
-
-            let winner = null;
-            if (isComplete) {
-              if (nextScores[0] > nextScores[1]) {
-                winner = 0;
-              } else if (nextScores[1] > nextScores[0]) {
-                winner = 1;
-              } else {
-                winner = 'tie';
-              }
-            }
-
-            return {
-              resolved: true,
-              isMatch: true,
-              pointsDelta,
-              matchedAnimalId: cardA.animalId,
-              matchedPairIndices: [idxA, idxB],
-              state: {
-                ...state,
-                cards: nextCards,
-                flippedIndices: [],
-                matchedCount: nextMatchedCount,
-                moves: nextMoves,
-                scores: nextScores,
-                pairCounts: nextPairCounts,
-                teamCombos: nextTeamCombos,
-                isComplete,
-                winner,
-              },
-            };
+        if (!cardA || !cardB || cardA.animalId !== cardB.animalId) {
+          if (isPk) {
+            nextState.currentPlayer = 1 - state.currentPlayer;
           }
-
-          const nextCombo = (state.combo || 0) + 1;
-          const pointsDelta = config.basePoints + (nextCombo - 1) * 10;
-          const nextScore = (state.score || 0) + pointsDelta;
-          let nextBestScore = normalizeBestScore(state.bestScore);
-          let isNewRecord = false;
-          let starRating = null;
-          if (isComplete) {
-            starRating = computeStarRating(config, nextMoves);
-            if (nextScore > nextBestScore) {
-              nextBestScore = nextScore;
-              isNewRecord = true;
-            }
-          }
-
-          return {
-            resolved: true,
-            isMatch: true,
-            pointsDelta,
-            matchedAnimalId: cardA.animalId,
-            matchedPairIndices: [idxA, idxB],
-            state: {
-              ...state,
-              cards: nextCards,
-              flippedIndices: [],
-              matchedCount: nextMatchedCount,
-              moves: nextMoves,
-              score: nextScore,
-              combo: nextCombo,
-              bestScore: nextBestScore,
-              isNewRecord,
-              starRating,
-              isComplete,
-              winner: null,
-            },
-          };
-        }
-
-        const penalty = config.mismatchPenalty;
-        if (state.playerMode === 'pk') {
-          const p = state.currentPlayer;
-          const nextScores = state.scores.slice();
-          nextScores[p] = Math.max(0, nextScores[p] - penalty);
-          const nextTeamCombos = (state.teamCombos || [0, 0]).slice();
-          nextTeamCombos[p] = 0;
-          const nextPlayer = p === 0 ? 1 : 0;
-
           return {
             resolved: true,
             isMatch: false,
-            pointsDelta: -penalty,
             mismatchPairIndices: [idxA, idxB],
-            state: {
-              ...state,
-              flippedIndices: [],
-              moves: nextMoves,
-              mistakes: (state.mistakes || 0) + 1,
-              scores: nextScores,
-              teamCombos: nextTeamCombos,
-              currentPlayer: nextPlayer,
-            },
+            state: nextState,
           };
         }
 
-        const nextScore = Math.max(0, (state.score || 0) - penalty);
+        nextState.cards = state.cards.map((card, idx) =>
+          idx === idxA || idx === idxB ? { ...card, matched: true } : card
+        );
+        nextState.matchedCount += 1;
+        nextState.isComplete = nextState.matchedCount === state.totalPairs;
+
+        if (isPk) {
+          nextState.pairCounts = state.pairCounts.slice();
+          nextState.pairCounts[state.currentPlayer] += 1;
+          if (nextState.isComplete) {
+            const [redPairs, bluePairs] = nextState.pairCounts;
+            if (redPairs === bluePairs) {
+              nextState.winner = 'tie';
+            } else {
+              nextState.winner = redPairs > bluePairs ? 0 : 1;
+            }
+          }
+        }
+
         return {
           resolved: true,
-          isMatch: false,
-          pointsDelta: -penalty,
-          mismatchPairIndices: [idxA, idxB],
-          state: {
-            ...state,
-            flippedIndices: [],
-            moves: nextMoves,
-            score: nextScore,
-            combo: 0,
-            mistakes: (state.mistakes || 0) + 1,
-          },
+          isMatch: true,
+          matchedAnimalId: cardA.animalId,
+          matchedPairIndices: [idxA, idxB],
+          state: nextState,
         };
       }
 
@@ -1593,7 +1458,6 @@
           gridId: DEFAULT_GRID_ID,
           playerMode: DEFAULT_PLAYER_MODE,
           soundEnabled: true,
-          bestScore: 0,
         };
         if (!storage || typeof storage.getItem !== 'function') {
           return fallback;
@@ -1609,7 +1473,6 @@
             playerMode: modeCheck.valid ? modeCheck.playerMode : fallback.playerMode,
             soundEnabled:
               typeof parsed.soundEnabled === 'boolean' ? parsed.soundEnabled : fallback.soundEnabled,
-            bestScore: normalizeBestScore(parsed.bestScore),
           };
         } catch (_err) {
           return fallback;
@@ -1628,7 +1491,6 @@
             playerMode: modeCheck.valid ? modeCheck.playerMode : DEFAULT_PLAYER_MODE,
             soundEnabled:
               payload && typeof payload.soundEnabled === 'boolean' ? payload.soundEnabled : true,
-            bestScore: normalizeBestScore(payload && payload.bestScore),
           };
           storage.setItem(key, JSON.stringify(safePayload));
           return true;
@@ -2141,7 +2003,6 @@
         } = deps;
 
         let soundEnabled = true;
-        let bestScore = 0;
         let game = null;
         let isResolving = false;
         let activeTimerId = null;
@@ -2162,7 +2023,6 @@
             gridId: game.gridId,
             playerMode: game.playerMode,
             soundEnabled,
-            bestScore,
           });
         }
 
@@ -2170,7 +2030,6 @@
           return {
             game,
             soundEnabled,
-            bestScore,
             isResolving,
             feedback,
             lastEvent,
@@ -2191,7 +2050,6 @@
           game = engineApi.createGameState({
             gridId,
             playerMode,
-            bestScore,
             rng,
           });
         }
@@ -2199,7 +2057,6 @@
         function init() {
           const loaded = engineApi.safeLoadConfig(storage, storageKey);
           soundEnabled = loaded.soundEnabled;
-          bestScore = loaded.bestScore || 0;
           startFreshRound(loaded.gridId, loaded.playerMode);
           render();
         }
@@ -2231,7 +2088,7 @@
           if (flipRes.isMatch) {
             const matchedAnimalId = game.cards[pairIndices[0]].animalId;
             feedback = { type: 'match', indices: pairIndices };
-            lastEvent = { type: 'match-pending', animalId: matchedAnimalId };
+            lastEvent = { type: 'matched', animalId: matchedAnimalId };
             render();
 
             clearActiveTimer();
@@ -2243,17 +2100,6 @@
               game = resolved.state;
               isResolving = false;
               feedback = null;
-              lastEvent = {
-                type: 'matched',
-                animalId: matchedAnimalId,
-                pointsDelta: resolved.pointsDelta,
-                combo: game.combo,
-                isComplete: game.isComplete,
-              };
-              if (game.playerMode === 'solo' && game.isComplete && game.isNewRecord) {
-                bestScore = game.bestScore;
-                persistConfig();
-              }
               audioCue.playMatch(soundEnabled);
               if (game.isComplete) {
                 audioCue.playWin(soundEnabled);
@@ -2280,10 +2126,6 @@
             game = resolved.state;
             isResolving = false;
             feedback = null;
-            lastEvent = {
-              type: 'mismatch-resolved',
-              pointsDelta: resolved.pointsDelta,
-            };
             render();
           }, MISMATCH_DELAY_MS);
 
@@ -2357,11 +2199,11 @@
         const elPkScoreboard = document.getElementById('pk-scoreboard');
         const elTeamRed = document.getElementById('team-red');
         const elTeamBlue = document.getElementById('team-blue');
-        const elScoreRed = document.getElementById('score-red');
-        const elScoreBlue = document.getElementById('score-blue');
+        const elPairsRed = document.getElementById('pairs-red');
+        const elPairsBlue = document.getElementById('pairs-blue');
         const elCardBoard = document.getElementById('card-board');
         const elWinOverlay = document.getElementById('win-overlay');
-        const elWinStars = document.getElementById('win-stars');
+        const elWinCelebration = document.getElementById('win-celebration');
         const elWinTitle = document.getElementById('win-title');
         const elWinSubtitle = document.getElementById('win-subtitle');
         const elBtnPlayAgain = document.getElementById('btn-play-again');
@@ -2393,47 +2235,34 @@
         function updateHudText(vm) {
           const { game, lastEvent } = vm;
           const remaining = game.totalPairs - game.matchedCount;
-          const gridCfg = engineApi.GRID_CONFIGS[game.gridId] || engineApi.GRID_CONFIGS[engineApi.DEFAULT_GRID_ID];
+          const isPk = game.playerMode === 'pk';
 
-          if (game.playerMode === 'pk') {
+          if (isPk) {
             elStatusDot.className = `status-dot ${game.currentPlayer === 0 ? 'is-red' : 'is-blue'}`;
             const turnLabel = game.currentPlayer === 0 ? '红队回合' : '蓝队回合';
-            elStatusText.textContent = game.isComplete
-              ? `游戏结束 · ${game.moves} 步`
-              : `${turnLabel} · 剩 ${remaining} 对`;
+            elStatusText.textContent = game.isComplete ? '游戏结束' : `${turnLabel} · 剩 ${remaining} 对`;
           } else {
             elStatusDot.className = 'status-dot';
-            elStatusText.textContent = game.isComplete
-              ? `完成 · ${game.score} 分`
-              : `剩 ${remaining} 对 · ${game.score} 分`;
+            elStatusText.textContent = game.isComplete ? '全部配对完成' : `剩 ${remaining} 对`;
           }
 
-          const isPk = game.playerMode === 'pk';
           elSoloBanner.classList.toggle('is-hidden', isPk);
           elPkScoreboard.classList.toggle('is-hidden', !isPk);
 
           if (!isPk) {
-            elSoloBanner.classList.toggle(
-              'is-penalty',
-              lastEvent.type === 'mismatch' || lastEvent.type === 'mismatch-resolved'
-            );
-            elSoloPairsChip.textContent = `${game.matchedCount} / ${game.totalPairs} 对 · 最高 ${vm.bestScore}`;
+            elSoloPairsChip.textContent = `${game.matchedCount} / ${game.totalPairs} 对`;
             if (lastEvent.type === 'first-flip') {
               elHudMessage.textContent = `翻到了${getAnimalName(lastEvent.animalId)}，再找它的好朋友！`;
-            } else if (lastEvent.type === 'match-pending') {
-              elHudMessage.textContent = `太棒啦！找到一对${getAnimalName(lastEvent.animalId)}！`;
             } else if (lastEvent.type === 'matched') {
-              const comboPrefix = game.combo >= 2 ? `连续配对 ×${game.combo}！` : '配对成功！';
-              elHudMessage.textContent = `${comboPrefix}+${lastEvent.pointsDelta || gridCfg.basePoints} 分`;
-            } else if (lastEvent.type === 'mismatch' || lastEvent.type === 'mismatch-resolved') {
-              elHudMessage.textContent = `翻错扣 ${gridCfg.mismatchPenalty} 分，连击清零！记住位置哦`;
+              elHudMessage.textContent = `太棒啦！找到一对${getAnimalName(lastEvent.animalId)}！`;
+            } else if (lastEvent.type === 'mismatch') {
+              elHudMessage.textContent = '记住它们的位置，再试一次吧！';
             } else {
-              elHudMessage.textContent = '翻开两张卡片，连对越高加分越多！';
+              elHudMessage.textContent = '翻开两张卡片，找找相同的小动物！';
             }
           } else {
-            const pairCounts = game.pairCounts || [0, 0];
-            elScoreRed.textContent = `${game.scores[0]} 分 (${pairCounts[0]}对)`;
-            elScoreBlue.textContent = `${game.scores[1]} 分 (${pairCounts[1]}对)`;
+            elPairsRed.textContent = `${game.pairCounts[0]} 对`;
+            elPairsBlue.textContent = `${game.pairCounts[1]} 对`;
             elTeamRed.classList.toggle('is-turn', !game.isComplete && game.currentPlayer === 0);
             elTeamBlue.classList.toggle('is-turn', !game.isComplete && game.currentPlayer === 1);
           }
@@ -2476,23 +2305,21 @@
 
           if (game.isComplete) {
             if (game.playerMode === 'pk') {
-              const pairCounts = game.pairCounts || [0, 0];
               if (game.winner === 0) {
-                elWinStars.textContent = '🔴 🏆';
+                elWinCelebration.textContent = '🔴 🏆';
                 elWinTitle.textContent = '红队获胜！';
               } else if (game.winner === 1) {
-                elWinStars.textContent = '🔵 🏆';
+                elWinCelebration.textContent = '🔵 🏆';
                 elWinTitle.textContent = '蓝队获胜！';
               } else {
-                elWinStars.textContent = '🤝 🎉';
+                elWinCelebration.textContent = '🤝 🎉';
                 elWinTitle.textContent = '平局啦！';
               }
-              elWinSubtitle.textContent = `红队 ${game.scores[0]} 分(${pairCounts[0]}对) · 蓝队 ${game.scores[1]} 分(${pairCounts[1]}对)`;
+              elWinSubtitle.textContent = `红队 ${game.pairCounts[0]} 对 · 蓝队 ${game.pairCounts[1]} 对`;
             } else {
-              const starsCount = game.starRating || 1;
-              elWinStars.textContent = '⭐'.repeat(starsCount);
-              elWinTitle.textContent = game.isNewRecord ? '🎉 新纪录！太棒啦！' : '全部配对完成！';
-              elWinSubtitle.textContent = `得分 ${game.score} 分 · ${game.moves} 步（失误 ${game.mistakes} 次）`;
+              elWinCelebration.textContent = '🎉';
+              elWinTitle.textContent = '全部配对完成！';
+              elWinSubtitle.textContent = `你用 ${game.moves} 步找到了全部 ${game.totalPairs} 对小动物！`;
             }
             elWinOverlay.classList.add('is-visible');
           } else {

@@ -122,9 +122,9 @@ test('test_memory_match_page_is_standalone_single_file_with_relative_home_link',
   assert.match(cardSceneCss[1], /perspective\s*:/);
   assert.match(html, /\.card-cover[\s\S]*?translateZ\(/, '.card-cover must use translateZ separation');
   assert.match(html, /\.card-reveal[\s\S]*?translateZ\(/, '.card-reveal must use translateZ separation');
-  assert.match(html, /\.pk-scoreboard\s*\{[^}]*minmax\(0,\s*1fr\)\s+auto\s+minmax\(0,\s*1fr\)/, '.pk-scoreboard must keep equal columns under multi-digit scores');
-  assert.match(html, /\.team-score\s*\{[^}]*white-space:\s*nowrap/, '.team-score must stay single-line');
-  assert.match(html, /@media\s*\(max-width:\s*400px\)[\s\S]*?\.team-card[\s\S]*?\.team-score/, 'narrow portrait must compact PK team cards and scores');
+  assert.match(html, /\.pk-scoreboard\s*\{[^}]*minmax\(0,\s*1fr\)\s+auto\s+minmax\(0,\s*1fr\)/, '.pk-scoreboard must keep equal columns under double-digit pair counts');
+  assert.match(html, /\.team-pairs\s*\{[^}]*white-space:\s*nowrap/, '.team-pairs must stay single-line');
+  assert.match(html, /@media\s*\(max-width:\s*400px\)[\s\S]*?\.team-card[\s\S]*?\.team-pairs/, 'narrow portrait must compact PK team cards and pair counts');
 });
 
 test('test_memory_match_supports_tablet_and_ipad_landscape_grid_reflow', () => {
@@ -219,10 +219,6 @@ test('test_memory_engine_validates_grids_and_player_modes', () => {
     rows: 4,
     pairs: 8,
     cards: 16,
-    basePoints: 20,
-    mismatchPenalty: 5,
-    threeStarMoves: 14,
-    twoStarMoves: 18,
   });
   assert.deepEqual(plain(GRID_CONFIGS['4x5']), {
     id: '4x5',
@@ -231,10 +227,6 @@ test('test_memory_engine_validates_grids_and_player_modes', () => {
     rows: 5,
     pairs: 10,
     cards: 20,
-    basePoints: 25,
-    mismatchPenalty: 8,
-    threeStarMoves: 17,
-    twoStarMoves: 23,
   });
   assert.deepEqual(plain(GRID_CONFIGS['4x6']), {
     id: '4x6',
@@ -243,10 +235,6 @@ test('test_memory_engine_validates_grids_and_player_modes', () => {
     rows: 6,
     pairs: 12,
     cards: 24,
-    basePoints: 30,
-    mismatchPenalty: 10,
-    threeStarMoves: 20,
-    twoStarMoves: 27,
   });
 
   for (const id of ['4x4', '4x5', '4x6']) {
@@ -313,7 +301,6 @@ test('test_memory_engine_flip_card_enforces_rules_and_rejects_invalid_taps', () 
   let state = createGameState({
     gridId: '4x4',
     playerMode: 'solo',
-    bestScore: 90,
     rng: makeCycleRng([0.17, 0.64, 0.31, 0.88]),
   });
 
@@ -324,17 +311,9 @@ test('test_memory_engine_flip_card_enforces_rules_and_rejects_invalid_taps', () 
   assert.equal(state.totalPairs, 8);
   assert.equal(state.matchedCount, 0);
   assert.equal(state.moves, 0);
-  assert.equal(state.score, 0);
-  assert.equal(state.combo, 0);
-  assert.equal(state.mistakes, 0);
-  assert.equal(state.bestScore, 90);
-  assert.equal(state.isNewRecord, false);
-  assert.equal(state.starRating, null);
   assert.equal(state.playerMode, 'solo');
   assert.equal(state.currentPlayer, 0);
-  assert.deepEqual(plain(state.scores), [0, 0]);
   assert.deepEqual(plain(state.pairCounts), [0, 0]);
-  assert.deepEqual(plain(state.teamCombos), [0, 0]);
   assert.equal(state.isComplete, false);
   assert.equal(state.winner, null);
 
@@ -382,159 +361,54 @@ test('test_memory_engine_flip_card_enforces_rules_and_rejects_invalid_taps', () 
   assert.equal(flipCard(state, mB).accepted, false);
 });
 
-test('test_memory_engine_resolve_turn_handles_solo_and_pk_scoring_turns_and_winners', () => {
+test('test_memory_engine_resolve_turn_completes_solo_and_decides_pk_by_pairs', () => {
   const { runtime } = loadMemoryRuntime();
   const { createGameState, flipCard, resolveTurn } = runtime.MemoryEngine;
 
-  // 1) Solo scoring, combo, penalty floor, star ratings, and completion-only bestScore update
-  let solo = createGameState({
-    gridId: '4x4',
-    playerMode: 'solo',
-    bestScore: 50,
-    rng: makeCycleRng([0.23, 0.77, 0.41, 0.91]),
-  });
+  function flipPair(state, indices) {
+    const [a, b] = indices;
+    return resolveTurn(flipCard(flipCard(state, a).state, b).state);
+  }
 
-  // Safe no-op when fewer than 2 flipped
-  assert.equal(resolveTurn(solo).resolved, false);
+  let solo = createGameState({ gridId: '4x4', playerMode: 'solo' });
+  const mismatched = flipPair(solo, findMismatchPair(solo.cards));
+  assert.equal(mismatched.isMatch, false);
+  solo = mismatched.state;
+  assert.equal(solo.moves, 1);
+  assert.equal(solo.matchedCount, 0);
+  assert.deepEqual(plain(solo.flippedIndices), []);
+  assert.equal(solo.cards.some((card) => card.matched), false);
 
-  // Mismatch at score 0 clamps at 0
-  const [mis0A, mis0B] = findMismatchPair(solo.cards);
-  solo = flipCard(solo, mis0A).state;
-  solo = flipCard(solo, mis0B).state;
-  const mis0Res = resolveTurn(solo);
-  assert.equal(mis0Res.resolved, true);
-  assert.equal(mis0Res.isMatch, false);
-  assert.equal(mis0Res.pointsDelta, -5);
-  solo = mis0Res.state;
-  assert.equal(solo.score, 0, 'solo score must clamp at 0 on early mismatch');
-  assert.equal(solo.combo, 0);
-  assert.equal(solo.mistakes, 1);
-
-  // Two consecutive matches -> +20 then +30 (total 50)
-  const [m1A, m1B] = findMatchingPair(solo.cards);
-  solo = flipCard(solo, m1A).state;
-  solo = flipCard(solo, m1B).state;
-  const m1Res = resolveTurn(solo);
-  assert.equal(m1Res.pointsDelta, 20);
-  solo = m1Res.state;
-  assert.equal(solo.score, 20);
-  assert.equal(solo.combo, 1);
-
-  const [m2A, m2B] = findMatchingPair(solo.cards);
-  solo = flipCard(solo, m2A).state;
-  solo = flipCard(solo, m2B).state;
-  const m2Res = resolveTurn(solo);
-  assert.equal(m2Res.pointsDelta, 30);
-  solo = m2Res.state;
-  assert.equal(solo.score, 50);
-  assert.equal(solo.combo, 2);
-
-  // Third match raises score to 90 > bestScore 50, but mid-game bestScore MUST NOT update yet!
-  const [m3A, m3B] = findMatchingPair(solo.cards);
-  solo = flipCard(solo, m3A).state;
-  solo = flipCard(solo, m3B).state;
-  solo = resolveTurn(solo).state;
-  assert.equal(solo.score, 90);
-  assert.equal(solo.bestScore, 50, 'bestScore must not update mid-board before completion');
-  assert.equal(solo.isNewRecord, false);
-
-  // Mismatch drops score by 5 -> 85 and resets combo to 0
-  const [mis1A, mis1B] = findMismatchPair(solo.cards);
-  solo = flipCard(solo, mis1A).state;
-  solo = flipCard(solo, mis1B).state;
-  solo = resolveTurn(solo).state;
-  assert.equal(solo.score, 85);
-  assert.equal(solo.combo, 0);
-  assert.equal(solo.mistakes, 2);
-
-  // Complete remaining 5 pairs -> moves = 10 <= 14 -> 3 stars, bestScore updates only at isComplete
   while (!solo.isComplete) {
-    const [a, b] = findMatchingPair(solo.cards);
-    solo = flipCard(solo, a).state;
-    solo = flipCard(solo, b).state;
-    solo = resolveTurn(solo).state;
+    const matched = flipPair(solo, findMatchingPair(solo.cards));
+    assert.equal(matched.isMatch, true);
+    solo = matched.state;
   }
+  assert.equal(solo.moves, 9);
   assert.equal(solo.matchedCount, 8);
-  assert.equal(solo.moves, 10);
-  assert.equal(solo.isComplete, true);
-  assert.equal(solo.starRating, 3);
-  assert.equal(solo.score, 285);
-  assert.equal(solo.bestScore, 285);
-  assert.equal(solo.isNewRecord, true);
   assert.equal(solo.winner, null);
-  assert.equal(flipCard(solo, 0).accepted, false, 'completed game rejects flips');
+  for (const field of ['score', 'combo', 'bestScore', 'starRating', 'mistakes']) {
+    assert.equal(field in solo, false);
+  }
 
-  // Verify 2-star (15..18 moves) and 1-star (>= 19 moves) thresholds on 4x4, plus mid-peak (> bestScore) then drop below bestScore
-  let twoStar = createGameState({ gridId: '4x4', playerMode: 'solo', bestScore: 500, rng: makeCycleRng([0.1, 0.6, 0.3]) });
-  for (let i = 0; i < 8; i += 1) {
-    const [x, y] = findMismatchPair(twoStar.cards);
-    twoStar = resolveTurn(flipCard(flipCard(twoStar, x).state, y).state).state;
-  }
-  while (!twoStar.isComplete) {
-    const [a, b] = findMatchingPair(twoStar.cards);
-    twoStar = resolveTurn(flipCard(flipCard(twoStar, a).state, b).state).state;
-  }
-  assert.equal(twoStar.moves, 16);
-  assert.equal(twoStar.starRating, 2);
-  assert.equal(twoStar.isNewRecord, false);
-  assert.equal(twoStar.bestScore, 500);
-
-  let oneStar = createGameState({ gridId: '4x4', playerMode: 'solo', bestScore: 260, rng: makeCycleRng([0.2, 0.7, 0.5]) });
-  for (let i = 0; i < 6; i += 1) {
-    const [a, b] = findMatchingPair(oneStar.cards);
-    oneStar = resolveTurn(flipCard(flipCard(oneStar, a).state, b).state).state;
-  }
-  assert.equal(oneStar.score, 270);
-  assert.equal(oneStar.bestScore, 260, 'mid-board peak above 260 must not persist early');
-  for (let i = 0; i < 14; i += 1) {
-    const [x, y] = findMismatchPair(oneStar.cards);
-    oneStar = resolveTurn(flipCard(flipCard(oneStar, x).state, y).state).state;
-  }
-  while (!oneStar.isComplete) {
-    const [a, b] = findMatchingPair(oneStar.cards);
-    oneStar = resolveTurn(flipCard(flipCard(oneStar, a).state, b).state).state;
-  }
-  assert.equal(oneStar.moves, 22);
-  assert.equal(oneStar.score, 250);
-  assert.equal(oneStar.starRating, 1);
-  assert.equal(oneStar.isNewRecord, false);
-  assert.equal(oneStar.bestScore, 260);
-
-  // 2) PK mode: team with FEWER pairs but higher combo / fewer penalties wins by points!
-  let pk = createGameState({
-    gridId: '4x4',
-    playerMode: 'pk',
-    bestScore: 50,
-    rng: makeCycleRng([0.35, 0.12, 0.87, 0.49]),
-  });
-  // Team 0 matches 5 pairs individually with mismatches in between -> 5*20 = 100, minus 5 mismatches -> 75 pts (5 pairs)
-  for (let i = 0; i < 5; i += 1) {
-    const [a, b] = findMatchingPair(pk.cards);
-    pk = resolveTurn(flipCard(flipCard(pk, a).state, b).state).state; // Team 0 matches (+20)
-    if (i < 4) {
-      const [mA, mB] = findMismatchPair(pk.cards);
-      pk = resolveTurn(flipCard(flipCard(pk, mA).state, mB).state).state; // Team 0 misses (-5) -> Team 1
-      const [mC, mD] = findMismatchPair(pk.cards);
-      pk = resolveTurn(flipCard(flipCard(pk, mC).state, mD).state).state; // Team 1 misses (0) -> Team 0
+  for (const [redPairs, winner] of [[5, 0], [4, 'tie'], [3, 1]]) {
+    let pk = createGameState({ gridId: '4x4', playerMode: 'pk' });
+    for (let i = 0; i < redPairs; i += 1) {
+      pk = flipPair(pk, findMatchingPair(pk.cards)).state;
+      assert.equal(pk.currentPlayer, 0, 'a match keeps the same team on turn');
+      assert.equal(pk.winner, null);
     }
-  }
-  // One more mismatch by Team 0 to pass turn to Team 1 (Team 0 now at 5 pairs, 75 pts)
-  const [passA, passB] = findMismatchPair(pk.cards);
-  pk = resolveTurn(flipCard(flipCard(pk, passA).state, passB).state).state;
-  assert.equal(pk.currentPlayer, 1);
-  assert.equal(pk.pairCounts[0], 5);
-  assert.equal(pk.scores[0], 75);
 
-  // Team 1 sweeps remaining 3 pairs in a row -> +20 +30 +40 = 90 pts (3 pairs) -> Team 1 wins 90 > 75!
-  while (!pk.isComplete) {
-    const [a, b] = findMatchingPair(pk.cards);
-    pk = resolveTurn(flipCard(flipCard(pk, a).state, b).state).state;
+    pk = flipPair(pk, findMismatchPair(pk.cards)).state;
+    assert.equal(pk.currentPlayer, 1);
+    assert.deepEqual(plain(pk.pairCounts), [redPairs, 0], 'a mismatch keeps both pair counts');
+
+    while (!pk.isComplete) {
+      pk = flipPair(pk, findMatchingPair(pk.cards)).state;
+    }
+    assert.deepEqual(plain(pk.pairCounts), [redPairs, 8 - redPairs]);
+    assert.equal(pk.winner, winner);
   }
-  assert.equal(pk.isComplete, true);
-  assert.deepEqual(plain(pk.pairCounts), [5, 3]);
-  assert.deepEqual(plain(pk.scores), [75, 90]);
-  assert.equal(pk.winner, 1, 'PK winner must be decided by total points rather than pair count');
-  assert.equal(pk.bestScore, 50, 'PK mode must not mutate solo bestScore');
 });
 
 test('test_memory_engine_safe_storage_handles_corruption_and_valid_persistence', () => {
@@ -554,7 +428,6 @@ test('test_memory_engine_safe_storage_handles_corruption_and_valid_persistence',
     gridId: '4x4',
     playerMode: 'solo',
     soundEnabled: true,
-    bestScore: 0,
   });
 
   // Corrupt JSON -> defaults
@@ -563,10 +436,9 @@ test('test_memory_engine_safe_storage_handles_corruption_and_valid_persistence',
     gridId: '4x4',
     playerMode: 'solo',
     soundEnabled: true,
-    bestScore: 0,
   });
 
-  // Legacy 2x3 / 3x4 grids migrate cleanly to 4x4 while preserving mode/sound
+  // Legacy grids migrate to 4x4 and obsolete scores are ignored.
   storage.setItem(
     STORAGE_KEY,
     JSON.stringify({ gridId: '2x3', playerMode: 'pk', soundEnabled: false })
@@ -575,7 +447,6 @@ test('test_memory_engine_safe_storage_handles_corruption_and_valid_persistence',
     gridId: '4x4',
     playerMode: 'pk',
     soundEnabled: false,
-    bestScore: 0,
   });
   storage.setItem(
     STORAGE_KEY,
@@ -585,7 +456,6 @@ test('test_memory_engine_safe_storage_handles_corruption_and_valid_persistence',
     gridId: '4x4',
     playerMode: 'solo',
     soundEnabled: true,
-    bestScore: 160,
   });
 
   // Invalid values inside JSON -> field-level fallbacks
@@ -597,7 +467,6 @@ test('test_memory_engine_safe_storage_handles_corruption_and_valid_persistence',
     gridId: '4x4',
     playerMode: 'solo',
     soundEnabled: false,
-    bestScore: 0,
   });
 
   // Save valid payload -> reloads intact
@@ -606,7 +475,6 @@ test('test_memory_engine_safe_storage_handles_corruption_and_valid_persistence',
       gridId: '4x6',
       playerMode: 'pk',
       soundEnabled: false,
-      bestScore: 320,
     }),
     true
   );
@@ -614,7 +482,6 @@ test('test_memory_engine_safe_storage_handles_corruption_and_valid_persistence',
     gridId: '4x6',
     playerMode: 'pk',
     soundEnabled: false,
-    bestScore: 320,
   });
 
   // Broken storage throws safely on save
@@ -631,7 +498,6 @@ test('test_memory_engine_safe_storage_handles_corruption_and_valid_persistence',
     gridId: '4x4',
     playerMode: 'solo',
     soundEnabled: true,
-    bestScore: 0,
   });
 });
 
@@ -719,7 +585,6 @@ test('test_memory_app_controller_locks_during_timers_cancels_on_restart_and_pers
   controller.init();
   assert.equal(latestVm.game.gridId, '4x4');
   assert.equal(latestVm.game.playerMode, 'solo');
-  assert.equal(latestVm.game.bestScore, 30);
   assert.equal(latestVm.isResolving, false);
   assert.equal(latestVm.soundEnabled, true);
   const initialRound = latestVm.roundNumber;
@@ -749,17 +614,16 @@ test('test_memory_app_controller_locks_during_timers_cancels_on_restart_and_pers
   assert.equal(latestVm.game.moves, 1);
   assert.deepEqual(plain(latestVm.game.flippedIndices), []);
 
-  // 2) Match flow: even when score (20+30=50) exceeds stored bestScore (30) mid-board, bestScore in storage stays 30 until completion!
+  // 2) Matches advance the number of pairs found.
   for (let i = 0; i < 2; i += 1) {
     const [matA, matB] = findMatchingPair(latestVm.game.cards);
     assert.equal(controller.handleCardTap(matA), true);
     assert.equal(controller.handleCardTap(matB), true);
     timers[timers.length - 1].fn();
   }
-  assert.equal(latestVm.game.score, 50);
-  assert.equal(JSON.parse(store.get(MemoryEngine.STORAGE_KEY)).bestScore, 30, 'mid-board match must not overwrite stored bestScore');
+  assert.equal(latestVm.game.matchedCount, 2);
 
-  // 3) Restart cancels pending mismatch timer & leaves stored bestScore untouched
+  // 3) Restart cancels the pending mismatch timer.
   const [misC, misD] = findMismatchPair(latestVm.game.cards);
   controller.handleCardTap(misC);
   controller.handleCardTap(misD);
@@ -771,23 +635,26 @@ test('test_memory_app_controller_locks_during_timers_cancels_on_restart_and_pers
   assert.equal(pendingBeforeRestart.cancelled, true, 'restart must cancel active timer');
   assert.equal(latestVm.isResolving, false);
   assert.equal(latestVm.game.moves, 0);
-  assert.equal(latestVm.game.score, 0);
   assert.equal(latestVm.game.matchedCount, 0);
   assert.equal(latestVm.roundNumber > initialRound, true);
 
-  // 4) Finish solo 4x4 cleanly -> bestScore updates and persists on completion!
+  // 4) Finishing solo leaves the stored settings untouched.
   while (!latestVm.game.isComplete) {
     const [a, b] = findMatchingPair(latestVm.game.cards);
     assert.equal(controller.handleCardTap(a), true);
     assert.equal(controller.handleCardTap(b), true);
     timers[timers.length - 1].fn();
   }
-  const soloRecord = latestVm.game.score;
-  assert.ok(soloRecord > 30);
-  assert.equal(latestVm.game.bestScore, soloRecord);
-  assert.equal(JSON.parse(store.get(MemoryEngine.STORAGE_KEY)).bestScore, soloRecord);
+  assert.equal(latestVm.game.matchedCount, 8);
+  assert.equal(latestVm.game.moves, 8);
+  assert.deepEqual(JSON.parse(store.get(MemoryEngine.STORAGE_KEY)), {
+    gridId: '4x4',
+    playerMode: 'solo',
+    soundEnabled: true,
+    bestScore: 30,
+  });
 
-  // 5) Change grid to 4x5, toggle sound & PK mode -> completes PK without overwriting solo bestScore
+  // 5) Save settings without carrying over the legacy score field.
   assert.equal(controller.changeGrid('4x5'), true);
   assert.equal(latestVm.game.gridId, '4x5');
   assert.equal(latestVm.game.cards.length, 20);
@@ -803,7 +670,6 @@ test('test_memory_app_controller_locks_during_timers_cancels_on_restart_and_pers
     gridId: '4x5',
     playerMode: 'pk',
     soundEnabled: false,
-    bestScore: soloRecord,
   });
 
   // Complete entire PK board -> Team 1 wins after Team 0 mismatches first
@@ -822,7 +688,7 @@ test('test_memory_app_controller_locks_during_timers_cancels_on_restart_and_pers
   }
   assert.equal(latestVm.game.isComplete, true);
   assert.equal(latestVm.game.winner, 1);
-  assert.equal(JSON.parse(store.get(MemoryEngine.STORAGE_KEY)).bestScore, soloRecord);
+  assert.deepEqual(JSON.parse(store.get(MemoryEngine.STORAGE_KEY)), persisted);
   assert.ok(cues.some((c) => c.type === 'win' && c.enabled === false));
 });
 
@@ -983,11 +849,11 @@ test('test_memory_browser_mount_toggles_is_flipped_and_is_matched_on_card_clicks
     ['pk-scoreboard', makeNode('pk-scoreboard')],
     ['team-red', makeNode('team-red')],
     ['team-blue', makeNode('team-blue')],
-    ['score-red', makeNode('score-red')],
-    ['score-blue', makeNode('score-blue')],
+    ['pairs-red', makeNode('pairs-red')],
+    ['pairs-blue', makeNode('pairs-blue')],
     ['card-board', cardBoardNode],
     ['win-overlay', makeNode('win-overlay')],
-    ['win-stars', makeNode('win-stars')],
+    ['win-celebration', makeNode('win-celebration')],
     ['win-title', makeNode('win-title')],
     ['win-subtitle', makeNode('win-subtitle')],
     ['btn-play-again', makeNode('btn-play-again')],
@@ -1057,6 +923,40 @@ test('test_memory_browser_mount_toggles_is_flipped_and_is_matched_on_card_clicks
   assert.equal(cardNodes[0].classList.contains('is-matched'), true);
   assert.equal(cardNodes[matchIdx].classList.contains('is-matched'), true);
   assert.equal(cardNodes[0].disabled, true);
+  assert.equal(domMap.get('solo-pairs-chip').textContent, '1 / 8 对');
+
+  const unmatched = cardNodes.filter((card) => !card.disabled);
+  const otherAnimal = unmatched.find((card) => card.getAttribute('data-animal') !== unmatched[0].getAttribute('data-animal'));
+  cardBoardNode.dispatchClick(unmatched[0]);
+  cardBoardNode.dispatchClick(otherAnimal);
+  timers.at(-1).fn();
+  assert.equal(domMap.get('hud-message').textContent, '记住它们的位置，再试一次吧！');
+  assert.equal(domMap.get('solo-pairs-chip').textContent, '1 / 8 对');
+
+  for (const card of cardNodes) {
+    if (card.disabled) continue;
+    const match = cardNodes.find((other) =>
+      other !== card && other.getAttribute('data-animal') === card.getAttribute('data-animal')
+    );
+    cardBoardNode.dispatchClick(card);
+    cardBoardNode.dispatchClick(match);
+    timers.at(-1).fn();
+  }
+  assert.equal(domMap.get('win-overlay').classList.contains('is-visible'), true);
+  assert.equal(domMap.get('win-celebration').textContent, '🎉');
+  assert.equal(domMap.get('win-subtitle').textContent, '你用 9 步找到了全部 8 对小动物！');
+
+  modePills.dispatchClick(modeBtns[1]);
+  assert.equal(domMap.get('pairs-red').textContent, '0 对');
+  assert.equal(domMap.get('pairs-blue').textContent, '0 对');
+  const redMatch = cardNodes.find((card, i) =>
+    i > 0 && card.getAttribute('data-animal') === cardNodes[0].getAttribute('data-animal')
+  );
+  cardBoardNode.dispatchClick(cardNodes[0]);
+  cardBoardNode.dispatchClick(redMatch);
+  timers.at(-1).fn();
+  assert.equal(domMap.get('pairs-red').textContent, '1 对');
+  assert.equal(domMap.get('pairs-blue').textContent, '0 对');
 });
 
 test('test_memory_match_help_modal_markup_and_dom_toggle', () => {
@@ -1076,7 +976,7 @@ test('test_memory_match_help_modal_markup_and_dom_toggle', () => {
     /@media\s*\(max-width:\s*400px\)\s*\{[\s\S]*?\.home-link,\s*\.icon-btn\s*\{[\s\S]*?width:\s*3[456]px/,
     'memory-match must compact topbar buttons on narrow <=400px phones so PK status fits'
   );
-  assert.ok(html.includes('配对成功得分并继续连翻，翻错则换另一队'), 'memory-match help copy must explain PK turn rule');
+  assert.ok(html.includes('配对成功可以继续翻，没配对就换另一队'), 'memory-match help copy must explain PK turn rule');
 
   // Verify mount works safely with minimal mock document (no document.addEventListener) and toggles modal
   const domMap = new Map();
