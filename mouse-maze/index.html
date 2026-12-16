@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>小鼠走迷宫 · Good Idea</title>
+<style>
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent }
+body { margin:0; color:#173e42; background:radial-gradient(ellipse at top left,#fff3c6,transparent 54%),linear-gradient(150deg,#fffef4,#dcf8ef,#dbeafe); font:700 16px -apple-system,"PingFang SC",sans-serif; touch-action:manipulation; user-select:none; -webkit-user-select:none }
+main { max-width:940px; margin:auto; min-height:100dvh; padding:max(10px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:10px }
+header,nav,footer { display:flex; align-items:center; gap:8px; justify-content:center; flex-wrap:wrap }
+header { justify-content:space-between }
+h1 { font-size:clamp(20px,3vw,27px); margin:0 auto 0 0 }
+button,a,select { color:inherit; font:inherit; text-decoration:none; background:white; border:1px solid #c0e4dc; border-radius:16px; padding:9px 14px; min-height:44px; box-shadow:0 3px 6px #07544a10; cursor:pointer }
+header button,a { display:grid; place-items:center; border-radius:50%; width:44px; padding:0; font-size:21px }
+button:active { transform:scale(.96) }
+button:disabled { opacity:.55; cursor:default }
+.primary,[aria-pressed=true] { background:#09796c; border-color:#08685d; color:white }
+section { flex:1; background:linear-gradient(145deg,#ffffffd9,#ecfffaad); border:2px solid white; box-shadow:0 12px 32px #107c681c; border-radius:26px; display:flex; flex-direction:column; justify-content:center; align-items:center; padding:10px; gap:10px }
+#status { color:#08665f; text-align:center; font-size:clamp(15px,2.2vw,20px); line-height:1.5 }
+#board { display:grid; gap:5px; width:min(100%,calc(100dvh - 260px),630px); aspect-ratio:1; container-type:inline-size }
+#board button { min-height:0; min-width:0; padding:0; border-radius:12px; line-height:1 }
+dialog { width:min(400px,92vw); border:0; padding:24px; border-radius:24px; color:inherit; text-align:center; line-height:1.7 }
+dialog::backdrop { background:#11353680 }
+dialog h2 { margin:0 }
+@media(max-width:540px),(max-height:650px) {
+  main { gap:6px; padding:6px }
+  section { padding:7px }
+  button,select { font-size:14px; padding:7px 9px }
+  nav,footer { gap:5px }
+  #board { gap:3px }
+}
+#board { gap:0; background:#fff6cd; border:5px solid #278169; border-radius:16px; overflow:hidden }
+#board div { display:grid; place-items:center; font-size:calc(80cqw / var(--size)); line-height:1 }
+.wall { background:#389675; box-shadow:inset 2px 2px #ffffff18 }
+.trail { color:#bf9040; background:#ffebae }
+footer button { width:60px; font-size:21px }
+</style>
+</head>
+<body>
+<main>
+<header>
+<a href="../" aria-label="返回合集首页">←</a>
+<h1>小鼠走迷宫</h1>
+<button id="restart" aria-label="重新开始">↻</button>
+<button id="help" aria-label="玩法说明">?</button>
+</header>
+<nav><select aria-label="迷宫大小"><option value="7">花园 · 7×7</option><option value="11">树林 · 11×11</option><option value="15">山谷 · 15×15</option></select>
+<button id="retry">回到起点</button></nav>
+<section>
+<div id="status" role="status"></div>
+<div id="board"></div>
+</section>
+<footer><button>←</button><button>↑</button><button>↓</button><button>→</button></footer>
+</main>
+<dialog><h2></h2><p></p><form method="dialog"><button class="primary"></button></form></dialog>
+<script>
+'use strict';
+const $ = selector => document.querySelector(selector);
+const board = $('#board');
+const message = $('#status');
+const modal = $('dialog');
+function show(title, text, label = '我知道了', done = null) {
+  modal.querySelector('h2').textContent = title;
+  modal.querySelector('p').textContent = text;
+  modal.querySelector('button').textContent = label;
+  modal.onclose = done;
+  modal.showModal();
+}
+$('#help').onclick = () => show('小鼠走迷宫玩法', '点相邻的浅色小路，或使用方向按钮和键盘方向键移动。绿色是树篱，脚印标记走过的路。右上角可换新迷宫。');
+$('#restart').onclick = () => start();
+let size, path, mouse, moves, trail;
+function neighbors(i) {
+  return [i-1,i+1,i-size,i+size].filter(j=>j>=0 && j<size*size &&
+    Math.abs(i%size-j%size)+Math.abs(Math.floor(i/size)-Math.floor(j/size))===1);
+}
+function start() {
+  size = Number($('select').value);
+  const stack = [0];
+  path = new Set(stack);
+  while (stack.length) {
+    const i = stack.at(-1);
+    const options = neighbors(i).filter(mid=>{
+      const end = mid*2-i;
+      return neighbors(mid).includes(end) && !path.has(end);
+    });
+    if (!options.length) {
+      stack.pop();
+      continue;
+    }
+    const mid = options[Math.floor(Math.random()*options.length)];
+    const end = 2*mid-i;
+    path.add(mid).add(end);
+    stack.push(end);
+  }
+  board.style.setProperty('--size',size);
+  board.style.gridTemplate = `repeat(${size},1fr)/repeat(${size},1fr)`;
+  board.replaceChildren();
+  for (let i=0;i<size*size;i++) {
+    const cell=document.createElement('div');
+    cell.onclick=()=>move(i);
+    board.append(cell);
+  }
+  reset();
+}
+function reset() {
+  mouse=0;
+  moves=0;
+  trail=new Set();
+  draw();
+}
+function draw() {
+  message.textContent = `找到奶酪 · 已走 ${moves} 步`;
+  Array.from(board.children).forEach((cell,i)=>{
+    cell.className = !path.has(i) ? 'wall' : trail.has(i) ? 'trail' : '';
+    cell.textContent = i===mouse ? '🐭' : i===size*size-1 ? '🧀' : trail.has(i) ? '·' : '';
+  });
+}
+function move(i) {
+  if (modal.open || !neighbors(mouse).includes(i) || !path.has(i)) return;
+  trail.add(mouse);
+  mouse=i;
+  moves++;
+  draw();
+  if (mouse===size*size-1) show('奶酪到手！',`小老鼠走了 ${moves} 步。`,'新迷宫',start);
+}
+function step(i) { move(mouse+[-1,-size,size,1][i]); }
+document.querySelectorAll('footer button').forEach((button,i)=>button.onclick=()=>step(i));
+document.onkeydown = e=>{
+  const i = ['ArrowLeft','ArrowUp','ArrowDown','ArrowRight'].indexOf(e.key);
+  if (i>=0 && e.target.tagName!=='SELECT') {
+    e.preventDefault();
+    step(i);
+  }
+};
+$('#retry').onclick=reset;
+$('select').onchange=start;
+start();
+
+</script>
+</body>
+</html>

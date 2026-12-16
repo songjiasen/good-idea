@@ -29,6 +29,8 @@ good-idea/
 │   └── index.html        # 《反着来》反应力
 ├── music-memory/
 │   └── index.html        # 《音乐记忆大师》听觉记忆
+├── mouse-maze/
+│   └── index.html        # 《小鼠走迷宫》路径规划
 └── tests/
     ├── portal.test.mjs   # 导航页与子项目校验测试
     ├── dice.test.mjs     # 掷骰子引擎与页面校验测试
