@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>小小程序员 · Good Idea</title>
+<style>
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent }
+body { margin:0; color:#173e42; background:radial-gradient(ellipse at top left,#fff3c6,transparent 54%),linear-gradient(150deg,#fffef4,#dcf8ef,#dbeafe); font:700 16px -apple-system,"PingFang SC",sans-serif; touch-action:manipulation; user-select:none; -webkit-user-select:none }
+main { max-width:940px; margin:auto; min-height:100dvh; padding:max(10px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:10px }
+header,nav,footer { display:flex; align-items:center; gap:8px; justify-content:center; flex-wrap:wrap }
+header { justify-content:space-between }
+h1 { font-size:clamp(20px,3vw,27px); margin:0 auto 0 0 }
+button,a,select { color:inherit; font:inherit; text-decoration:none; background:white; border:1px solid #c0e4dc; border-radius:16px; padding:9px 14px; min-height:44px; box-shadow:0 3px 6px #07544a10; cursor:pointer }
+header button,a { display:grid; place-items:center; border-radius:50%; width:44px; padding:0; font-size:21px }
+button:active { transform:scale(.96) }
+button:disabled { opacity:.55; cursor:default }
+.primary,[aria-pressed=true] { background:#09796c; border-color:#08685d; color:white }
+section { flex:1; background:linear-gradient(145deg,#ffffffd9,#ecfffaad); border:2px solid white; box-shadow:0 12px 32px #107c681c; border-radius:26px; display:flex; flex-direction:column; justify-content:center; align-items:center; padding:10px; gap:10px }
+#status { color:#08665f; text-align:center; font-size:clamp(15px,2.2vw,20px); line-height:1.5 }
+#board { display:grid; gap:5px; width:min(100%,calc(100dvh - 260px),630px); aspect-ratio:1; container-type:inline-size }
+#board button { min-height:0; min-width:0; padding:0; border-radius:12px; line-height:1 }
+dialog { width:min(400px,92vw); border:0; padding:24px; border-radius:24px; color:inherit; text-align:center; line-height:1.7 }
+dialog::backdrop { background:#11353680 }
+dialog h2 { margin:0 }
+@media(max-width:540px),(max-height:650px) {
+  main { gap:6px; padding:6px }
+  section { padding:7px }
+  button,select { font-size:14px; padding:7px 9px }
+  nav,footer { gap:5px }
+  #board { gap:3px }
+}
+#board { width:min(100%,calc(100dvh - 316px),600px); gap:3px }
+#board div { display:grid; place-items:center; font-size:calc(65cqw / var(--n)); background:#d5f6e5; border-radius:15% }
+#board .visited { background:#ffe79f }
+#code { display:flex; max-width:min(86vw,760px); overflow-x:auto; gap:3px; min-height:44px; align-items:center }
+#code button { flex:none; padding:4px; width:36px }
+#code .active { background:#ffd785 }
+footer button { min-width:42px }
+</style>
+</head>
+<body>
+<main>
+<header>
+<a href="../" aria-label="返回合集首页">←</a>
+<h1>小小程序员</h1>
+<button id="restart" aria-label="重新开始">↻</button>
+<button id="help" aria-label="玩法说明">?</button>
+</header>
+<nav><select aria-label="选择关卡"></select><button id="clear">清空</button><button id="run" class="primary">▶ 运行</button></nav>
+<section>
+<div id="status" role="status"></div>
+<div id="board"></div>
+</section>
+<footer><button>←</button><button>↑</button><button>↓</button><button>→</button><button id="undo">撤销</button></footer>
+</main>
+<dialog><h2></h2><p></p><form method="dialog"><button class="primary"></button></form></dialog>
+<script>
+'use strict';
+const $ = selector => document.querySelector(selector);
+const board = $('#board');
+const message = $('#status');
+const modal = $('dialog');
+function show(title, text, label = '我知道了', done = null) {
+  modal.querySelector('h2').textContent = title;
+  modal.querySelector('p').textContent = text;
+  modal.querySelector('button').textContent = label;
+  modal.onclose = done;
+  modal.showModal();
+}
+$('#help').onclick = () => show('小小程序员玩法', '点箭头写指令，点运行从起点逐步执行。遇到树或走出边界会停下。点指令可以删除那一步，修改后再次运行。');
+$('#restart').onclick = () => start();
+const levels = $('select');
+for(let i=1;i<=100;i++) levels.add(new Option('第 '+i+' 关',i));
+const arrows = ['←','↑','↓','→'];
+const line = document.createElement('div');
+line.id='code';
+board.after(line);
+let size, walls, robot, code, timer, running;
+function start() {
+  clearTimeout(timer);
+  running=false;
+  code=[];
+  const level=Number(levels.value);
+  size=4+Math.floor((level-1)/25);
+  let seed=level*917;
+  function random() {
+    seed=seed*16807%2147483647;
+    return seed/2147483647;
+  }
+  // Reserve a connected route before planting trees.
+  const route=new Set([0]);
+  let i=0;
+  while(i<size*size-1) {
+    const down=i%size===size-1 || (i<size*(size-1) && random()<.5);
+    i+=down?size:1;
+    route.add(i);
+  }
+  walls=new Set();
+  board.replaceChildren();
+  board.style.setProperty('--n',size);
+  board.style.gridTemplate=`repeat(${size},1fr)/repeat(${size},1fr)`;
+  for(i=0;i<size*size;i++) {
+    if(!route.has(i) && random()<.55) walls.add(i);
+    board.append(document.createElement('div'));
+  }
+  edit();
+}
+function draw() {
+  Array.from(board.children).forEach((cell,i)=>{
+    cell.textContent=i===robot?'🤖':walls.has(i)?'🌲':i===size*size-1?'🏆':'';
+  });
+}
+function edit() {
+  robot=0;
+  for(const cell of board.children) cell.className='';
+  draw();
+  message.textContent='让机器人走到奖杯所在的格子';
+  line.textContent=code.length?'':'点箭头添加指令';
+  code.forEach((d,i)=>{
+    const item=document.createElement('button');
+    item.textContent=arrows[d];
+    item.onclick=()=>{ if(!running){code.splice(i,1); edit();} };
+    line.append(item);
+  });
+  line.scrollLeft=line.scrollWidth;
+}
+document.querySelectorAll('footer button').forEach((key,i)=>{
+  key.onclick=()=>{
+    if(running)return;
+    if(i===4) code.pop();
+    else code.push(i);
+    edit();
+  };
+});
+$('#clear').onclick=()=>{if(!running)start();};
+levels.onchange=start;
+$('#run').onclick=()=>{
+  if(running || !code.length)return;
+  edit();
+  running=true;
+  let pc=0;
+  function step() {
+    if(modal.open) {timer=setTimeout(step,300);return;}
+    if(pc===code.length) {
+      running=false;
+      message.textContent='再加几步就到啦！';
+      return;
+    }
+    const d=code[pc];
+    const dest=robot+[-1,-size,size,1][d];
+    const item=line.children[pc++];
+    item.className='active';
+    line.scrollLeft=item.offsetLeft-line.firstChild.offsetLeft;
+    if(dest<0 || dest>=size*size || Math.abs(dest%size-robot%size)>1 || walls.has(dest)){
+      message.textContent=`第 ${pc} 步走不通，改改指令吧`;
+      running=false;
+      return;
+    }
+    board.children[robot].className='visited';
+    robot=dest;
+    draw();
+    message.textContent=`正在执行第 ${pc} 步`;
+    if(robot===size*size-1) {
+      running=false;
+      const last=levels.value==='100';
+      show('到达终点！',`机器人执行了 ${pc} 步。`,last?'从头挑战':'下一关',()=>{
+        levels.selectedIndex=(levels.selectedIndex+1)%100;
+        start();
+      });
+    } else timer=setTimeout(step,380);
+  }
+  step();
+};
+start();
+
+</script>
+</body>
+</html>
