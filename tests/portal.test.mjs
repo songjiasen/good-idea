@@ -92,7 +92,7 @@ test('test_portal_registers_kids_games_and_updates_count_and_readme', () => {
   const readme = fs.readFileSync(README_PATH, 'utf8');
 
   const activeCards = html.replace(/<!--[\s\S]*?-->/g, '').match(/<a class="project-card"/g);
-  assert.equal(activeCards.length, 9, 'portal must list all active tools');
+  assert.equal(activeCards.length, 10, 'portal must list all active tools');
   assert.ok(html.includes(`已上线 ${activeCards.length} 个小工具`), 'portal count-pill must match the active tool count');
 
   const kidsGames = [
@@ -103,6 +103,7 @@ test('test_portal_registers_kids_games_and_updates_count_and_readme', () => {
     { slug: 'schulte-grid', title: '舒尔特方格', file: SCHULTE_INDEX },
     { slug: 'eagle-eye', title: '火眼金睛', file: path.join(ROOT_DIR, 'eagle-eye', 'index.html') },
     { slug: 'reverse', title: '反着来', file: path.join(ROOT_DIR, 'reverse', 'index.html') },
+    { slug: 'music-memory', title: '音乐记忆大师', file: path.join(ROOT_DIR, 'music-memory', 'index.html') },
   ];
 
   for (const game of kidsGames) {

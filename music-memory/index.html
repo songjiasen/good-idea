@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>音乐记忆大师 · Good Idea</title>
+<style>
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent }
+body { margin:0; color:#173e42; background:radial-gradient(ellipse at top left,#fff3c6,transparent 54%),linear-gradient(150deg,#fffef4,#dcf8ef,#dbeafe); font:700 16px -apple-system,"PingFang SC",sans-serif; touch-action:manipulation; user-select:none; -webkit-user-select:none }
+main { max-width:940px; margin:auto; min-height:100dvh; padding:max(10px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:10px }
+header,nav,footer { display:flex; align-items:center; gap:8px; justify-content:center; flex-wrap:wrap }
+header { justify-content:space-between }
+h1 { font-size:clamp(20px,3vw,27px); margin:0 auto 0 0 }
+button,a,select { color:inherit; font:inherit; text-decoration:none; background:white; border:1px solid #c0e4dc; border-radius:16px; padding:9px 14px; min-height:44px; box-shadow:0 3px 6px #07544a10; cursor:pointer }
+header button,a { display:grid; place-items:center; border-radius:50%; width:44px; padding:0; font-size:21px }
+button:active { transform:scale(.96) }
+button:disabled { opacity:.55; cursor:default }
+.primary,[aria-pressed=true] { background:#09796c; border-color:#08685d; color:white }
+section { flex:1; background:linear-gradient(145deg,#ffffffd9,#ecfffaad); border:2px solid white; box-shadow:0 12px 32px #107c681c; border-radius:26px; display:flex; flex-direction:column; justify-content:center; align-items:center; padding:10px; gap:10px }
+#status { color:#08665f; text-align:center; font-size:clamp(15px,2.2vw,20px); line-height:1.5 }
+#board { display:grid; gap:5px; width:min(100%,calc(100dvh - 260px),630px); aspect-ratio:1; container-type:inline-size }
+#board button { min-height:0; min-width:0; padding:0; border-radius:12px; line-height:1 }
+dialog { width:min(400px,92vw); border:0; padding:24px; border-radius:24px; color:inherit; text-align:center; line-height:1.7 }
+dialog::backdrop { background:#11353680 }
+dialog h2 { margin:0 }
+@media(max-width:540px),(max-height:650px) {
+  main { gap:6px; padding:6px }
+  section { padding:7px }
+  button,select { font-size:14px; padding:7px 9px }
+  nav,footer { gap:5px }
+  #board { gap:3px }
+}
+#board { grid-template:1fr 1fr/1fr 1fr; gap:14px }
+#board button { background:var(--color); font-size:10cqw; border-radius:24%; box-shadow:0 6px #104c442d; transition:filter .1s }
+#board .lit { filter:brightness(1.4); outline:6px solid #087769; transform:scale(.93) }
+</style>
+</head>
+<body>
+<main>
+<header>
+<a href="../" aria-label="返回合集首页">←</a>
+<h1>音乐记忆大师</h1>
+<button id="restart" aria-label="重新开始">↻</button>
+<button id="help" aria-label="玩法说明">?</button>
+</header>
+<nav><select aria-label="速度"><option value="800">慢速</option><option value="560">标准</option><option value="380">快速</option></select>
+<button id="sound">音效开</button></nav>
+<section>
+<div id="status" role="status"></div>
+<div id="board"></div>
+</section>
+<footer><button id="play" class="primary">开始</button></footer>
+</main>
+<dialog><h2></h2><p></p><form method="dialog"><button class="primary"></button></form></dialog>
+<script>
+'use strict';
+const $ = selector => document.querySelector(selector);
+const board = $('#board');
+const message = $('#status');
+const modal = $('dialog');
+function show(title, text, label = '我知道了', done = null) {
+  modal.querySelector('h2').textContent = title;
+  modal.querySelector('p').textContent = text;
+  modal.querySelector('button').textContent = label;
+  modal.onclose = done;
+  modal.showModal();
+}
+$('#help').onclick = () => show('音乐记忆大师玩法', '点开始听旋律，等到轮到你时依次点亮同样的音符。每轮加一个音，弹错可以重听，完成八轮就过关。');
+$('#restart').onclick = () => start();
+let audio, sequence, index, playing, timer, muted=false;
+const play = $('#play');
+const pads = ['Do','Mi','Sol','La'].map((note,i)=>{
+  const pad = document.createElement('button');
+  pad.textContent = note;
+  pad.style.setProperty('--color',['#ffb6ae','#ffe18a','#8ce4be','#a7d5ff'][i]);
+  pad.onclick = () => answer(i);
+  board.append(pad);
+  return pad;
+});
+function light(i) {
+  const pad = pads[i];
+  clearTimeout(pad.fade);
+  pad.classList.add('lit');
+  pad.fade = setTimeout(()=>pad.classList.remove('lit'),240);
+  if (muted || !audio) return;
+  const tone = audio.createOscillator();
+  const gain = audio.createGain();
+  tone.frequency.value = [261.63,329.63,392,440][i];
+  gain.gain.value = .2;
+  gain.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.32);
+  tone.connect(gain).connect(audio.destination);
+  tone.start();
+  tone.stop(audio.currentTime+.33);
+}
+function start() {
+  clearTimeout(timer);
+  pads.forEach(pad=>pad.classList.remove('lit'));
+  playing = false;
+  sequence = [];
+  play.disabled = false;
+  play.textContent = '开始';
+  message.textContent = '听一听，记住亮灯顺序';
+}
+function listen() {
+  playing = false;
+  play.disabled = true;
+  index = 0;
+  let step = 0;
+  message.textContent = `第 ${sequence.length}/8 轮 · 仔细听`;
+  function beat() {
+    if (step < sequence.length) {
+      light(sequence[step++]);
+      timer = setTimeout(beat,Number($('select').value));
+    } else {
+      playing = true;
+      play.disabled = false;
+      play.textContent = '再听一次';
+      message.textContent = `轮到你 · 0 / ${sequence.length}`;
+    }
+  }
+  timer = setTimeout(beat,400);
+}
+function advance() {
+  sequence.push(Math.floor(Math.random()*4));
+  listen();
+}
+function answer(i) {
+  if (!playing) return;
+  light(i);
+  if (i !== sequence[index]) {
+    playing = false;
+    message.textContent = '再听一遍，试试看！';
+    return;
+  }
+  message.textContent = `轮到你 · ${++index} / ${sequence.length}`;
+  if (index !== sequence.length) return;
+  playing = false;
+  if (index === 8) show('小小音乐家！','你记住了整段旋律。','再来一段',start);
+  else advance();
+}
+play.onclick = () => {
+  if (window.AudioContext) {
+    audio ??= new AudioContext();
+    audio.resume();
+  }
+  if (sequence.length) listen();
+  else advance();
+};
+$('#sound').onclick = () => {
+  muted = !muted;
+  $('#sound').textContent = muted ? '音效关' : '音效开';
+};
+$('#help').addEventListener('click',()=>{
+  if (play.disabled) {
+    clearTimeout(timer);
+    modal.onclose = listen;
+  }
+});
+start();
+
+</script>
+</body>
+</html>
