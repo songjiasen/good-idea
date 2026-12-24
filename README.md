@@ -39,6 +39,12 @@ good-idea/
 │   └── index.html        # 《交通大营救》逻辑推理
 ├── tangram/
 │   └── index.html        # 《七巧板》空间想象
+├── kids-encyclopedia/
+│   ├── index.html        # 《口袋儿童百科》12 大主题、303 张翻面知识卡
+│   ├── images/           # 本地 1024px WebP 封面（目前 174 张）
+│   ├── thumbnails/       # 目录专用缩略图
+│   ├── cover-prompts.json # 本轮新增封面的生成提示词
+│   └── update-covers.mjs # 同步页面里的图片目录
 └── tests/
     ├── portal.test.mjs   # 导航页与子项目校验测试
     ├── dice.test.mjs     # 掷骰子引擎与页面校验测试
@@ -46,8 +52,24 @@ good-idea/
     ├── memory-match.test.mjs # 动物翻翻乐引擎、美术与控制器测试
     ├── whats-missing.test.mjs # 少了一个魔术盒引擎、美术与控制器测试
     ├── pattern-train.test.mjs # 规律小火车引擎、美术与控制器测试
-    └── listen-qa.test.mjs # 听句答一答引擎、美术与控制器测试
+    ├── listen-qa.test.mjs # 听句答一答引擎、美术与控制器测试
+    └── kids-encyclopedia.test.mjs # 口袋儿童百科数据、插画、引擎与控制器测试
 ```
+
+## 儿童百科封面
+
+封面是 AI 生成的写实示意图，并非实拍照片。`images/` 保存长边 1024 像素的高质量 WebP，打开知识卡时使用；`thumbnails/` 里的小图只用于目录。页面和图片均使用本地相对路径，可离线打开。当前有 174 张封面，其余 129 张保留待补充占位框。
+
+新增横向封面时，以词条 ID 作为文件名，使用 `cwebp` 生成 1024 像素的图片，并另存目录缩略图，再同步页面：
+
+```sh
+cwebp -resize 1024 0 -q 85 -m 6 原始图片.png -o kids-encyclopedia/images/词条ID.webp
+cwebp -resize 360 0 -q 84 kids-encyclopedia/images/词条ID.webp -o kids-encyclopedia/thumbnails/词条ID.webp
+node kids-encyclopedia/update-covers.mjs
+node --test tests/*.test.mjs
+```
+
+运行 `node kids-encyclopedia/update-covers.mjs --check` 可以检查封面目录与页面是否同步。
 
 ## 以后如何新增一个新项目
 
