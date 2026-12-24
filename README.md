@@ -41,7 +41,7 @@ good-idea/
 │   └── index.html        # 《七巧板》空间想象
 ├── kids-encyclopedia/
 │   ├── index.html        # 《口袋儿童百科》12 大主题、303 张翻面知识卡
-│   ├── images/           # 本地 1024px WebP 封面
+│   ├── images/           # 本地高分辨率 WebP 封面
 │   ├── thumbnails/       # 目录专用缩略图
 │   ├── cover-prompts.json # 本轮新增封面的生成提示词
 │   └── update-covers.mjs # 同步页面里的图片目录
@@ -58,12 +58,12 @@ good-idea/
 
 ## 儿童百科封面
 
-封面是 AI 生成的写实示意图，并非实拍照片。`images/` 保存长边 1024 像素的高质量 WebP，打开知识卡时使用；`thumbnails/` 里的小图只用于目录。页面和图片均使用本地相对路径，可离线打开。未配图的词条保留待补充占位框，目录会显示实际进度。
+封面是 AI 生成的写实示意图，并非实拍照片。`images/` 保存从原图压制的高质量 WebP，大多数长边为 1536 或 1672 像素，分辨率较低的原图保留原始尺寸；`thumbnails/` 里的小图只用于目录。页面和图片均使用本地相对路径，可离线打开。
 
-新增横向封面时，以词条 ID 作为文件名，使用 `cwebp` 生成 1024 像素的图片，并另存目录缩略图，再同步页面：
+新增横向封面时，以词条 ID 作为文件名，从原图生成长边不超过 1536 像素的图片（原图较小时不要放大），并另存目录缩略图，再同步页面。例如原图宽度大于 1536 像素时：
 
 ```sh
-cwebp -resize 1024 0 -q 85 -m 6 原始图片.png -o kids-encyclopedia/images/词条ID.webp
+cwebp -resize 1536 0 -q 88 -m 6 原始图片.png -o kids-encyclopedia/images/词条ID.webp
 cwebp -resize 360 0 -q 84 kids-encyclopedia/images/词条ID.webp -o kids-encyclopedia/thumbnails/词条ID.webp
 node kids-encyclopedia/update-covers.mjs
 node --test tests/*.test.mjs

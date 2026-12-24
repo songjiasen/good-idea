@@ -425,7 +425,8 @@
     }
 
     .art-frame img.cover-photo {
-      position: relative;
+      position: absolute;
+      inset: 0;
       z-index: 1;
       width: 100%;
       height: 100%;
@@ -1268,6 +1269,18 @@
       .top-actions { gap: 5px; }
     }
 
+    /* Keep the cover information compact on narrow portrait screens. */
+    @media (max-width: 599px) and (orientation: portrait) {
+      .front-meta { flex-direction: row; align-items: center; padding: 8px 10px; gap: 8px; text-align: left; }
+      .front-meta-text { flex: 1; flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; overflow: hidden; }
+      .entry-pinyin { font-size: 11px; letter-spacing: 0; }
+      .entry-title-row { justify-content: flex-start; gap: 5px; }
+      .entry-title { font-size: 22px; }
+      .entry-en { font-size: 11px; }
+      .entry-tagline { flex-basis: 100%; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .front-cta { width: auto; min-height: 40px; margin: 0; padding: 8px 10px; font-size: 12px; }
+    }
+
     /* Short phones */
     @media (max-height: 670px) {
       .app-shell {
@@ -1316,6 +1329,14 @@
       }
       .catalog-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
       .modal-panel { max-width: 580px; }
+      .front-meta { padding: 8px 14px; flex-direction: row; align-items: center; text-align: left; gap: 10px; }
+      .front-meta-text { flex: 1; flex-direction: row; align-items: baseline; gap: 8px; overflow: hidden; }
+      .entry-pinyin { flex-shrink: 0; font-size: 12px; white-space: nowrap; letter-spacing: 0; }
+      .entry-title-row { flex-shrink: 0; flex-wrap: nowrap; justify-content: flex-start; gap: 6px; }
+      .entry-title { font-size: 24px; white-space: nowrap; }
+      .entry-en { font-size: 13px; white-space: nowrap; }
+      .entry-tagline { flex: 1; min-width: 0; max-width: none; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .front-cta { margin-top: 0; width: auto; min-width: 130px; min-height: 42px; padding: 8px 12px; font-size: 13px; }
     }
 
     /* iPad landscape full-width hero cover spread */
@@ -1335,20 +1356,20 @@
       .art-frame { flex: 1; width: 100%; border-radius: 0; }
       .read-stamp { bottom: 14px; right: 16px; font-size: 12px; padding: 4px 10px; }
       .front-meta {
-        padding: 13px 22px 14px;
+        padding: 8px 18px;
         flex-direction: row;
         align-items: center;
         justify-content: space-between;
         text-align: left;
-        gap: 20px;
+        gap: 12px;
       }
-      .front-meta-text { align-items: flex-start; gap: 2px; flex: 1; }
-      .entry-pinyin { font-size: 13.5px; }
-      .entry-title-row { justify-content: flex-start; gap: 10px; }
-      .entry-title { font-size: 32px; }
-      .entry-en { font-size: 15px; }
-      .entry-tagline { font-size: 15px; max-width: none; }
-      .front-cta { margin-top: 0; width: auto; min-width: 196px; min-height: 50px; padding: 10px 22px; font-size: 16px; }
+      .front-meta-text { flex: 1; flex-direction: row; align-items: baseline; gap: 10px; overflow: hidden; }
+      .entry-pinyin { flex-shrink: 0; font-size: 12px; white-space: nowrap; letter-spacing: 0; }
+      .entry-title-row { flex-shrink: 0; flex-wrap: nowrap; justify-content: flex-start; gap: 7px; }
+      .entry-title { font-size: 26px; white-space: nowrap; }
+      .entry-en { font-size: 13px; white-space: nowrap; }
+      .entry-tagline { flex: 1; min-width: 0; font-size: 14px; max-width: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .front-cta { margin-top: 0; width: auto; min-width: 148px; min-height: 42px; padding: 8px 14px; font-size: 14px; }
       .back-inner { padding: 20px 26px 18px; gap: 14px; }
       .back-title { font-size: 24px; }
       .back-sub { font-size: 13.5px; }

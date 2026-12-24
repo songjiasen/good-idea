@@ -168,7 +168,8 @@ test('test_encyclopedia_art_loads_local_full_resolution_covers_and_thumbnails', 
       assert.equal(header.subarray(23, 26).toString('hex'), '9d012a', `${entry.id} must have a valid image header`);
       const width = header.readUInt16LE(26) & 0x3fff;
       const height = header.readUInt16LE(28) & 0x3fff;
-      assert.equal(Math.max(width, height), 1024, `${entry.id} cover long edge must be 1024 px`);
+      assert.ok(Math.max(width, height) >= 1152 && Math.max(width, height) <= 1672, `${entry.id} cover must retain its original detail within the size limit`);
+      if (entry.id === 'zebra') assert.equal(Math.max(width, height), 1536, 'zebra cover must use the higher-resolution original');
     } else {
       placeholderCount += 1;
       assert.ok(html.includes('photo-placeholder') && html.includes('待补充'), `${entry.id} pending cover must render reserved archival plate`);
