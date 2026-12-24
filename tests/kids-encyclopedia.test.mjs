@@ -96,7 +96,7 @@ test('test_kids_encyclopedia_supports_phone_landscape_tablet_and_ipad_spread_lay
 
   const afterIpad = css.slice(css.indexOf(ipadMedia));
   assert.match(afterIpad, /max-width:\s*980px/, 'iPad landscape must widen .app-shell to 980px');
-  assert.match(afterIpad, /\.front-body[\s\S]*?flex-direction:\s*row/, 'iPad landscape must open front card horizontally');
+  assert.match(afterIpad, /\.front-meta[\s\S]*?flex-direction:\s*row/, 'iPad landscape must place front caption strip horizontally under the hero photo');
 });
 
 test('test_encyclopedia_catalog_integrity_and_scientific_notes', () => {

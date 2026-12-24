@@ -270,25 +270,33 @@
       flex-shrink: 0;
     }
 
-    /* Front face */
+    /* Front face - full-bleed hero photo layout */
     .front-inner {
+      position: relative;
       flex: 1;
       min-height: 0;
-      padding: 14px 16px 16px;
+      padding: 0;
       display: flex;
       flex-direction: column;
-      gap: 12px;
-      background:
-        radial-gradient(85% 45% at 50% 0%, var(--theme-soft) 0%, rgba(255, 253, 247, 0) 100%),
-        var(--paper);
+      gap: 0;
+      background: var(--paper);
     }
 
     .front-head {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      flex-shrink: 0;
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    .front-head > * {
+      pointer-events: auto;
     }
 
     .entry-badges {
@@ -296,16 +304,23 @@
       align-items: center;
       gap: 6px;
       min-width: 0;
+      padding: 4px 10px 4px 5px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.56);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 4px 12px rgba(7, 17, 36, 0.22);
     }
 
     .theme-badge {
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      padding: 4px 10px;
+      padding: 3px 9px;
       border-radius: 999px;
-      background: var(--theme-soft);
-      border: 1px solid rgba(31, 41, 55, 0.08);
+      background: rgba(255, 255, 255, 0.94);
+      border: none;
       color: var(--theme-accent);
       font-size: 12px;
       font-weight: 800;
@@ -315,7 +330,7 @@
     .number-badge {
       font-size: 12px;
       font-weight: 800;
-      color: #6b7280;
+      color: #f8fafc;
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
     }
@@ -325,6 +340,27 @@
       align-items: center;
       gap: 6px;
       flex-shrink: 0;
+    }
+
+    .front-head .mini-tool-btn {
+      background: rgba(15, 23, 42, 0.56);
+      border-color: rgba(255, 255, 255, 0.28);
+      color: #f8fafc;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 4px 12px rgba(7, 17, 36, 0.24);
+    }
+
+    .front-head .mini-tool-btn.is-fav {
+      background: #fef3c7;
+      border-color: #f59e0b;
+      color: #d97706;
+    }
+
+    .front-head .mini-tool-btn.is-speaking {
+      background: #dbeafe;
+      border-color: #3b82f6;
+      color: #1d4ed8;
     }
 
     .mini-tool-btn {
@@ -364,14 +400,15 @@
       min-height: 0;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 0;
     }
 
     .art-frame {
       flex: 1;
       min-height: 0;
-      border-radius: 22px;
-      border: 2px solid var(--paper-border);
+      border-radius: 0;
+      border: none;
+      border-bottom: 1.5px solid var(--paper-border);
       background: var(--theme-soft);
       display: flex;
       align-items: center;
@@ -379,12 +416,11 @@
       padding: 0;
       overflow: hidden;
       cursor: pointer;
-      box-shadow: inset 0 2px 10px rgba(15, 23, 42, 0.04);
       position: relative;
     }
 
     .art-frame.has-photo {
-      border-color: #d6cbb2;
+      border-bottom-color: rgba(15, 23, 42, 0.12);
       background: #0f172a;
     }
 
@@ -481,13 +517,13 @@
 
     .read-stamp {
       position: absolute;
-      top: 10px;
-      right: 10px;
-      padding: 3px 8px;
+      bottom: 12px;
+      right: 12px;
+      padding: 3px 9px;
       border-radius: 999px;
       background: rgba(255, 255, 255, 0.94);
       border: 1px solid rgba(22, 163, 74, 0.25);
-      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.2);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.22);
       color: #15803d;
       font-size: 11px;
       font-weight: 800;
@@ -502,12 +538,24 @@
     }
 
     .front-meta {
+      padding: 13px 16px 15px;
       display: flex;
       flex-direction: column;
       align-items: center;
       text-align: center;
-      gap: 6px;
+      gap: 5px;
       flex-shrink: 0;
+      background:
+        radial-gradient(85% 90% at 50% 0%, var(--theme-soft) 0%, rgba(255, 253, 247, 0) 100%),
+        var(--paper);
+    }
+
+    .front-meta-text {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      min-width: 0;
     }
 
     .entry-pinyin {
@@ -1212,7 +1260,7 @@
         padding-top: max(8px, env(safe-area-inset-top));
         padding-bottom: max(8px, env(safe-area-inset-bottom));
       }
-      .front-inner { padding: 10px 14px 12px; gap: 8px; }
+      .front-meta { padding: 10px 14px 12px; gap: 4px; }
       .entry-title { font-size: 24px; }
       .front-cta { min-height: 42px; font-size: 14px; }
       .nav-btn { min-height: 42px; font-size: 13.5px; }
@@ -1227,13 +1275,16 @@
       }
       .home-link, .icon-btn { width: 34px; height: 34px; font-size: 15px; }
       .theme-chip { padding: 4px 10px; font-size: 11.5px; }
-      .front-inner { padding: 10px 16px 12px; gap: 8px; }
-      .front-body { flex-direction: row; align-items: stretch; gap: 16px; }
-      .art-frame { flex: 1.15; }
-      .front-meta { flex: 1; justify-content: center; align-items: flex-start; text-align: left; }
+      .front-head { top: 8px; left: 8px; right: 8px; }
+      .front-head .mini-tool-btn { width: 32px; height: 32px; font-size: 14px; }
+      .front-body { flex-direction: row; align-items: stretch; gap: 0; }
+      .art-frame { flex: 1.9; border-bottom: none; border-right: 1.5px solid var(--paper-border); }
+      .front-meta { flex: 1; padding: 44px 14px 12px; justify-content: center; align-items: flex-start; text-align: left; }
+      .front-meta-text { align-items: flex-start; }
       .entry-title-row { justify-content: flex-start; }
-      .entry-title { font-size: 27px; }
-      .front-cta { min-height: 40px; font-size: 13.5px; margin-top: 6px; }
+      .entry-title { font-size: 25px; }
+      .entry-tagline { font-size: 12.5px; }
+      .front-cta { min-height: 38px; font-size: 13px; margin-top: 6px; }
       .back-inner { padding: 9px 14px; gap: 7px; }
       .back-foot { padding-top: 0; }
       .back-flip-btn { min-height: 36px; font-size: 13px; }
@@ -1252,27 +1303,37 @@
       .modal-panel { max-width: 580px; }
     }
 
-    /* iPad landscape open-spread book layout */
+    /* iPad landscape full-width hero cover spread */
     @media (orientation: landscape) and (min-width: 768px) and (min-height: 540px) {
       .app-shell {
         max-width: 980px;
-        padding: max(16px, env(safe-area-inset-top)) 26px max(16px, env(safe-area-inset-bottom));
-        gap: 12px;
+        padding: max(12px, env(safe-area-inset-top)) 22px max(12px, env(safe-area-inset-bottom));
+        gap: 9px;
       }
-      .home-link, .icon-btn { width: 44px; height: 44px; font-size: 18px; }
-      .status-pill { font-size: 14px; padding: 8px 15px; }
+      .home-link, .icon-btn { width: 42px; height: 42px; font-size: 18px; }
+      .status-pill { font-size: 14px; padding: 7px 14px; }
       .theme-strip { justify-content: flex-start; gap: 7px; }
       .theme-chip { font-size: 13px; padding: 6px 11px; }
-      .front-inner { padding: 20px 26px 24px; gap: 16px; }
-      .front-body { flex-direction: row; align-items: center; gap: 28px; }
-      .art-frame { flex: 1.25; height: 100%; border-radius: 24px; }
-      .front-meta { flex: 1; align-items: flex-start; text-align: left; gap: 10px; }
-      .entry-pinyin { font-size: 15px; }
-      .entry-title-row { justify-content: flex-start; gap: 12px; }
-      .entry-title { font-size: 40px; }
-      .entry-en { font-size: 16px; }
-      .entry-tagline { font-size: 17px; max-width: 380px; }
-      .front-cta { margin-top: 12px; max-width: 280px; min-height: 54px; font-size: 17px; }
+      .front-head { top: 14px; left: 16px; right: 16px; }
+      .front-head .mini-tool-btn { width: 40px; height: 40px; }
+      .front-body { flex-direction: column; align-items: stretch; gap: 0; }
+      .art-frame { flex: 1; width: 100%; border-radius: 0; }
+      .read-stamp { bottom: 14px; right: 16px; font-size: 12px; padding: 4px 10px; }
+      .front-meta {
+        padding: 13px 22px 14px;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        text-align: left;
+        gap: 20px;
+      }
+      .front-meta-text { align-items: flex-start; gap: 2px; flex: 1; }
+      .entry-pinyin { font-size: 13.5px; }
+      .entry-title-row { justify-content: flex-start; gap: 10px; }
+      .entry-title { font-size: 32px; }
+      .entry-en { font-size: 15px; }
+      .entry-tagline { font-size: 15px; max-width: none; }
+      .front-cta { margin-top: 0; width: auto; min-width: 196px; min-height: 50px; padding: 10px 22px; font-size: 16px; }
       .back-inner { padding: 20px 26px 18px; gap: 14px; }
       .back-title { font-size: 24px; }
       .back-sub { font-size: 13.5px; }
@@ -1286,7 +1347,7 @@
       .back-flip-btn { max-width: 240px; min-height: 46px; font-size: 15px; }
       .back-foot { justify-content: flex-end; }
       .bottom-nav { max-width: 680px; width: 100%; margin: 0 auto; gap: 14px; }
-      .nav-btn { min-height: 50px; font-size: 16px; }
+      .nav-btn { min-height: 48px; font-size: 15.5px; }
       .modal-panel { max-width: 820px; }
       .catalog-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
     }
@@ -1346,12 +1407,14 @@
               </div>
 
               <div class="front-meta">
-                <div class="entry-pinyin" id="front-pinyin">dà xióng māo</div>
-                <div class="entry-title-row">
-                  <h1 class="entry-title" id="front-title">大熊猫</h1>
-                  <span class="entry-en" id="front-en">Giant Panda</span>
+                <div class="front-meta-text">
+                  <div class="entry-pinyin" id="front-pinyin">dà xióng māo</div>
+                  <div class="entry-title-row">
+                    <h1 class="entry-title" id="front-title">大熊猫</h1>
+                    <span class="entry-en" id="front-en">Giant Panda</span>
+                  </div>
+                  <p class="entry-tagline" id="front-tagline"></p>
                 </div>
-                <p class="entry-tagline" id="front-tagline"></p>
                 <button class="front-cta" id="btn-flip-to-back" type="button">
                   <span>翻面看小百科</span>
                   <span aria-hidden="true">↻</span>
