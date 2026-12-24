@@ -176,7 +176,7 @@ test('test_encyclopedia_art_loads_local_full_resolution_covers_and_thumbnails', 
     assert.equal(/https?:\/\//i.test(html), false, `${entry.id} media must contain zero external URLs`);
   }
 
-  assert.ok(photoCount >= 296, 'must retain the completed covers');
+  assert.equal(photoCount, 303, 'all encyclopedia entries must have covers');
   assert.equal(photoCount, fs.readdirSync(path.join(ROOT_DIR, 'kids-encyclopedia', 'images')).filter((name) => name.endsWith('.webp')).length, 'every full-resolution cover must be registered');
   assert.equal(photoCount, getPhotoCount(), 'photoCount must match getPhotoCount()');
   assert.equal(placeholderCount, ENTRIES.length - photoCount, 'remaining entries must stay reserved pending photos');
