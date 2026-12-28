@@ -147,6 +147,9 @@ test('test_encyclopedia_art_loads_local_full_resolution_covers_and_thumbnails', 
     if (hasPhoto(entry.id)) {
       photoCount += 1;
       assert.ok(html.startsWith('<img') && html.includes(`src="images/${entry.id}.webp"`), `${entry.id} must load its local full-resolution cover`);
+      assert.ok(html.includes(`class="cover-preview" src="thumbnails/${entry.id}.webp"`), `${entry.id} front view must use thumbnail as progressive preview`);
+      assert.ok(html.includes(`class="cover-bg" src="thumbnails/${entry.id}.webp"`), `${entry.id} ambient blurred backdrop must reuse lightweight thumbnail`);
+      assert.ok(html.includes('fetchpriority="high"'), `${entry.id} active cover must prioritize loading`);
       assert.ok(!seenPhotos.has(html), `${entry.id} photo must be unique`);
       seenPhotos.add(html);
       const imagePath = path.join(ROOT_DIR, 'kids-encyclopedia', 'images', `${entry.id}.webp`);

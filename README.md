@@ -63,7 +63,7 @@ good-idea/
 新增横向封面时，以词条 ID 作为文件名，从原图生成长边不超过 1536 像素的图片（原图较小时不要放大），并另存目录缩略图，再同步页面。例如原图宽度大于 1536 像素时：
 
 ```sh
-cwebp -resize 1536 0 -q 88 -m 6 原始图片.png -o kids-encyclopedia/images/词条ID.webp
+cwebp -resize 1536 0 -q 70 -m 6 原始图片.png -o kids-encyclopedia/images/词条ID.webp
 cwebp -resize 360 0 -q 84 kids-encyclopedia/images/词条ID.webp -o kids-encyclopedia/thumbnails/词条ID.webp
 node kids-encyclopedia/update-covers.mjs
 node --test tests/*.test.mjs
