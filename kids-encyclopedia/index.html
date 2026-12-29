@@ -79,6 +79,7 @@
       position: relative;
       z-index: 5;
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
@@ -86,6 +87,7 @@
     }
 
     .top-left {
+      order: 1;
       display: flex;
       align-items: center;
       gap: 8px;
@@ -150,6 +152,7 @@
     }
 
     .top-actions {
+      order: 2;
       display: flex;
       align-items: center;
       gap: 6px;
@@ -158,6 +161,8 @@
 
     /* Theme filter chips */
     .theme-strip {
+      order: 3;
+      flex-basis: 100%;
       position: relative;
       z-index: 5;
       display: flex;
@@ -224,7 +229,8 @@
       height: 100%;
       min-height: 0;
       transform-style: preserve-3d;
-      transition: transform 0.52s cubic-bezier(0.22, 0.85, 0.3, 1.04);
+      -webkit-transform-style: preserve-3d;
+      transition: transform 0.44s ease-in-out;
     }
 
     .card-flipper.is-flipped {
@@ -241,26 +247,64 @@
       box-shadow: var(--shadow-card);
       backface-visibility: hidden;
       -webkit-backface-visibility: hidden;
+      isolation: isolate;
       overflow: hidden;
       display: flex;
       flex-direction: column;
+      transition: opacity 0s linear 0.22s, visibility 0s linear 0.22s;
     }
 
+    /* Hide inactive face at 90deg edge-on so WebKit/Safari filtered/backdrop layers never bleed through */
     .card-front {
+      transform: rotateY(0deg) translateZ(1px);
+      z-index: 2;
+      opacity: 1;
+      visibility: visible;
       pointer-events: auto;
     }
 
     .card-flipper.is-flipped .card-front {
+      z-index: 1;
+      opacity: 0;
+      visibility: hidden;
       pointer-events: none;
     }
 
     .card-back {
-      transform: rotateY(180deg);
+      transform: rotateY(180deg) translateZ(1px);
+      z-index: 1;
+      opacity: 0;
+      visibility: hidden;
       pointer-events: none;
     }
 
     .card-flipper.is-flipped .card-back {
+      z-index: 2;
+      opacity: 1;
+      visibility: visible;
       pointer-events: auto;
+    }
+
+    .front-head,
+    .art-frame,
+    .art-frame img,
+    .read-stamp {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+
+    .art-frame {
+      isolation: isolate;
+    }
+
+    .card-flipper.is-flipped .entry-badges,
+    .card-flipper.is-flipped .front-head .mini-tool-btn {
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+
+    .card-flipper.is-flipped .art-frame img {
+      filter: none;
     }
 
     .card-ribbon {
@@ -562,7 +606,7 @@
       color: #15803d;
       font-size: 11px;
       font-weight: 800;
-      z-index: 2;
+      z-index: 3;
       display: none;
     }
 
@@ -1358,38 +1402,77 @@
       .front-cta { margin-top: 0; width: auto; min-width: 130px; min-height: 42px; padding: 8px 12px; font-size: 13px; }
     }
 
-    /* iPad landscape full-width hero cover spread */
+    /* iPad / tablet landscape full-bleed theater layout */
     @media (orientation: landscape) and (min-width: 768px) and (min-height: 540px) {
       .app-shell {
-        max-width: 980px;
-        padding: max(12px, env(safe-area-inset-top)) 22px max(12px, env(safe-area-inset-bottom));
-        gap: 9px;
+        max-width: 1440px;
+        padding: max(6px, env(safe-area-inset-top)) 10px max(8px, env(safe-area-inset-bottom));
+        gap: 6px;
       }
-      .home-link, .icon-btn { width: 42px; height: 42px; font-size: 18px; }
-      .status-pill { font-size: 14px; padding: 7px 14px; }
-      .theme-strip { justify-content: flex-start; gap: 7px; }
-      .theme-chip { font-size: 13px; padding: 6px 11px; }
-      .front-head { top: 14px; left: 16px; right: 16px; }
-      .front-head .mini-tool-btn { width: 40px; height: 40px; }
+      .topbar {
+        flex-wrap: nowrap;
+        gap: 8px;
+        padding: 0 2px;
+      }
+      .top-left {
+        flex: 0 0 auto;
+      }
+      .home-link, .icon-btn { width: 36px; height: 36px; font-size: 16px; }
+      .status-pill { font-size: 12.5px; padding: 6px 11px; }
+      .theme-strip {
+        order: 2;
+        flex: 1 1 0%;
+        flex-basis: 0%;
+        min-width: 0;
+        width: auto;
+        margin: 0;
+        justify-content: flex-start;
+        gap: 6px;
+        padding: 3px 0;
+        overflow-y: hidden;
+        overflow-x: auto;
+        contain: paint;
+      }
+      .top-actions {
+        order: 3;
+        gap: 5px;
+      }
+      .theme-chip { font-size: 12px; padding: 5px 10px; }
+      .card-stage {
+        padding: 0 54px;
+      }
+      .card-face {
+        border-radius: 22px;
+        border-width: 2px;
+      }
+      .card-ribbon {
+        height: 4px;
+      }
+      .empty-state {
+        inset: 0 54px;
+        border-radius: 22px;
+      }
+      .front-head { top: 10px; left: 12px; right: 12px; }
+      .front-head .mini-tool-btn { width: 36px; height: 36px; }
       .front-body { flex-direction: column; align-items: stretch; gap: 0; }
       .art-frame { flex: 1; width: 100%; border-radius: 0; }
-      .read-stamp { bottom: 14px; right: 16px; font-size: 12px; padding: 4px 10px; }
+      .read-stamp { bottom: 10px; right: 12px; font-size: 11.5px; padding: 3px 9px; }
       .front-meta {
-        padding: 8px 18px;
+        padding: 7px 16px;
         flex-direction: row;
         align-items: center;
         justify-content: space-between;
         text-align: left;
         gap: 12px;
       }
-      .front-meta-text { flex: 1; flex-direction: row; align-items: baseline; gap: 10px; overflow: hidden; }
+      .front-meta-text { flex: 1; flex-direction: row; align-items: baseline; gap: 9px; overflow: hidden; }
       .entry-pinyin { flex-shrink: 0; font-size: 12px; white-space: nowrap; letter-spacing: 0; }
-      .entry-title-row { flex-shrink: 0; flex-wrap: nowrap; justify-content: flex-start; gap: 7px; }
-      .entry-title { font-size: 26px; white-space: nowrap; }
-      .entry-en { font-size: 13px; white-space: nowrap; }
-      .entry-tagline { flex: 1; min-width: 0; font-size: 14px; max-width: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .front-cta { margin-top: 0; width: auto; min-width: 148px; min-height: 42px; padding: 8px 14px; font-size: 14px; }
-      .back-inner { padding: 20px 26px 18px; gap: 14px; }
+      .entry-title-row { flex-shrink: 0; flex-wrap: nowrap; justify-content: flex-start; gap: 6px; }
+      .entry-title { font-size: 24px; white-space: nowrap; }
+      .entry-en { font-size: 12.5px; white-space: nowrap; }
+      .entry-tagline { flex: 1; min-width: 0; font-size: 13.5px; max-width: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .front-cta { margin-top: 0; width: auto; min-width: 142px; min-height: 38px; padding: 6px 14px; font-size: 13.5px; border-radius: 13px; box-shadow: 0 3px 0 rgba(15, 23, 42, 0.14); }
+      .back-inner { padding: 18px 24px 16px; gap: 12px; }
       .back-title { font-size: 24px; }
       .back-sub { font-size: 13.5px; }
       .back-scroll { gap: 12px; }
@@ -1399,16 +1482,62 @@
       .wow-text { font-size: 15.5px; }
       .quiz-toggle, .quiz-answer { font-size: 15px; }
       .related-chip { font-size: 13.5px; padding: 6px 13px; }
-      .back-flip-btn { max-width: 240px; min-height: 46px; font-size: 15px; }
+      .back-flip-btn { max-width: 240px; min-height: 44px; font-size: 15px; }
       .back-foot { justify-content: flex-end; }
-      .bottom-nav { max-width: 680px; width: 100%; margin: 0 auto; gap: 14px; }
-      .nav-btn { min-height: 48px; font-size: 15.5px; }
-      .modal-panel { max-width: 820px; }
+      /* Move prev/random/next into side thumb gutters to maximize cover height */
+      .bottom-nav {
+        position: static;
+        display: block;
+        height: 0;
+        margin: 0;
+        padding: 0;
+      }
+      .bottom-nav .nav-btn {
+        position: absolute;
+        z-index: 6;
+        min-height: 0;
+        padding: 0;
+        gap: 0;
+      }
+      .bottom-nav .nav-text {
+        display: none;
+      }
+      #btn-prev {
+        left: 10px;
+        top: calc(50% + 16px);
+        transform: translateY(-50%);
+        width: 44px;
+        height: 92px;
+        border-radius: 22px;
+        font-size: 22px;
+      }
+      #btn-next {
+        right: 10px;
+        top: calc(50% + 16px);
+        transform: translateY(-50%);
+        width: 44px;
+        height: 92px;
+        border-radius: 22px;
+        font-size: 22px;
+      }
+      #btn-random {
+        right: 10px;
+        top: calc(50% + 92px);
+        transform: translateY(-50%);
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        font-size: 19px;
+      }
+      .bottom-nav .nav-btn:active {
+        transform: translateY(-50%) scale(0.92);
+      }
+      .modal-panel { max-width: 860px; }
       .catalog-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .card-flipper, .theme-chip, .nav-btn, .mini-tool-btn, .home-link, .icon-btn, .toast, .quiz-arrow, .art-frame img.cover-photo {
+      .card-flipper, .card-face, .theme-chip, .nav-btn, .mini-tool-btn, .home-link, .icon-btn, .toast, .quiz-arrow, .art-frame img.cover-photo {
         transition: none !important;
       }
     }
@@ -1433,9 +1562,8 @@
         </button>
         <button class="icon-btn" id="btn-help" type="button" aria-label="使用说明" title="说明">?</button>
       </div>
+      <nav class="theme-strip" id="theme-strip" aria-label="百科分类"></nav>
     </header>
-
-    <nav class="theme-strip" id="theme-strip" aria-label="百科分类"></nav>
 
     <section class="card-stage" id="card-stage" aria-label="百科知识卡片">
       <div class="card-flipper" id="card-flipper">
@@ -1537,9 +1665,9 @@
     </section>
 
     <footer class="bottom-nav">
-      <button class="nav-btn" id="btn-prev" type="button">← 上一张</button>
-      <button class="nav-btn nav-random" id="btn-random" type="button" aria-label="随机翻一张">🎲 随机</button>
-      <button class="nav-btn" id="btn-next" type="button">下一张 →</button>
+      <button class="nav-btn" id="btn-prev" type="button" aria-label="上一张" title="上一张"><span aria-hidden="true">←</span><span class="nav-text"> 上一张</span></button>
+      <button class="nav-btn nav-random" id="btn-random" type="button" aria-label="随机翻一张" title="随机"><span aria-hidden="true">🎲</span><span class="nav-text"> 随机</span></button>
+      <button class="nav-btn" id="btn-next" type="button" aria-label="下一张" title="下一张"><span class="nav-text">下一张 </span><span aria-hidden="true">→</span></button>
     </footer>
   </main>
 
@@ -1572,7 +1700,7 @@
         <li>👆 <strong>切换与随机</strong>：左右滑动卡片、点击底部「上一张 / 下一张」或「🎲 随机」随时换页；键盘支持左右方向键和空格键翻面。</li>
         <li>🔎 <strong>分类与搜索</strong>：顶部分类栏可切换 12 大主题或「已收藏」；点击右上角 📚 打开目录，支持搜索并按「已有配图 / 待配图 / 各主题」快速筛选。</li>
         <li>🖼️ <strong>封面说明</strong>：封面是 AI 生成的写实示意图，细节可能与真实事物有所不同。</li>
-        <li>🔊 <strong>朗读与收藏</strong>：点击 🔊 可用设备语音朗读文字；点击 ☆ 收藏卡片，进度与收藏自动保存在本机。部分词条封面待补充。</li>
+        <li>🔊 <strong>自动朗读与收藏</strong>：开启声音时切换卡片会自动朗读标题与简介，点击卡片上的 🔊 可手动重听或朗读百科正文，点击顶部 🔇 可静音；点击 ☆ 收藏卡片，进度与收藏自动保存在本机。</li>
       </ul>
       <button class="help-ok" id="btn-help-ok" type="button">我知道了</button>
     </div>
@@ -2010,6 +2138,7 @@
         var rng = opts.rng || Math.random;
         var toastTimer = null;
         var isSpeaking = false;
+        var activeUtterance = null;
         var swipeStartX = 0;
         var swipeStartY = 0;
         var swipeActive = false;
@@ -2073,6 +2202,7 @@
 
         function stopSpeech() {
           isSpeaking = false;
+          activeUtterance = null;
           try {
             if (root.speechSynthesis && typeof root.speechSynthesis.cancel === 'function') {
               root.speechSynthesis.cancel();
@@ -2099,16 +2229,20 @@
           }, 1600);
         }
 
-        function speakCurrentCard() {
+        function speakCurrentCard(opts) {
+          var speakOpts = opts || {};
+          var isAuto = Boolean(speakOpts.auto);
+          var shouldToggle = !isAuto;
           var entry = Data.getEntry(state.currentCardId);
-          if (!entry) return;
+          if (!entry) return false;
+          if (isAuto && !state.soundEnabled) return false;
           if (!root.speechSynthesis || typeof root.SpeechSynthesisUtterance !== 'function') {
-            showToast('当前设备暂不支持语音朗读');
-            return;
+            if (!isAuto) showToast('当前设备暂不支持语音朗读');
+            return false;
           }
-          if (isSpeaking) {
+          if (shouldToggle && isSpeaking) {
             stopSpeech();
-            return;
+            return false;
           }
           stopSpeech();
           var text = state.isFlipped
@@ -2118,15 +2252,29 @@
             var utter = new root.SpeechSynthesisUtterance(text);
             utter.lang = 'zh-CN';
             utter.rate = 0.94;
-            utter.onend = function () { isSpeaking = false; updateSpeakButtons(); };
-            utter.onerror = function () { isSpeaking = false; updateSpeakButtons(); };
+            activeUtterance = utter;
+            utter.onend = function () {
+              if (activeUtterance !== utter) return;
+              activeUtterance = null;
+              isSpeaking = false;
+              updateSpeakButtons();
+            };
+            utter.onerror = function () {
+              if (activeUtterance !== utter) return;
+              activeUtterance = null;
+              isSpeaking = false;
+              updateSpeakButtons();
+            };
             isSpeaking = true;
             updateSpeakButtons();
             root.speechSynthesis.speak(utter);
+            return true;
           } catch (_err) {
+            activeUtterance = null;
             isSpeaking = false;
             updateSpeakButtons();
-            showToast('当前设备暂不支持语音朗读');
+            if (!isAuto) showToast('当前设备暂不支持语音朗读');
+            return false;
           }
         }
 
@@ -2407,11 +2555,17 @@
         }
 
         function handleThemeChange(themeId) {
+          var prevCardId = state.currentCardId;
           stopSpeech();
           state = Engine.setTheme(state, themeId);
-          playCue('step', state.soundEnabled);
           persist();
           render();
+          var hasVisible = Engine.getFilteredEntries(state).length > 0;
+          if (hasVisible && state.currentCardId !== prevCardId && state.soundEnabled) {
+            speakCurrentCard({ auto: true });
+          } else {
+            playCue('step', state.soundEnabled);
+          }
         }
 
         function handleSelectCard(cardId, allowSwitchTheme) {
@@ -2419,9 +2573,13 @@
           state = Engine.selectCard(state, cardId, allowSwitchTheme);
           var scroll = byId('back-scroll');
           if (scroll) scroll.scrollTop = 0;
-          playCue('step', state.soundEnabled);
           persist();
           render();
+          if (state.soundEnabled) {
+            speakCurrentCard({ auto: true });
+          } else {
+            playCue('step', state.soundEnabled);
+          }
         }
 
         function handleStep(delta) {
@@ -2429,9 +2587,13 @@
           state = Engine.stepCard(state, delta);
           var scroll = byId('back-scroll');
           if (scroll) scroll.scrollTop = 0;
-          playCue('step', state.soundEnabled);
           persist();
           render();
+          if (state.soundEnabled) {
+            speakCurrentCard({ auto: true });
+          } else {
+            playCue('step', state.soundEnabled);
+          }
         }
 
         function handleRandom() {
@@ -2439,9 +2601,13 @@
           state = Engine.pickRandomCard(state, rng);
           var scroll = byId('back-scroll');
           if (scroll) scroll.scrollTop = 0;
-          playCue('flip', state.soundEnabled);
           persist();
           render();
+          if (state.soundEnabled) {
+            speakCurrentCard({ auto: true });
+          } else {
+            playCue('flip', state.soundEnabled);
+          }
         }
 
         function handleFlip(forceValue) {

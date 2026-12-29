@@ -95,8 +95,14 @@ test('test_kids_encyclopedia_supports_phone_landscape_tablet_and_ipad_spread_lay
   assert.ok(css.indexOf(ipadMedia) > css.indexOf(splitMedia), 'iPad landscape rules must cascade after split rules');
 
   const afterIpad = css.slice(css.indexOf(ipadMedia));
-  assert.match(afterIpad, /max-width:\s*980px/, 'iPad landscape must widen .app-shell to 980px');
+  assert.match(afterIpad, /max-width:\s*1440px/, 'iPad landscape must widen .app-shell to 1440px for maximum photo space');
   assert.match(afterIpad, /\.front-meta[\s\S]*?flex-direction:\s*row/, 'iPad landscape must place front caption strip horizontally under the hero photo');
+  assert.match(afterIpad, /\.topbar[\s\S]*?flex-wrap:\s*nowrap/, 'iPad landscape must merge theme strip into the single top bar');
+  assert.match(afterIpad, /#btn-prev[\s\S]*?position:\s*absolute|#btn-prev[\s\S]*?left:\s*10px/, 'iPad landscape must move navigation buttons into side gutters');
+  assert.match(css, /\.card-flipper\.is-flipped \.card-front[\s\S]*?visibility:\s*hidden/, 'flipped front face must hide via visibility: hidden to prevent Safari GPU layer bleed-through');
+  assert.match(css, /\.card-flipper\.is-flipped \.art-frame img[\s\S]*?filter:\s*none/, 'flipped front image filters must be cleared for WebKit compositing safety');
+  assert.match(css, /\.read-stamp[\s\S]*?z-index:\s*3/, 'read stamp must stack above cover-photo (z-index: 2)');
+  assert.match(afterIpad, /\.theme-strip[\s\S]*?contain:\s*paint/, 'iPad landscape theme strip must contain paint to keep chips clipped before top actions');
 });
 
 test('test_encyclopedia_catalog_integrity_and_scientific_notes', () => {
@@ -256,4 +262,86 @@ test('test_encyclopedia_engine_navigation_search_favorites_and_storage', () => {
   assert.deepEqual(Array.from(sanitized.readIds), ['panda']);
   assert.deepEqual(Array.from(sanitized.favoriteIds), ['moon']);
   assert.equal(sanitized.soundEnabled, false);
+});
+
+test('test_encyclopedia_app_auto_reads_aloud_on_card_switch_and_respects_mute', () => {
+  const { runtime } = loadRuntime();
+  const spoken = [];
+  let cancelCount = 0;
+
+  function FakeUtterance(text) {
+    this.text = text;
+    this.lang = '';
+    this.rate = 1;
+    this.onend = null;
+    this.onerror = null;
+  }
+
+  runtime.SpeechSynthesisUtterance = FakeUtterance;
+  runtime.speechSynthesis = {
+    cancel() { cancelCount += 1; },
+    speak(utter) { spoken.push(utter); },
+  };
+
+  const makeEl = () => ({
+    textContent: '',
+    innerHTML: '',
+    disabled: false,
+    scrollTop: 0,
+    style: { setProperty() {}, display: '' },
+    classList: {
+      toggle() {},
+      add() {},
+      remove() {},
+      contains() { return false; },
+    },
+    setAttribute() {},
+    addEventListener() {},
+    appendChild() {},
+    querySelector() { return null; },
+  });
+  const elements = new Map();
+  const fakeDoc = {
+    documentElement: { style: { setProperty() {} } },
+    body: {},
+    getElementById(id) {
+      if (!elements.has(id)) elements.set(id, makeEl());
+      return elements.get(id);
+    },
+    createElement() { return makeEl(); },
+    addEventListener() {},
+  };
+
+  const app = runtime.EncyclopediaApp.createAppController({
+    document: fakeDoc,
+    storage: makeMemoryStorage(),
+    playCue() {},
+    rng: () => 0.4,
+  });
+  app.mount();
+  assert.equal(spoken.length, 0, 'must not auto-read before user gesture on mount');
+
+  app.handleStep(1);
+  assert.equal(spoken.length, 1, 'next card must auto-read aloud');
+  assert.ok(spoken[0].text.includes('蓝鲸'), 'auto-read must speak the new card');
+
+  const firstUtter = spoken[0];
+  app.handleRandom();
+  assert.equal(spoken.length, 2, 'random card must auto-read aloud');
+  assert.ok(cancelCount >= 2, 'switching cards must cancel prior utterance');
+
+  // Stale onend from the previous utterance must not clear the speaking state of the active utterance
+  const speakBtn = fakeDoc.getElementById('btn-speak-front');
+  const states = [];
+  speakBtn.classList.toggle = (cls, force) => { if (cls === 'is-speaking') states.push(force); };
+  firstUtter.onend();
+  assert.equal(states.includes(false), false, 'stale onend must not stop active speaking state');
+
+  app.handleSelectCard('panda', true);
+  assert.equal(spoken.length, 3, 'selecting a card from catalog must auto-read aloud');
+  assert.ok(spoken[2].text.includes('大熊猫'));
+
+  app.handleToggleSound();
+  app.handleStep(1);
+  assert.equal(spoken.length, 3, 'auto-read must stay silent when muted');
 });
