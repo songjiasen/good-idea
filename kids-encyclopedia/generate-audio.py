@@ -38,6 +38,7 @@ def load_entries() -> list[dict]:
 
 def normalize_for_tts(text: str) -> str:
     text = text.replace("**", "")
+    text = text.replace("×", "乘")
     text = text.replace("℃", "摄氏度")
     text = text.replace("～", "到")
     text = text.replace("𩽾𩾌", "安康")

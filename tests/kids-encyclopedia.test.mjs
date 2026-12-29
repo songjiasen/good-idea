@@ -108,7 +108,7 @@ test('test_kids_encyclopedia_supports_phone_landscape_tablet_and_ipad_spread_lay
 test('test_encyclopedia_catalog_integrity_and_scientific_notes', () => {
   const { runtime } = loadRuntime();
   const report = runtime.EncyclopediaEngine.validateCatalog();
-  assert.equal(report.total, 303, 'must ship 303 encyclopedia cards');
+  assert.equal(report.total, 453, 'must ship 453 encyclopedia cards');
   const expectedCounts = {
     animals: 26,
     ocean: 27,
@@ -122,6 +122,12 @@ test('test_encyclopedia_catalog_integrity_and_scientific_notes', () => {
     china: 25,
     world: 25,
     science: 25,
+    history: 25,
+    engineering: 25,
+    tech: 25,
+    micro: 25,
+    food: 25,
+    arts: 25,
   };
   for (const [themeId, count] of Object.entries(expectedCounts)) {
     assert.equal(report.themeCounts[themeId], count, `theme ${themeId} must contain ${count} cards`);
@@ -186,10 +192,11 @@ test('test_encyclopedia_art_loads_local_full_resolution_covers_and_thumbnails', 
     assert.equal(/https?:\/\//i.test(html), false, `${entry.id} media must contain zero external URLs`);
   }
 
-  assert.equal(photoCount, 303, 'all encyclopedia entries must have covers');
+  assert.equal(photoCount, 453, 'all 453 covers must be registered');
   assert.equal(photoCount, fs.readdirSync(path.join(ROOT_DIR, 'kids-encyclopedia', 'images')).filter((name) => name.endsWith('.webp')).length, 'every full-resolution cover must be registered');
   assert.equal(photoCount, getPhotoCount(), 'photoCount must match getPhotoCount()');
   assert.equal(placeholderCount, ENTRIES.length - photoCount, 'remaining entries must stay reserved pending photos');
+  assert.equal(placeholderCount, 0, 'all new theme cards must have covers');
 });
 
 test('test_encyclopedia_engine_navigation_search_favorites_and_storage', () => {
@@ -223,7 +230,7 @@ test('test_encyclopedia_engine_navigation_search_favorites_and_storage', () => {
 
   // Step backward wraps cleanly to last card
   state = Engine.stepCard(state, -2);
-  assert.equal(state.currentCardId, 'sound-speed');
+  assert.equal(state.currentCardId, 'ballet');
 
   // Filter theme picks first card in theme
   state = Engine.setTheme(state, 'space');

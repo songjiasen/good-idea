@@ -40,7 +40,7 @@ good-idea/
 ├── tangram/
 │   └── index.html        # 《七巧板》空间想象
 ├── kids-encyclopedia/
-│   ├── index.html        # 《口袋儿童百科》12 大主题、303 张翻面知识卡
+│   ├── index.html        # 《口袋儿童百科》18 大主题、453 张翻面知识卡
 │   ├── images/           # 本地高分辨率 WebP 封面
 │   ├── thumbnails/       # 目录专用缩略图
 │   ├── cover-prompts.json # 本轮新增封面的生成提示词
