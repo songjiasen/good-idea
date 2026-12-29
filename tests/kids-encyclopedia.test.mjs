@@ -345,3 +345,145 @@ test('test_encyclopedia_app_auto_reads_aloud_on_card_switch_and_respects_mute', 
   app.handleStep(1);
   assert.equal(spoken.length, 3, 'auto-read must stay silent when muted');
 });
+
+test('test_encyclopedia_app_plays_local_mp3_and_falls_back_to_speech_synthesis', () => {
+  const { runtime } = loadRuntime();
+  const createdAudios = [];
+  const played = [];
+  const spoken = [];
+
+  function FakeAudio() {
+    this.src = '';
+    this.preload = '';
+    this.currentTime = 0;
+    this.paused = false;
+    this.onended = null;
+    this.onerror = null;
+    this.play = () => {
+      this.paused = false;
+      played.push(this.src);
+      return null;
+    };
+    this.pause = () => { this.paused = true; };
+    this.load = () => {};
+    createdAudios.push(this);
+  }
+
+  function FakeUtterance(text) {
+    this.text = text;
+    this.lang = '';
+    this.rate = 1;
+    this.onend = null;
+    this.onerror = null;
+  }
+
+  runtime.Audio = FakeAudio;
+  runtime.SpeechSynthesisUtterance = FakeUtterance;
+  runtime.speechSynthesis = {
+    cancel() {},
+    speak(utter) { spoken.push(utter); },
+  };
+
+  const makeEl = () => ({
+    textContent: '',
+    innerHTML: '',
+    disabled: false,
+    scrollTop: 0,
+    style: { setProperty() {}, display: '' },
+    listeners: {},
+    classList: {
+      toggle() {},
+      add() {},
+      remove() {},
+      contains() { return false; },
+    },
+    setAttribute() {},
+    addEventListener(evt, fn) { this.listeners[evt] = fn; },
+    appendChild() {},
+    querySelector() { return null; },
+  });
+  const elements = new Map();
+  const fakeDoc = {
+    documentElement: { style: { setProperty() {} } },
+    body: {},
+    getElementById(id) {
+      if (!elements.has(id)) elements.set(id, makeEl());
+      return elements.get(id);
+    },
+    createElement() { return makeEl(); },
+    addEventListener() {},
+  };
+
+  const app = runtime.EncyclopediaApp.createAppController({
+    document: fakeDoc,
+    storage: makeMemoryStorage(),
+    playCue() {},
+    rng: () => 0.4,
+  });
+  app.mount();
+  assert.equal(played.length, 0, 'must not play audio before user gesture on mount');
+
+  app.handleStep(1);
+  assert.equal(createdAudios.length, 1, 'must reuse a single Audio element for iPad Safari autoplay reliability');
+  assert.equal(played[0], 'audio/blue-whale-front.mp3', 'front card switch must play front MP3');
+  assert.equal(app.getState().isFlipped, false, 'must stay on front face while reading front clip');
+
+  // Finishing front clip continues into back encyclopedia content WITHOUT flipping the card
+  createdAudios[0].onended();
+  assert.equal(app.getState().isFlipped, false, 'continuing to back narration must NOT flip the card');
+  assert.equal(createdAudios.length, 1, 'continuation must reuse the same Audio element');
+  assert.equal(played[1], 'audio/blue-whale-back.mp3', 'front clip end must continue directly into back MP3');
+
+  // Finishing back clip stops cleanly without looping
+  createdAudios[0].onended();
+  assert.equal(played.length, 2, 'back clip end must stop cleanly without looping');
+
+  // Flip to back and manually click speak on back face
+  app.handleFlip(true);
+  assert.equal(createdAudios[0].paused, true, 'flipping must stop active audio');
+  fakeDoc.getElementById('btn-speak-back').listeners.click({});
+  assert.equal(createdAudios.length, 1, 'back playback must reuse the same Audio element');
+  assert.equal(played[2], 'audio/blue-whale-back.mp3', 'back speak button must play back MP3');
+
+  // Simulate load error -> fallback to speechSynthesis at most once
+  const failErr = createdAudios[0].onerror;
+  failErr();
+  failErr();
+  assert.equal(spoken.length, 1, 'MP3 error must fall back to speechSynthesis exactly once');
+  assert.equal(spoken[0].text.startsWith('蓝鲸。'), false, 'back narration must not repeat card title prefix');
+  assert.ok(spoken[0].text.includes('你知道吗？'), 'back fallback must speak back content');
+
+  // Muting prevents auto-read on next card switch
+  app.handleToggleSound();
+  app.handleStep(1);
+  assert.equal(played.length, 3, 'muted card switch must not auto-play MP3');
+});
+
+test('test_encyclopedia_audio_clips_exist_and_are_valid_mp3', () => {
+  const { runtime } = loadRuntime();
+  const { ENTRIES } = runtime.EncyclopediaData;
+  const audioDir = path.join(ROOT_DIR, 'kids-encyclopedia', 'audio');
+  assert.ok(fs.existsSync(audioDir), 'kids-encyclopedia/audio directory must exist');
+
+  let count = 0;
+  for (const entry of ENTRIES) {
+    for (const side of ['front', 'back']) {
+      const mp3Path = path.join(audioDir, `${entry.id}-${side}.mp3`);
+      assert.ok(fs.existsSync(mp3Path), `missing narration clip: ${entry.id}-${side}.mp3`);
+      const stat = fs.statSync(mp3Path);
+      assert.ok(stat.size >= 1024, `narration clip too small: ${entry.id}-${side}.mp3 (${stat.size}B)`);
+      const head = Buffer.alloc(3);
+      const fd = fs.openSync(mp3Path, 'r');
+      try {
+        assert.equal(fs.readSync(fd, head, 0, 3, 0), 3);
+      } finally {
+        fs.closeSync(fd);
+      }
+      const isId3 = head.toString('ascii', 0, 3) === 'ID3';
+      const isMpegFrame = head[0] === 0xff && (head[1] & 0xe0) === 0xe0;
+      assert.ok(isId3 || isMpegFrame, `invalid MP3 header: ${entry.id}-${side}.mp3`);
+      count += 1;
+    }
+  }
+  assert.equal(count, ENTRIES.length * 2, 'every entry must have both front and back MP3 narration');
+});

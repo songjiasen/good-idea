@@ -1700,7 +1700,7 @@
         <li>👆 <strong>切换与随机</strong>：左右滑动卡片、点击底部「上一张 / 下一张」或「🎲 随机」随时换页；键盘支持左右方向键和空格键翻面。</li>
         <li>🔎 <strong>分类与搜索</strong>：顶部分类栏可切换 12 大主题或「已收藏」；点击右上角 📚 打开目录，支持搜索并按「已有配图 / 待配图 / 各主题」快速筛选。</li>
         <li>🖼️ <strong>封面说明</strong>：封面是 AI 生成的写实示意图，细节可能与真实事物有所不同。</li>
-        <li>🔊 <strong>自动朗读与收藏</strong>：开启声音时切换卡片会自动朗读标题与简介，点击卡片上的 🔊 可手动重听或朗读百科正文，点击顶部 🔇 可静音；点击 ☆ 收藏卡片，进度与收藏自动保存在本机。</li>
+        <li>🔊 <strong>自动朗读与收藏</strong>：开启声音时切换卡片会自动朗读封面并接着朗读小百科正文（不会自动翻面），点击卡片上的 🔊 可手动重听或停止，点击顶部 🔇 可静音；点击 ☆ 收藏卡片，进度与收藏自动保存在本机。</li>
       </ul>
       <button class="help-ok" id="btn-help-ok" type="button">我知道了</button>
     </div>
@@ -2139,6 +2139,8 @@
         var toastTimer = null;
         var isSpeaking = false;
         var activeUtterance = null;
+        var sharedAudio = null;
+        var playToken = 0;
         var swipeStartX = 0;
         var swipeStartY = 0;
         var swipeActive = false;
@@ -2150,6 +2152,9 @@
         var preloadedUrls = new Set();
         var preloadCache = [];
         var MAX_PRELOAD_CACHE = 24;
+        var preloadedAudioUrls = new Set();
+        var preloadAudioCache = [];
+        var MAX_PRELOAD_AUDIO = 12;
 
         var state = Engine.createInitialState(Engine.safeLoadState(storage));
 
@@ -2166,10 +2171,34 @@
           }
         }
 
+        function getAudioUrl(entryId, isFlipped) {
+          return 'audio/' + entryId + '-' + (isFlipped ? 'back' : 'front') + '.mp3';
+        }
+
+        function warmAudio(url) {
+          if (!url || !state.soundEnabled || preloadedAudioUrls.has(url) || typeof root.Audio !== 'function') return;
+          try {
+            preloadedAudioUrls.add(url);
+            var audio = new root.Audio();
+            audio.preload = 'auto';
+            audio.src = url;
+            if (typeof audio.load === 'function') audio.load();
+            preloadAudioCache.push(audio);
+            if (preloadAudioCache.length > MAX_PRELOAD_AUDIO) {
+              preloadAudioCache.shift();
+            }
+          } catch (_err) {
+            /* ignore audio preload errors */
+          }
+        }
+
         function scheduleNeighborPreload(visible, idx) {
           if (preloadTimer) clearTimeout(preloadTimer);
-          if (!visible || visible.length <= 1) return;
+          if (!visible || visible.length === 0) return;
           preloadTimer = setTimeout(function () {
+            var current = visible[idx];
+            if (current) warmAudio(getAudioUrl(current.id, true));
+            if (visible.length <= 1) return;
             var offsets = [1, 2, -1];
             var seenIdx = new Set([idx]);
             for (var i = 0; i < offsets.length; i += 1) {
@@ -2177,7 +2206,9 @@
               if (seenIdx.has(nextIdx)) continue;
               seenIdx.add(nextIdx);
               var target = visible[nextIdx];
-              if (!target || !Art.hasPhoto(target.id)) continue;
+              if (!target) continue;
+              if (i === 0) warmAudio(getAudioUrl(target.id, false));
+              if (!Art.hasPhoto(target.id)) continue;
               var thumbUrl = Art.COVER_THUMBNAILS && Art.COVER_THUMBNAILS[target.id];
               if (thumbUrl) warmImage(thumbUrl, 'low');
               warmImage(Art.COVER_PHOTOS[target.id], 'low');
@@ -2201,8 +2232,17 @@
         function byId(id) { return doc.getElementById(id); }
 
         function stopSpeech() {
+          playToken += 1;
           isSpeaking = false;
           activeUtterance = null;
+          if (sharedAudio) {
+            try {
+              sharedAudio.onended = null;
+              sharedAudio.onerror = null;
+              if (typeof sharedAudio.pause === 'function') sharedAudio.pause();
+              sharedAudio.currentTime = 0;
+            } catch (_err) {}
+          }
           try {
             if (root.speechSynthesis && typeof root.speechSynthesis.cancel === 'function') {
               root.speechSynthesis.cancel();
@@ -2229,24 +2269,16 @@
           }, 1600);
         }
 
-        function speakCurrentCard(opts) {
-          var speakOpts = opts || {};
-          var isAuto = Boolean(speakOpts.auto);
-          var shouldToggle = !isAuto;
-          var entry = Data.getEntry(state.currentCardId);
-          if (!entry) return false;
-          if (isAuto && !state.soundEnabled) return false;
+        function speakWithSynthesis(entry, isAuto, side) {
           if (!root.speechSynthesis || typeof root.SpeechSynthesisUtterance !== 'function') {
+            stopSpeech();
             if (!isAuto) showToast('当前设备暂不支持语音朗读');
             return false;
           }
-          if (shouldToggle && isSpeaking) {
-            stopSpeech();
-            return false;
-          }
+          var targetSide = side || (state.isFlipped ? 'back' : 'front');
           stopSpeech();
-          var text = state.isFlipped
-            ? entry.title + '。' + entry.summary + ' 你知道吗？' + entry.funFact
+          var text = targetSide === 'back'
+            ? (entry.summary + ' 你知道吗？' + entry.funFact).replace(/\*\*/g, '')
             : entry.title + '。' + entry.tagline;
           try {
             var utter = new root.SpeechSynthesisUtterance(text);
@@ -2255,6 +2287,10 @@
             activeUtterance = utter;
             utter.onend = function () {
               if (activeUtterance !== utter) return;
+              if (targetSide === 'front' && !state.isFlipped && state.currentCardId === entry.id && (!isAuto || state.soundEnabled)) {
+                speakWithSynthesis(entry, isAuto, 'back');
+                return;
+              }
               activeUtterance = null;
               isSpeaking = false;
               updateSpeakButtons();
@@ -2276,6 +2312,74 @@
             if (!isAuto) showToast('当前设备暂不支持语音朗读');
             return false;
           }
+        }
+
+        function playAudioSide(entry, isAuto, side) {
+          stopSpeech();
+          var token = playToken;
+          var fellBack = false;
+          var fallback = function () {
+            if (token !== playToken || fellBack) return;
+            fellBack = true;
+            speakWithSynthesis(entry, isAuto, side);
+          };
+          try {
+            if (!sharedAudio) {
+              sharedAudio = new root.Audio();
+              sharedAudio.preload = 'auto';
+            }
+            var audio = sharedAudio;
+            audio.onended = function () {
+              if (token !== playToken) return;
+              if (side === 'front' && !state.isFlipped && state.currentCardId === entry.id && (!isAuto || state.soundEnabled)) {
+                // Continue reading the encyclopedia content while staying on the front cover
+                playAudioSide(entry, isAuto, 'back');
+                return;
+              }
+              isSpeaking = false;
+              updateSpeakButtons();
+            };
+            audio.onerror = fallback;
+            audio.src = getAudioUrl(entry.id, side === 'back');
+            isSpeaking = true;
+            updateSpeakButtons();
+            var playPromise = typeof audio.play === 'function' ? audio.play() : null;
+            if (playPromise && typeof playPromise.catch === 'function') {
+              playPromise.catch(function (err) {
+                if (token !== playToken) return;
+                if (err && err.name === 'AbortError') return;
+                if (err && err.name === 'NotAllowedError') {
+                  isSpeaking = false;
+                  updateSpeakButtons();
+                  if (!isAuto) showToast('请再点一下喇叭开启朗读');
+                  return;
+                }
+                fallback();
+              });
+            }
+            return true;
+          } catch (_err) {
+            fallback();
+            return false;
+          }
+        }
+
+        function speakCurrentCard(opts) {
+          var speakOpts = opts || {};
+          var isAuto = Boolean(speakOpts.auto);
+          var shouldToggle = !isAuto;
+          var entry = Data.getEntry(state.currentCardId);
+          if (!entry) return false;
+          if (isAuto && !state.soundEnabled) return false;
+          if (shouldToggle && isSpeaking) {
+            stopSpeech();
+            return false;
+          }
+          var startSide = state.isFlipped ? 'back' : 'front';
+          if (typeof root.Audio !== 'function') {
+            return speakWithSynthesis(entry, isAuto, startSide);
+          }
+          return playAudioSide(entry, isAuto, startSide);
         }
 
         function persist() { Engine.safeSaveState(storage, state); }
